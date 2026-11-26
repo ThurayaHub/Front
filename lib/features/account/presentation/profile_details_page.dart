@@ -165,8 +165,9 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
     if (phone &&
         current != null &&
         _canonicalPhone(current) == normalized &&
-        profile.isPhoneVerified)
+        profile.isPhoneVerified) {
       return;
+    }
     final saved = await _runMutation(
       () => phone
           ? _controller.requestPhoneChange(value)
@@ -246,8 +247,9 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
                 if (!mounted) return null;
                 final profile = _controller.profile;
                 final l10n = AppLocalizations.of(context);
-                if (_controller.status == ProfileLoadStatus.error)
+                if (_controller.status == ProfileLoadStatus.error) {
                   return l10n.profileLoadError;
+                }
                 return profile?.isEmailVerified == true &&
                         profile?.email?.toLowerCase() ==
                             initial.value.toLowerCase() &&
@@ -335,8 +337,9 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
     var value = initial;
     return showProfileSheet<String>(context, (context) {
       void save() {
-        if (form.currentState?.validate() == true)
+        if (form.currentState?.validate() == true) {
           Navigator.pop(context, value.trim());
+        }
       }
 
       return ProfileSheetLayout(

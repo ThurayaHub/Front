@@ -63,8 +63,9 @@ class _ProfileReviewsPageState extends State<ProfileReviewsPage> {
                   return true;
                 },
               );
-          if (submitted != true)
+          if (submitted != true) {
             throw const ApiException('Review update cancelled.');
+          }
         },
       ),
     );
