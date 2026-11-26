@@ -9,19 +9,29 @@ class RestaurantImage extends StatelessWidget {
     super.key,
     required this.source,
     this.fit = BoxFit.cover,
+    this.fallback,
+    this.imageKey,
+    this.cacheWidth,
+    this.webHtmlElementStrategy = WebHtmlElementStrategy.never,
   });
 
   final String? source;
   final BoxFit fit;
+  final Widget? fallback;
+  final Key? imageKey;
+  final int? cacheWidth;
+  final WebHtmlElementStrategy webHtmlElementStrategy;
 
   @override
   Widget build(BuildContext context) {
-    final fallback = Image.asset(
-      AppAssets.restaurantDetailsCover,
-      fit: fit,
-      width: double.infinity,
-      height: double.infinity,
-    );
+    final fallback =
+        this.fallback ??
+        Image.asset(
+          AppAssets.restaurantDetailsCover,
+          fit: fit,
+          width: double.infinity,
+          height: double.infinity,
+        );
     final value = source?.trim();
     if (value == null || value.isEmpty) return fallback;
 
@@ -30,6 +40,9 @@ class RestaurantImage extends StatelessWidget {
         : _absoluteApiUrl(value);
     return Image.network(
       url,
+      key: imageKey,
+      cacheWidth: cacheWidth,
+      webHtmlElementStrategy: webHtmlElementStrategy,
       fit: fit,
       width: double.infinity,
       height: double.infinity,

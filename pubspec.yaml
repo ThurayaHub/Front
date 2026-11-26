@@ -34,6 +34,7 @@ flutter:
   assets:
     - assets/branding/
     - assets/map/
+    - assets/map_markers/
     - assets/images/trending/
     - assets/images/awards/
     - assets/images/restaurant_details/
@@ -44,6 +45,10 @@ flutter:
     - assets/icons/home/
 
   fonts:
+    - family: IBM Plex Sans Arabic
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
     - family: Tajawal
       fonts:
         - asset: assets/fonts/Tajawal-Regular.ttf

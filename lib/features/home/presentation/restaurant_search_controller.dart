@@ -29,26 +29,58 @@ class RestaurantSearchController extends ChangeNotifier {
   RestaurantSearchFilters filters = RestaurantSearchFilters();
   RestaurantResultsView resultsView = RestaurantResultsView.map;
   List<RestaurantMapMarker> results = const [];
-  List<RestaurantMapMarker> suggestions = const [];
   List<RestaurantLookupItemDto> priceLevels = const [];
   List<RestaurantLookupItemDto> categories = const [];
   bool isLoading = false;
-  bool isLoadingSuggestions = false;
   bool hasSearchError = false;
   bool isLoadingLookups = false;
   bool hasLookupError = false;
+  bool isDiscovering = false;
+  bool isLoadingMore = false;
+  bool hasMoreError = false;
+  int? _nextAfterId;
+  SupportedMapBounds? _resultBounds;
+  SupportedMapBounds? _searchArea;
+  bool _browseWholeCity = false;
+  RestaurantResultsView _previousView = RestaurantResultsView.map;
   bool _initialized = false;
   int _requestGeneration = 0;
-  int _suggestionRequestGeneration = 0;
   SupportedMapBounds? _currentViewport;
   String? _inFlightRequestSignature;
   String? _resultsFilterSignature;
   bool _resultsIncludeListMetadata = false;
+  bool _resultsArePaged = false;
   // Changes only for a new search/filter intent, never for viewport refreshes.
   int cameraFitRequestId = 0;
 
+  bool get hasCurrentResults =>
+      _resultsFilterSignature == filters.cacheSignature;
+
+  bool get hasMore => _nextAfterId != null;
+  bool get isAreaSearch => _searchArea != null;
+  bool get hasDiscoveryCriteria =>
+      filters.isActive || isAreaSearch || _browseWholeCity;
+  bool get canSearchThisArea {
+    final viewport = _currentViewport;
+    final area = _searchArea;
+    if (viewport == null) return false;
+    if (area == null) return true;
+    final latitudeTolerance = area.latitudeSpan * .1;
+    final longitudeTolerance = area.longitudeSpan * .1;
+    return (area.southwestLatitude - viewport.southwestLatitude).abs() >
+            latitudeTolerance ||
+        (area.northeastLatitude - viewport.northeastLatitude).abs() >
+            latitudeTolerance ||
+        (area.southwestLongitude - viewport.southwestLongitude).abs() >
+            longitudeTolerance ||
+        (area.northeastLongitude - viewport.northeastLongitude).abs() >
+            longitudeTolerance;
+  }
+
   bool get shouldFitSearchResults =>
       filters.hasSearchText &&
+      !isAreaSearch &&
+      (!isDiscovering || resultsView == RestaurantResultsView.map) &&
       _resultsFilterSignature == filters.cacheSignature;
 
   Future<void> initialize() async {
@@ -78,24 +110,86 @@ class RestaurantSearchController extends ChangeNotifier {
     }
   }
 
-  Future<void> applyFilters(RestaurantSearchFilters value) async {
-    final changed = value != filters;
+  void beginDiscovery() {
+    if (isDiscovering) return;
+    _previousView = resultsView;
+    isDiscovering = true;
+    resultsView = RestaurantResultsView.list;
+    _invalidate(clearResults: true);
+    notifyListeners();
+    if (hasDiscoveryCriteria) unawaited(search(force: true));
+  }
+
+  Future<void> endDiscovery() async {
+    if (!isDiscovering) return;
+    isDiscovering = false;
+    _searchArea = null;
+    _browseWholeCity = false;
+    resultsView = _previousView;
+    filters = filters.copyWith(searchText: '');
+    _invalidate(clearResults: true);
+    notifyListeners();
+    await search(force: true);
+  }
+
+  Future<void> searchThisArea() async {
+    final bounds = _currentViewport;
+    if (bounds == null || !canSearchThisArea) return;
+    _searchArea = bounds;
+    _invalidate(clearResults: true);
+    notifyListeners();
+    await search(force: true);
+  }
+
+  Future<void> searchCity() async {
+    if (_searchArea == null) return;
+    _searchArea = null;
+    _browseWholeCity = true;
+    _invalidate(clearResults: true);
+    notifyListeners();
+    await search(force: true);
+  }
+
+  void _invalidate({required bool clearResults}) {
+    cameraFitRequestId++;
+    _requestGeneration++;
+    _inFlightRequestSignature = null;
+    _resultsIncludeListMetadata = false;
+    _resultBounds = null;
+    _nextAfterId = null;
+    isLoadingMore = false;
+    hasMoreError = false;
+    isLoading = false;
+    hasSearchError = false;
+    if (clearResults) {
+      results = const [];
+      _resultsFilterSignature = null;
+    }
+  }
+
+  Future<void> applyFilters(
+    RestaurantSearchFilters value, {
+    bool deferSearch = false,
+  }) async {
+    final changed = value.cacheSignature != filters.cacheSignature;
     filters = value;
     if (changed) {
-      cameraFitRequestId++;
-      _requestGeneration++;
-      _inFlightRequestSignature = null;
-      _resultsIncludeListMetadata = false;
-      hasSearchError = false;
+      _invalidate(clearResults: isDiscovering);
+      if (deferSearch && isDiscovering) isLoading = hasDiscoveryCriteria;
     }
     notifyListeners();
-    if ((changed || hasSearchError) && _currentViewport != null) {
+    if (!deferSearch && (changed || hasSearchError)) {
       await search(force: true);
     }
   }
 
   Future<void> loadViewport(SupportedMapBounds bounds) async {
+    final wasAreaActionVisible = canSearchThisArea;
     _currentViewport = bounds;
+    if (isDiscovering) {
+      if (wasAreaActionVisible != canSearchThisArea) notifyListeners();
+      return;
+    }
     // Named searches cover the whole supported region; moving the camera does
     // not change their results or require another region-wide request.
     if (filters.hasSearchText &&
@@ -109,13 +203,33 @@ class RestaurantSearchController extends ChangeNotifier {
   }
 
   Future<void> search({bool force = false}) async {
-    final viewport = _currentViewport;
-    if (viewport == null) return;
-    final searchBounds = filters.hasSearchText ? region.bounds : viewport;
+    if (isDiscovering && !hasDiscoveryCriteria) {
+      if (isLoading) {
+        isLoading = false;
+        notifyListeners();
+      }
+      return;
+    }
+    final searchBounds = isDiscovering
+        ? _searchArea ?? region.bounds
+        : filters.hasSearchText
+        ? region.bounds
+        : _currentViewport;
+    if (searchBounds == null) return;
     final includeListMetadata = resultsView == RestaurantResultsView.list;
+    final gateway = _searchGateway;
+    final paged =
+        (isDiscovering || includeListMetadata) &&
+            gateway is RestaurantPagedSearchGateway
+        ? gateway as RestaurantPagedSearchGateway
+        : null;
     final requestSignature = [
       filters.cacheSignature,
-      includeListMetadata ? 'summary' : 'marker',
+      paged != null
+          ? 'page'
+          : includeListMetadata
+          ? 'summary'
+          : 'marker',
       searchBounds.southwestLatitude,
       searchBounds.southwestLongitude,
       searchBounds.northeastLatitude,
@@ -126,19 +240,30 @@ class RestaurantSearchController extends ChangeNotifier {
     final requestGeneration = ++_requestGeneration;
     _inFlightRequestSignature = requestSignature;
     isLoading = true;
+    _nextAfterId = null;
+    isLoadingMore = false;
+    hasMoreError = false;
     hasSearchError = false;
     notifyListeners();
     try {
-      final nextResults = await _searchGateway.loadViewport(
-        filters,
-        searchBounds,
-        cacheExtent: region.bounds,
-        includeListMetadata: includeListMetadata,
-      );
+      final page = paged == null
+          ? RestaurantSearchPage(
+              items: await gateway.loadViewport(
+                filters,
+                searchBounds,
+                cacheExtent: region.bounds,
+                includeListMetadata: includeListMetadata || isDiscovering,
+              ),
+              nextAfterId: null,
+            )
+          : await paged.loadSearchPage(filters, searchBounds);
       if (requestGeneration != _requestGeneration) return;
-      results = nextResults;
+      results = _mergeResults(const [], page.items);
       _resultsFilterSignature = filters.cacheSignature;
-      _resultsIncludeListMetadata = includeListMetadata;
+      _resultsIncludeListMetadata = includeListMetadata || paged != null;
+      _resultsArePaged = paged != null;
+      _nextAfterId = page.nextAfterId;
+      _resultBounds = searchBounds;
       hasSearchError = false;
     } catch (_) {
       if (requestGeneration != _requestGeneration) return;
@@ -152,49 +277,63 @@ class RestaurantSearchController extends ChangeNotifier {
     }
   }
 
-  Future<void> clearAll() => applyFilters(RestaurantSearchFilters());
-
-  Future<void> loadSuggestions(String searchText) async {
-    final query = searchText.trim();
-    if (query.isEmpty) {
-      clearSuggestions();
+  Future<void> loadMore() async {
+    final gateway = _searchGateway;
+    final cursor = _nextAfterId;
+    final bounds = _resultBounds;
+    if (gateway is! RestaurantPagedSearchGateway ||
+        cursor == null ||
+        bounds == null ||
+        isLoading ||
+        isLoadingMore) {
       return;
     }
-
-    final requestGeneration = ++_suggestionRequestGeneration;
-    suggestions = const [];
-    isLoadingSuggestions = true;
+    final generation = _requestGeneration;
+    isLoadingMore = true;
+    hasMoreError = false;
     notifyListeners();
     try {
-      final nextSuggestions = await _searchGateway.loadSuggestions(
-        filters.copyWith(searchText: query),
-        region.bounds,
-      );
-      if (requestGeneration != _suggestionRequestGeneration) return;
-      suggestions = nextSuggestions;
+      final page = await (gateway as RestaurantPagedSearchGateway)
+          .loadSearchPage(filters, bounds, afterId: cursor);
+      if (generation != _requestGeneration) return;
+      final next = page.nextAfterId;
+      if (next != null && next <= cursor) {
+        throw StateError('Invalid search cursor');
+      }
+      results = _mergeResults(results, page.items);
+      _nextAfterId = next;
     } catch (_) {
-      if (requestGeneration != _suggestionRequestGeneration) return;
-      suggestions = const [];
+      if (generation == _requestGeneration) hasMoreError = true;
     } finally {
-      if (requestGeneration == _suggestionRequestGeneration) {
-        isLoadingSuggestions = false;
+      if (generation == _requestGeneration) {
+        isLoadingMore = false;
         notifyListeners();
       }
     }
   }
 
-  void clearSuggestions() {
-    _suggestionRequestGeneration++;
-    if (suggestions.isEmpty && !isLoadingSuggestions) return;
-    suggestions = const [];
-    isLoadingSuggestions = false;
-    notifyListeners();
-  }
+  List<RestaurantMapMarker> _mergeResults(
+    List<RestaurantMapMarker> previous,
+    List<RestaurantMapMarker> incoming,
+  ) => {
+    for (final venue in previous) venue.id: venue,
+    for (final venue in incoming)
+      if (!filters.hasThurayaStar || venue.hasThurayaStar) venue.id: venue,
+  }.values.toList(growable: false);
+
+  Future<void> clearAll() => applyFilters(RestaurantSearchFilters());
 
   void setResultsView(RestaurantResultsView value) {
     if (resultsView == value) return;
     resultsView = value;
     notifyListeners();
+    if (isDiscovering) return;
+    if (value == RestaurantResultsView.map &&
+        (_resultsArePaged ||
+            (isLoading && _searchGateway is RestaurantPagedSearchGateway))) {
+      unawaited(search(force: true));
+      return;
+    }
     if (value == RestaurantResultsView.list &&
         !_resultsIncludeListMetadata &&
         _currentViewport != null) {
@@ -219,7 +358,6 @@ class RestaurantSearchController extends ChangeNotifier {
   @override
   void dispose() {
     _requestGeneration++;
-    _suggestionRequestGeneration++;
     if (_ownsSearchGateway && _searchGateway is RestaurantMapService) {
       _searchGateway.close();
     }

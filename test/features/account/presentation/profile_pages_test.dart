@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:thuraya/core/auth/auth_scope.dart';
 import 'package:thuraya/core/auth/auth_service.dart';
 import 'package:thuraya/core/auth/auth_session_controller.dart';
 import 'package:thuraya/core/auth/auth_session_store.dart';
 import 'package:thuraya/core/auth/models/auth_models.dart';
+import 'package:thuraya/core/localization/app_locale_controller.dart';
+import 'package:thuraya/core/network/api_client.dart';
 import 'package:thuraya/core/routing/app_route_names.dart';
 import 'package:thuraya/features/account/models/profile_models.dart';
 import 'package:thuraya/features/account/presentation/account_page.dart';
@@ -34,7 +37,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('account-summary')), findsOneWidget);
     expect(find.text('سارة محمد'), findsOneWidget);
-    expect(find.text('موثق'), findsOneWidget);
+    expect(find.text('البريد الإلكتروني موثّق'), findsOneWidget);
     expect(find.text('3 مراجعة'), findsOneWidget);
     expect(find.text('بياناتي'), findsOneWidget);
     expect(find.text('مفضلاتي'), findsOneWidget);
@@ -85,7 +88,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('غير موثق'), findsOneWidget);
+    expect(find.text('بحاجة إلى توثيق'), findsOneWidget);
     expect(find.text('توثيق البريد الإلكتروني'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('verify-email-button')));
@@ -142,7 +145,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
 
-    expect(find.text('موثق'), findsWidgets);
+    expect(find.text('موثّق'), findsWidgets);
     expect(find.byKey(const ValueKey('verify-email-button')), findsNothing);
   });
 
@@ -180,6 +183,11 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('favorite-remove-42')));
     await tester.pumpAndSettle();
+    expect(removedIds, isEmpty);
+    await tester.tap(
+      find.byKey(const ValueKey('profile-confirm-favorite-removal')),
+    );
+    await tester.pumpAndSettle();
 
     expect(removedIds, [42]);
     expect(find.byKey(const ValueKey('favorites-empty')), findsOneWidget);
@@ -205,6 +213,220 @@ void main() {
     expect(find.text('تجربة جميلة وخدمة ممتازة'), findsOneWidget);
     expect(find.text('502'), findsNothing);
   });
+
+  testWidgets(
+    'Account switches both ways, keeps its state, and preserves the language on logout',
+    (tester) async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final locale = AppLocaleController();
+      addTearDown(locale.dispose);
+      final auth = await _authenticatedController();
+      addTearDown(auth.dispose);
+      final gateway = _ProfileGateway();
+      final controller = AccountSummaryController(gateway: gateway);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _ProfileTestApp(
+          auth: auth,
+          localeController: locale,
+          startInAccount: true,
+          child: AccountPage(controller: controller),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final account = find.byKey(const ValueKey('account-page'));
+      final accountElement = tester.element(account);
+      expect(Directionality.of(accountElement), TextDirection.rtl);
+
+      Future<void> choose(String code) async {
+        final toggle = find.byKey(ValueKey('account-language-$code'));
+        await tester.ensureVisible(toggle);
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+      }
+
+      await choose('en');
+      expect(tester.element(account), same(accountElement));
+      expect(Directionality.of(accountElement), TextDirection.ltr);
+      expect(find.text('Language'), findsOneWidget);
+      expect(find.text('My favorites'), findsOneWidget);
+      await choose('ar');
+      expect(Directionality.of(accountElement), TextDirection.rtl);
+      expect(find.text('اللغة'), findsOneWidget);
+      expect(gateway.summaryRequests, 1);
+      expect(auth.isAuthenticated, isTrue);
+
+      final logOut = find.byKey(const ValueKey('account-logout'));
+      await tester.ensureVisible(logOut);
+      await tester.tap(logOut);
+      await tester.pumpAndSettle();
+      expect(auth.isAuthenticated, isTrue);
+      await tester.tap(find.byKey(const ValueKey('account-confirm-logout')));
+      await tester.pumpAndSettle();
+      expect(auth.isAuthenticated, isFalse);
+      expect(find.byKey(const ValueKey('profile-test-home')), findsOneWidget);
+      final laterLaunch = AppLocaleController();
+      addTearDown(laterLaunch.dispose);
+      await laterLaunch.restore();
+      expect(laterLaunch.value, const Locale('ar'));
+    },
+  );
+
+  testWidgets('email change waits for the verified address from the server', (
+    tester,
+  ) async {
+    final auth = await _authenticatedController();
+    final gateway = _ProfileGateway();
+    final controller = ProfileDetailsController(gateway: gateway);
+    addTearDown(auth.dispose);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _ProfileTestApp(
+        auth: auth,
+        child: ProfileDetailsPage(controller: controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _editProfileField(tester, 'email', 'new@example.com');
+    expect(gateway.emailRequests, ['new@example.com']);
+    expect(auth.user?.email, 'sara@example.com');
+    expect(find.byKey(const ValueKey('profile-email-sheet')), findsOneWidget);
+    final check = find.byKey(const ValueKey('profile-check-email'));
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('لم يصل تأكيد التوثيق'), findsOneWidget);
+    expect(auth.user?.email, 'sara@example.com');
+    gateway.email = 'new@example.com';
+    gateway.pendingEmail = null;
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('profile-email-sheet')), findsNothing);
+    expect(auth.user?.email, 'new@example.com');
+  });
+
+  testWidgets(
+    'phone verification keeps the confirmed number through an invalid code',
+    (tester) async {
+      final auth = await _authenticatedController();
+      final gateway = _ProfileGateway()..phone = '+966500000000';
+      final controller = ProfileDetailsController(gateway: gateway);
+      addTearDown(auth.dispose);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _ProfileTestApp(
+          auth: auth,
+          child: ProfileDetailsPage(controller: controller),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _editProfileField(tester, 'phone', '+966551234567');
+      expect(gateway.phoneRequests, ['+966551234567']);
+      expect(auth.user?.phoneNumber, '+966500000000');
+      final input = find.byKey(const ValueKey('profile-phone-code'));
+      final submit = find.byKey(const ValueKey('profile-verify-phone'));
+      await tester.enterText(input, '1234');
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('الرمز غير صحيح'), findsOneWidget);
+      expect(auth.user?.phoneNumber, '+966500000000');
+      await tester.enterText(input, '9999');
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('profile-phone-sheet')), findsNothing);
+      expect(auth.user?.phoneNumber, '+966551234567');
+    },
+  );
+
+  testWidgets(
+    'an expired phone challenge offers resend and does not submit the stale code',
+    (tester) async {
+      final auth = await _authenticatedController();
+      final gateway = _ProfileGateway()
+        ..pendingPhone = PendingContactChangeDto(
+          value: '+966551234567',
+          expiresAtUtc: DateTime.utc(2020),
+          resendAvailableAtUtc: null,
+          attemptCount: 0,
+        );
+      final controller = ProfileDetailsController(gateway: gateway);
+      addTearDown(auth.dispose);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _ProfileTestApp(
+          auth: auth,
+          child: ProfileDetailsPage(controller: controller),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final open = find.byKey(const ValueKey('profile-open-phone'));
+      await tester.ensureVisible(open);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      final submit = find.byKey(const ValueKey('profile-verify-phone'));
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+      await tester.tap(
+        find.byKey(const ValueKey('profile-resend-verification')),
+      );
+      await tester.pumpAndSettle();
+      expect(gateway.phoneRequests, ['+966551234567']);
+      expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+    },
+  );
+
+  testWidgets('existing reviews can be edited with an optional comment', (
+    tester,
+  ) async {
+    final auth = await _authenticatedController();
+    final gateway = _ProfileGateway()..reviewComment = null;
+    final controller = ReviewsController(
+      gateway: gateway,
+      reviewUpdater: (review, stars, comment) async {
+        expect(review.reviewId, 502);
+        gateway.reviewRating = stars;
+        gateway.reviewComment = comment;
+      },
+    );
+    addTearDown(auth.dispose);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _ProfileTestApp(
+        auth: auth,
+        child: ProfileReviewsPage(controller: controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('تجربة جميلة وخدمة ممتازة'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('profile-edit-review-502')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('review-star-4')));
+    await tester.enterText(
+      find.byKey(const ValueKey('review-comment-field')),
+      'مراجعة محدّثة',
+    );
+    final save = find.byKey(const ValueKey('review-submit-button'));
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('مراجعة محدّثة'), findsOneWidget);
+    expect(find.text('4.0'), findsOneWidget);
+  });
+}
+
+Future<void> _editProfileField(
+  WidgetTester tester,
+  String field,
+  String value,
+) async {
+  final edit = find.byKey(ValueKey('profile-edit-$field'));
+  await tester.ensureVisible(edit);
+  await tester.tap(edit);
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.byKey(const ValueKey('profile-edit-input')),
+    value,
+  );
+  await tester.tap(find.byKey(const ValueKey('profile-edit-save')));
+  await tester.pumpAndSettle();
 }
 
 Future<AuthSessionController> _authenticatedController() async {
@@ -232,36 +454,57 @@ Future<AuthSessionController> _authenticatedController() async {
 }
 
 class _ProfileTestApp extends StatelessWidget {
-  const _ProfileTestApp({required this.auth, required this.child});
+  const _ProfileTestApp({
+    required this.auth,
+    required this.child,
+    this.localeController,
+    this.startInAccount = false,
+  });
 
   final AuthSessionController auth;
   final Widget child;
+  final AppLocaleController? localeController;
+  final bool startInAccount;
 
   @override
   Widget build(BuildContext context) => AuthScope(
     controller: auth,
-    child: MaterialApp(
-      locale: const Locale('ar'),
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      home: child,
-      onGenerateRoute: (settings) {
-        if (Uri.tryParse(settings.name ?? '')?.path ==
-            AppRouteNames.restaurantDetails) {
-          return MaterialPageRoute<void>(
-            builder: (_) =>
-                const Scaffold(key: ValueKey('restaurant-details-test-page')),
-            settings: settings,
-          );
-        }
-        return null;
-      },
-    ),
+    child: localeController == null
+        ? _app(const Locale('ar'))
+        : AppLocaleScope(
+            controller: localeController!,
+            child: ValueListenableBuilder<Locale?>(
+              valueListenable: localeController!,
+              builder: (_, locale, _) => _app(locale ?? const Locale('ar')),
+            ),
+          ),
+  );
+
+  Widget _app(Locale locale) => MaterialApp(
+    locale: locale,
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    initialRoute: startInAccount ? AppRouteNames.account : null,
+    home: startInAccount
+        ? const Scaffold(key: ValueKey('profile-test-home'))
+        : child,
+    routes: {if (startInAccount) AppRouteNames.account: (_) => child},
+    onGenerateRoute: (settings) {
+      if (Uri.tryParse(settings.name ?? '')?.path ==
+          AppRouteNames.restaurantDetails) {
+        return MaterialPageRoute<void>(
+          builder: (_) =>
+              const Scaffold(key: ValueKey('restaurant-details-test-page')),
+          settings: settings,
+        );
+      }
+      return null;
+    },
   );
 }
 
@@ -270,63 +513,91 @@ class _ProfileGateway implements ProfileGateway {
 
   bool verified;
   int verificationRequests = 0;
+  int summaryRequests = 0;
+  String name = 'سارة محمد';
+  String email = 'sara@example.com';
+  String? phone;
+  int reviewRating = 5;
+  String? reviewComment = 'تجربة جميلة وخدمة ممتازة';
+  PendingContactChangeDto? pendingEmail;
+  PendingContactChangeDto? pendingPhone;
   final List<String> updatedNames = [];
+  final List<String> emailRequests = [];
+  final List<String> phoneRequests = [];
 
   @override
-  Future<ProfileSummaryDto> getSummary() async => ProfileSummaryDto(
-    userId: 917,
-    name: 'سارة محمد',
-    phoneNumber: '+966500000000',
-    email: 'sara@example.com',
-    isEmailVerified: verified,
-    reviewCount: 3,
-  );
+  Future<ProfileSummaryDto> getSummary() async {
+    summaryRequests++;
+    return ProfileSummaryDto(
+      userId: 917,
+      name: 'سارة محمد',
+      phoneNumber: '+966500000000',
+      email: 'sara@example.com',
+      isEmailVerified: verified,
+      reviewCount: 3,
+    );
+  }
 
   @override
   Future<UserProfileDto> getDetails() async => UserProfileDto(
     userId: 917,
-    name: 'سارة محمد',
-    phoneNumber: null,
+    name: name,
+    phoneNumber: phone,
     isPhoneVerified: true,
-    email: 'sara@example.com',
+    email: email,
     isEmailVerified: verified,
     createdAtUtc: DateTime.utc(2024, 3, 2),
     emailVerifiedAtUtc: verified ? DateTime.utc(2024, 3, 3) : null,
     emailVerificationResendAvailableAtUtc: null,
-    pendingEmailChange: null,
-    pendingPhoneChange: null,
+    pendingEmailChange: pendingEmail,
+    pendingPhoneChange: pendingPhone,
   );
 
   @override
   Future<UserProfileDto> updateName(String name) {
     updatedNames.add(name);
+    this.name = name;
     return getDetails();
   }
 
   @override
-  Future<PendingContactChangeDto> requestEmailChange(String email) async =>
-      PendingContactChangeDto(
-        value: email,
-        expiresAtUtc: DateTime.now().toUtc().add(const Duration(minutes: 30)),
-        resendAvailableAtUtc: null,
-        attemptCount: 0,
-      );
+  Future<PendingContactChangeDto> requestEmailChange(String email) async {
+    emailRequests.add(email);
+    return pendingEmail = PendingContactChangeDto(
+      value: email,
+      expiresAtUtc: DateTime.now().toUtc().add(const Duration(minutes: 30)),
+      resendAvailableAtUtc: null,
+      attemptCount: 0,
+    );
+  }
 
   @override
   Future<UserProfileDto> cancelEmailChange() => getDetails();
 
   @override
-  Future<PendingContactChangeDto> requestPhoneChange(
-    String phoneNumber,
-  ) async => PendingContactChangeDto(
-    value: phoneNumber,
-    expiresAtUtc: DateTime.now().toUtc().add(const Duration(minutes: 10)),
-    resendAvailableAtUtc: null,
-    attemptCount: 0,
-  );
+  Future<PendingContactChangeDto> requestPhoneChange(String phoneNumber) async {
+    phoneRequests.add(phoneNumber);
+    return pendingPhone = PendingContactChangeDto(
+      value: phoneNumber,
+      expiresAtUtc: DateTime.now().toUtc().add(const Duration(minutes: 10)),
+      resendAvailableAtUtc: null,
+      attemptCount: 0,
+    );
+  }
 
   @override
-  Future<UserProfileDto> verifyPhoneChange(String otp) => getDetails();
+  Future<UserProfileDto> verifyPhoneChange(String otp) {
+    if (otp != '9999') {
+      throw const ApiException(
+        'Phone verification failed',
+        statusCode: 400,
+        errors: ['Verification code is invalid.'],
+      );
+    }
+    phone = pendingPhone!.value;
+    pendingPhone = null;
+    return getDetails();
+  }
 
   @override
   Future<UserProfileDto> cancelPhoneChange() => getDetails();
@@ -372,8 +643,8 @@ class _ProfileGateway implements ProfileGateway {
       restaurantNameEn: 'Riyadh Table',
       restaurantNameAr: 'مائدة الرياض',
       restaurantMainPhotoUrl: null,
-      rating: 5,
-      comment: 'تجربة جميلة وخدمة ممتازة',
+      rating: reviewRating,
+      comment: reviewComment,
       createdAtUtc: DateTime.utc(2026, 9, 1),
       updatedAtUtc: null,
     ),

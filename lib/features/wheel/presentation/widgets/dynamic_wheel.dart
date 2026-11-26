@@ -1,163 +1,264 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:thuraya/core/constants/app_assets.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
+import 'package:thuraya/core/widgets/thuraya_logo.dart';
 
 class DynamicWheel extends StatelessWidget {
   const DynamicWheel({
     super.key,
     required this.options,
     required this.rotation,
+    this.rotationAnimation,
+    this.landingRotation,
     this.size = 320,
   });
 
   final List<String> options;
   final double rotation;
+  final Animation<double>? rotationAnimation;
+  final double? landingRotation;
   final double size;
+
+  static const fullTurn = 2 * math.pi;
+  static const _wordLimit = 10;
+  static const _numberLimit = 36;
+  static bool usesNumbers(int count, double diameter) =>
+      count > (diameter < 280 ? 8 : _wordLimit) && count <= _numberLimit;
+  static bool usesOnlyColors(int count) => count > _numberLimit;
+  static const _colors = [
+    Color(0xFFE0E4F4),
+    Color(0xFFF4EADB),
+    Color(0xFFE5E9EC),
+    Color(0xFFEEE3DA),
+    Color(0xFFEBECF7),
+    Color(0xFFF6F0E2),
+  ];
+
+  static Color optionColor(int index, int count) {
+    final slot = index % _colors.length;
+    return _colors[count > 1 && index == count - 1 && slot == 0 ? 1 : slot];
+  }
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      key: ValueKey('wheel-option-count-${options.length}'),
-      width: size,
-      height: size + 24,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.topCenter,
-        children: [
-          Positioned(
-            top: 24,
-            child: Semantics(
-              image: true,
-              label: options.join('، '),
-              child: Container(
-                width: size,
-                height: size,
+    final numbers = MaterialLocalizations.of(context);
+    final direction = Directionality.of(context);
+    final indexed = usesNumbers(options.length, size);
+    final unlabeled = usesOnlyColors(options.length);
+    final labels = [
+      for (var index = 0; index < options.length; index++)
+        if (indexed) numbers.formatDecimal(index + 1) else options[index],
+    ];
+    Widget diskFor(double readingRotation) => RepaintBoundary(
+      child: SizedBox.square(
+        dimension: size,
+        child: CustomPaint(
+          painter: _WheelPainter(
+            labels: labels,
+            showLabels: !unlabeled,
+            numbered: indexed,
+            direction: direction,
+            readingRotation: readingRotation,
+          ),
+        ),
+      ),
+    );
+    final disk = diskFor(rotation);
+    final landingDisk = landingRotation == null || unlabeled
+        ? disk
+        : diskFor(landingRotation!);
+    final animation = rotationAnimation;
+    return Semantics(
+      image: true,
+      label: options.join(direction == TextDirection.rtl ? '، ' : ', '),
+      child: SizedBox(
+        key: ValueKey('wheel-option-count-${options.length}'),
+        width: size,
+        height: size + 10,
+        child: Stack(
+          alignment: Alignment.topCenter,
+          children: [
+            Positioned(
+              top: 10,
+              child: DecoratedBox(
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
+                  color: AppColors.surface,
                   boxShadow: [
                     BoxShadow(
-                      color: Color(0x261A237E),
-                      offset: Offset(0, 8),
-                      blurRadius: 30,
+                      color: Color(0x161C1B1B),
+                      blurRadius: 26,
+                      offset: Offset(0, 12),
+                    ),
+                    BoxShadow(
+                      color: Color(0x08000666),
+                      blurRadius: 4,
+                      offset: Offset(0, 2),
                     ),
                   ],
                 ),
-                child: Transform.rotate(
-                  angle: rotation,
-                  child: CustomPaint(painter: _WheelPainter(options: options)),
-                ),
+                child: animation == null
+                    ? Transform.rotate(angle: rotation, child: disk)
+                    : AnimatedBuilder(
+                        animation: animation,
+                        child: disk,
+                        builder: (_, child) => Transform.rotate(
+                          angle: animation.value,
+                          // Orient the labels for the landing while the wheel
+                          // is already moving quickly.
+                          child: animation.value - rotation >= fullTurn
+                              ? landingDisk
+                              : child,
+                        ),
+                      ),
               ),
             ),
-          ),
-          Positioned(
-            top: 24,
-            width: size,
-            height: size,
-            child: Center(
-              child: Container(
-                width: 48,
-                height: 48,
-                padding: const EdgeInsets.all(12),
-                decoration: const BoxDecoration(
-                  color: AppColors.primary,
-                  shape: BoxShape.circle,
-                  border: Border.fromBorderSide(
-                    BorderSide(color: AppColors.background, width: 4),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Color(0x1A000000),
-                      offset: Offset(0, 4),
-                      blurRadius: 6,
-                    ),
-                  ],
-                ),
-                child: const DecoratedBox(
+            Positioned(
+              top: 10,
+              width: size,
+              height: size,
+              child: Center(
+                child: Container(
+                  width: size * .205,
+                  height: size * .205,
+                  padding: EdgeInsets.all(size * .038),
                   decoration: BoxDecoration(
-                    color: AppColors.awardStar,
+                    color: AppColors.surface,
                     shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFE8E4E2)),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x12000666),
+                        blurRadius: 12,
+                        offset: Offset(0, 3),
+                      ),
+                    ],
                   ),
+                  child: const ThurayaLogo(semanticLabel: null),
                 ),
               ),
             ),
-          ),
-          Positioned(
-            top: 0,
-            child: SvgPicture.asset(
-              AppAssets.wheelPointer,
-              width: 24,
-              height: 30,
+            const Positioned(
+              top: 0,
+              child: CustomPaint(
+                size: Size(24, 32),
+                painter: _PointerPainter(),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
+class _PointerPainter extends CustomPainter {
+  const _PointerPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(5, 3)
+      ..quadraticBezierTo(12, 0, 19, 3)
+      ..quadraticBezierTo(23, 5, 21, 10)
+      ..lineTo(14, 26)
+      ..quadraticBezierTo(12, 30, 10, 26)
+      ..lineTo(3, 10)
+      ..quadraticBezierTo(1, 5, 5, 3)
+      ..close();
+    canvas.drawShadow(path, const Color(0x40000666), 3, false);
+    canvas.drawPath(path, Paint()..color = AppColors.primary);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = AppColors.surface
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PointerPainter oldDelegate) => false;
+}
+
 class _WheelPainter extends CustomPainter {
-  const _WheelPainter({required this.options});
+  const _WheelPainter({
+    required this.labels,
+    required this.numbered,
+    required this.showLabels,
+    required this.direction,
+    required this.readingRotation,
+  });
 
-  final List<String> options;
-
-  static const _sectionColors = [
-    AppColors.background,
-    AppColors.panel,
-    Color(0xFFFFF7DC),
-    Color(0xFFF0F0FA),
-  ];
+  final List<String> labels;
+  final bool numbered;
+  final bool showLabels;
+  final TextDirection direction;
+  final double readingRotation;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    final radius = math.min(size.width, size.height) / 2 - 2;
+    final rim = size.width / 2;
+    final radius = rim - 9;
     final bounds = Rect.fromCircle(center: center, radius: radius);
+    final paint = Paint();
+    canvas.drawCircle(center, rim - .5, paint..color = AppColors.surface);
+    canvas.drawCircle(center, radius, paint..color = const Color(0xFFF3EEEB));
 
-    if (options.isEmpty) {
-      canvas.drawCircle(center, radius, Paint()..color = AppColors.background);
-    } else {
-      final sweep = math.pi * 2 / options.length;
-      for (var index = 0; index < options.length; index++) {
-        final start = -math.pi / 2 + index * sweep;
-        final section = Path()
-          ..moveTo(center.dx, center.dy)
-          ..arcTo(bounds, start, sweep, false)
-          ..close();
-
-        canvas.drawPath(
-          section,
-          Paint()..color = _sectionColors[index % _sectionColors.length],
-        );
-        canvas.drawPath(
-          section,
-          Paint()
-            ..color = const Color(0x33000666)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1,
-        );
-
+    final sweep = labels.isEmpty ? 0.0 : DynamicWheel.fullTurn / labels.length;
+    if (labels.length == 1) {
+      canvas.drawCircle(
+        center,
+        radius,
+        paint..color = DynamicWheel.optionColor(0, 1),
+      );
+    }
+    for (var index = 0; labels.length > 1 && index < labels.length; index++) {
+      final start = -math.pi / 2 + index * sweep;
+      final wedge = Path()
+        ..moveTo(center.dx, center.dy)
+        ..arcTo(bounds, start, sweep, false)
+        ..close();
+      canvas.drawPath(
+        wedge,
+        paint..color = DynamicWheel.optionColor(index, labels.length),
+      );
+      final edge = center + Offset(math.cos(start), math.sin(start)) * radius;
+      canvas.drawLine(
+        center,
+        edge,
+        paint
+          ..color = AppColors.surface
+          ..strokeWidth = 1.5,
+      );
+    }
+    if (showLabels) {
+      for (var index = 0; index < labels.length; index++) {
         _paintLabel(
           canvas,
           center,
           radius,
-          start + sweep / 2,
-          sweep,
-          options[index],
+          -math.pi / 2 + (index + .5) * sweep,
+          labels[index],
         );
       }
     }
-
+    paint
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
     canvas.drawCircle(
       center,
-      radius,
-      Paint()
-        ..color = AppColors.award
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 4,
+      rim - .75,
+      paint..color = const Color(0xFFE6DFDB),
+    );
+    canvas.drawCircle(
+      center,
+      radius + .5,
+      paint..color = const Color(0xFFE3DCD9),
     );
   }
 
@@ -166,52 +267,59 @@ class _WheelPainter extends CustomPainter {
     Offset center,
     double radius,
     double angle,
-    double sweep,
     String label,
   ) {
-    final fontSize = switch (options.length) {
-      <= 6 => 14.0,
-      <= 10 => 12.0,
-      _ => 10.0,
-    };
-    final maxWidth = (radius * sweep * 0.78).clamp(42.0, 106.0).toDouble();
-    final position = Offset(
-      center.dx + math.cos(angle) * radius * 0.64,
-      center.dy + math.sin(angle) * radius * 0.64,
+    final fontSize = numbered
+        ? (labels.length > 24 ? 11.0 : 13.0)
+        : (radius < 130 ? 13.0 : 15.0);
+    final painter =
+        TextPainter(
+          text: TextSpan(
+            text: label,
+            style: TextStyle(
+              color: AppColors.primary,
+              fontFamily: AppTextStyles.fontFamily,
+              fontSize: fontSize,
+              fontWeight: FontWeight.w700,
+              height: 1.07,
+            ),
+          ),
+          textAlign: TextAlign.center,
+          textDirection: direction,
+          maxLines: numbered ? 1 : 2,
+          ellipsis: '…',
+        )..layout(
+          maxWidth:
+              radius *
+              (numbered
+                  ? .27
+                  : labels.length > 6
+                  ? .43
+                  : .57),
+        );
+    canvas.save();
+    final distance = radius * (numbered ? .83 : .65);
+    canvas.translate(
+      center.dx + math.cos(angle) * distance,
+      center.dy + math.sin(angle) * distance,
     );
-    final painter = TextPainter(
-      text: TextSpan(
-        text: label,
-        style: TextStyle(
-          color: AppColors.primary,
-          fontFamily: AppTextStyles.fontFamily,
-          fontSize: fontSize,
-          fontWeight: FontWeight.w700,
-          height: 1.15,
-        ),
-      ),
-      textAlign: TextAlign.center,
-      textDirection: TextDirection.rtl,
-      maxLines: 2,
-      ellipsis: '…',
-    )..layout(maxWidth: maxWidth);
-
-    painter.paint(
-      canvas,
-      Offset(position.dx - painter.width / 2, position.dy - painter.height / 2),
-    );
+    if (numbered) {
+      canvas.rotate(-readingRotation);
+    } else if (labels.length > 1) {
+      final tangent = angle + math.pi / 2;
+      final flipped = math.cos(tangent + readingRotation) < 0;
+      canvas.rotate(tangent + (flipped ? math.pi : 0));
+    }
+    painter.paint(canvas, Offset(-painter.width / 2, -painter.height / 2));
+    canvas.restore();
+    painter.dispose();
   }
 
   @override
-  bool shouldRepaint(_WheelPainter oldDelegate) {
-    return oldDelegate.options.length != options.length ||
-        !_listEquals(oldDelegate.options, options);
-  }
-
-  bool _listEquals(List<String> first, List<String> second) {
-    for (var index = 0; index < first.length; index++) {
-      if (first[index] != second[index]) return false;
-    }
-    return true;
-  }
+  bool shouldRepaint(_WheelPainter oldDelegate) =>
+      numbered != oldDelegate.numbered ||
+      showLabels != oldDelegate.showLabels ||
+      direction != oldDelegate.direction ||
+      readingRotation != oldDelegate.readingRotation ||
+      !listEquals(labels, oldDelegate.labels);
 }

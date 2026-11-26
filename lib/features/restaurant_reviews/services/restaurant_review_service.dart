@@ -46,6 +46,22 @@ class RestaurantReviewService {
     );
   }
 
+  Future<void> updateReview({
+    required int restaurantId,
+    required int reviewId,
+    required int stars,
+    required String comment,
+  }) async {
+    final normalizedComment = comment.trim();
+    await _apiClient.putResultData(
+      '/api/restaurants/$restaurantId/user-reviews/$reviewId',
+      body: {
+        'stars': stars,
+        'comment': normalizedComment.isEmpty ? null : normalizedComment,
+      },
+    );
+  }
+
   void close() {
     if (_ownsApiClient) {
       _apiClient.close();

@@ -4,31 +4,30 @@ import 'package:thuraya/core/widgets/thuraya_logo.dart';
 import 'package:thuraya/core/widgets/thuraya_result_reveal.dart';
 
 void main() {
-  testWidgets(
-    'data arriving early preserves the 450ms logo and 350ms entrance',
-    (tester) async {
-      final ready = ValueNotifier(false);
-      addTearDown(ready.dispose);
-      var revealed = 0;
-      await tester.pumpWidget(_app(ready, onRevealed: () => revealed++));
-      await tester.pump(const Duration(milliseconds: 100));
-      ready.value = true;
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 349));
-      expect(_opacity(tester), 0);
-      await tester.pump(const Duration(milliseconds: 176));
-      expect(_opacity(tester), inExclusiveRange(0, 1));
-      await tester.pump(const Duration(milliseconds: 175));
-      expect(_opacity(tester), 1);
-      // Status callbacks complete on a display frame, after the final fade.
-      await tester.pump(const Duration(milliseconds: 16));
-      expect(revealed, 1);
-      await tester.pumpWidget(_app(ready, onRevealed: () => revealed++));
-      await tester.pump();
-      expect(revealed, 1);
-      expect(find.byKey(const ValueKey('thuraya-reveal-logo')), findsNothing);
-    },
-  );
+  testWidgets('data arriving early preserves the logo and result entrance', (
+    tester,
+  ) async {
+    final ready = ValueNotifier(false);
+    addTearDown(ready.dispose);
+    var revealed = 0;
+    await tester.pumpWidget(_app(ready, onRevealed: () => revealed++));
+    await tester.pump(const Duration(milliseconds: 100));
+    ready.value = true;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 229));
+    expect(_opacity(tester), 0);
+    await tester.pump(const Duration(milliseconds: 166));
+    expect(_opacity(tester), inExclusiveRange(0, 1));
+    await tester.pump(const Duration(milliseconds: 165));
+    expect(_opacity(tester), 1);
+    // Status callbacks complete on a display frame, after the final fade.
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(revealed, 1);
+    await tester.pumpWidget(_app(ready, onRevealed: () => revealed++));
+    await tester.pump();
+    expect(revealed, 1);
+    expect(find.byKey(const ValueKey('thuraya-reveal-logo')), findsNothing);
+  });
 
   testWidgets(
     'pending data holds the logo, then resumes the same result transition',
@@ -45,9 +44,9 @@ void main() {
       expect(_opacity(tester), 0);
       ready.value = true;
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 175));
+      await tester.pump(const Duration(milliseconds: 165));
       expect(_opacity(tester), inExclusiveRange(0, 1));
-      await tester.pump(const Duration(milliseconds: 175));
+      await tester.pump(const Duration(milliseconds: 165));
       expect(_opacity(tester), 1);
       expect(find.byType(LinearProgressIndicator), findsNothing);
       expect(find.text('Confirmed result'), findsOneWidget);

@@ -8,6 +8,7 @@ import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/features/account/models/profile_models.dart';
 import 'package:thuraya/features/account/presentation/profile_controllers.dart';
+import 'package:thuraya/features/account/presentation/widgets/profile_contact_sheet.dart';
 import 'package:thuraya/features/account/presentation/widgets/profile_page_support.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
@@ -23,35 +24,51 @@ class ProfileDetailsPage extends StatefulWidget {
 class _ProfileDetailsPageState extends State<ProfileDetailsPage>
     with WidgetsBindingObserver {
   late final ProfileDetailsController _controller;
-  late final bool _ownsController;
-  Timer? _cooldownTimer;
+  late final Timer _timer;
+  bool _hadActiveDeadline = false;
+
+  bool get _busy =>
+      _controller.mutationStatus == ProfileMutationStatus.saving ||
+      _controller.verificationRequestStatus ==
+          EmailVerificationRequestStatus.sending ||
+      _controller.status == ProfileLoadStatus.loading;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _ownsController = widget.controller == null;
     _controller = widget.controller ?? ProfileDetailsController();
-    _controller.addListener(_refresh);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
-    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _load();
+    });
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       final profile = _controller.profile;
-      final resendTimes = [
+      final active = [
         profile?.emailVerificationResendAvailableAtUtc,
-        profile?.pendingEmailChange?.resendAvailableAtUtc,
-        profile?.pendingPhoneChange?.resendAvailableAtUtc,
-      ];
-      if (mounted &&
-          resendTimes.any(
-            (value) => value?.isAfter(DateTime.now().toUtc()) == true,
-          )) {
-        setState(() {});
-      }
+        profile?.pendingEmailChange?.expiresAtUtc,
+        profile?.pendingPhoneChange?.expiresAtUtc,
+      ].any((deadline) => deadline?.isAfter(DateTime.now().toUtc()) ?? false);
+      if (active || _hadActiveDeadline) setState(() {});
+      _hadActiveDeadline = active;
     });
   }
 
-  void _refresh() {
-    if (mounted) setState(() {});
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer.cancel();
+    if (widget.controller == null) _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        mounted &&
+        !_busy &&
+        _controller.profile != null) {
+      unawaited(_load(refresh: true));
+    }
   }
 
   Future<void> _load({bool refresh = false}) async {
@@ -59,39 +76,35 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
       context,
       () => _controller.load(refresh: refresh),
     );
-    if (!authenticated && mounted) {
+    if (!mounted) return;
+    if (!authenticated) {
       leavePrivateArea(context);
       return;
     }
     final profile = _controller.profile;
-    if (mounted && profile != null) {
-      await AuthScope.read(context).updateCachedUser(
+    if (_controller.status == ProfileLoadStatus.ready && profile != null) {
+      await _cacheProfile(profile);
+    }
+  }
+
+  Future<void> _cacheProfile(UserProfileDto profile) =>
+      AuthScope.read(context).updateCachedUser(
         name: profile.name,
         email: profile.email,
         phoneNumber: profile.phoneNumber,
       );
-    }
+
+  Future<bool> _runMutation(Future<bool> Function() action) async {
+    var saved = false;
+    final authenticated = await runProtectedProfileAction(context, () async {
+      saved = await action();
+    });
+    if (mounted && !authenticated) leavePrivateArea(context);
+    return authenticated && saved;
   }
 
-  Future<void> _requestEmailVerification() async {
-    final authenticated = await runProtectedProfileAction(
-      context,
-      _controller.requestEmailVerification,
-    );
-    if (!authenticated && mounted) {
-      leavePrivateArea(context);
-      return;
-    }
+  void _message(String message) {
     if (!mounted) return;
-    final l10n = AppLocalizations.of(context);
-    final message = switch (_controller.verificationRequestStatus) {
-      EmailVerificationRequestStatus.sent => l10n.verificationEmailSent,
-      _ => switch (_controller.verificationRequestFailure) {
-        EmailVerificationRequestFailure.rateLimited =>
-          l10n.verificationEmailRateLimited,
-        _ => l10n.verificationEmailRequestFailed,
-      },
-    };
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
@@ -99,252 +112,267 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
 
   Future<void> _editName() async {
     final l10n = AppLocalizations.of(context);
-    final value = await _showTextEditor(
+    final initial = _controller.profile!.name;
+    final name = await _editText(
       title: l10n.editNameTitle,
       label: l10n.nameLabel,
-      initialValue: _controller.profile?.name ?? '',
-      validator: (value) => value.trim().isEmpty ? l10n.nameRequired : null,
+      submit: l10n.saveChanges,
+      initial: initial,
+      validator: (value) => value.isEmpty ? l10n.nameRequired : null,
     );
-    if (value == null || !mounted) return;
-    var saved = false;
-    final authenticated = await runProtectedProfileAction(context, () async {
-      saved = await _controller.updateName(value);
-    });
-    if (!authenticated && mounted) return leavePrivateArea(context);
+    if (!mounted || name == null || name == initial) return;
+    final saved = await _runMutation(() => _controller.updateName(name));
     if (!mounted) return;
-    if (saved) {
-      await AuthScope.read(context).updateCachedUser(name: value.trim());
-    }
-    _showMessage(saved ? l10n.profileUpdateSuccess : l10n.profileUpdateFailed);
+    if (saved) await _cacheProfile(_controller.profile!);
+    _message(saved ? l10n.profileUpdateSuccess : l10n.profileUpdateFailed);
   }
 
-  Future<void> _editEmail() async {
+  Future<void> _changeContact({required bool phone}) async {
     final l10n = AppLocalizations.of(context);
-    final current = _controller.profile;
-    final value = await _showTextEditor(
-      title: l10n.editEmailTitle,
-      label: l10n.emailLabel,
-      initialValue: current?.pendingEmailChange?.value ?? current?.email ?? '',
-      keyboardType: TextInputType.emailAddress,
-      validator: (value) {
-        final email = value.trim();
-        return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)
-            ? null
-            : l10n.invalidEmail;
-      },
+    final profile = _controller.profile!;
+    final current = phone ? profile.phoneNumber : profile.email;
+    final pending = phone
+        ? profile.pendingPhoneChange
+        : profile.pendingEmailChange;
+    final value = await _editText(
+      title: phone ? l10n.editPhoneTitle : l10n.editEmailTitle,
+      label: phone ? l10n.phoneLabel : l10n.emailLabel,
+      submit: phone ? l10n.profileSendPhoneCode : l10n.profileSendEmailLink,
+      initial: pending?.value ?? current ?? '',
+      keyboardType: phone ? TextInputType.phone : TextInputType.emailAddress,
+      inputFormatters: phone
+          ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9+]'))]
+          : null,
+      autofill: phone ? AutofillHints.telephoneNumber : AutofillHints.email,
+      validator: (value) => phone
+          ? (RegExp(r'^(05\d{8}|\+9665\d{8})$').hasMatch(value)
+                ? null
+                : l10n.invalidSaudiPhone)
+          : (RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value)
+                ? null
+                : l10n.invalidEmail),
     );
-    if (value == null || !mounted) return;
-    if (value.trim().toLowerCase() == current?.email?.trim().toLowerCase() &&
-        current?.isEmailVerified == false) {
-      await _requestEmailVerification();
+    if (!mounted || value == null) return;
+    final normalized = phone ? _canonicalPhone(value) : value.toLowerCase();
+    if (pending?.value.toLowerCase() == normalized) {
+      await _openContact(phone: phone);
       return;
     }
-    final saved = await _runMutation(
-      () => _controller.requestEmailChange(value),
-    );
-    if (mounted) {
-      _showMessage(
-        saved ? l10n.emailChangeRequested : l10n.profileUpdateFailed,
-      );
+    if (!phone && current?.trim().toLowerCase() == normalized) {
+      if (!profile.isEmailVerified) await _verifyExistingEmail();
+      return;
     }
-  }
-
-  Future<void> _editPhone() async {
-    final l10n = AppLocalizations.of(context);
-    final current = _controller.profile;
-    final value = await _showTextEditor(
-      title: l10n.editPhoneTitle,
-      label: l10n.phoneLabel,
-      initialValue:
-          current?.pendingPhoneChange?.value ?? current?.phoneNumber ?? '',
-      keyboardType: TextInputType.phone,
-      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+]'))],
-      validator: (value) =>
-          RegExp(r'^(05\d{8}|\+9665\d{8})$').hasMatch(value.trim())
-          ? null
-          : l10n.invalidSaudiPhone,
-    );
-    if (value == null || !mounted) return;
+    if (phone &&
+        current != null &&
+        _canonicalPhone(current) == normalized &&
+        profile.isPhoneVerified)
+      return;
     final saved = await _runMutation(
-      () => _controller.requestPhoneChange(value),
+      () => phone
+          ? _controller.requestPhoneChange(value)
+          : _controller.requestEmailChange(value),
     );
-    if (!mounted) return;
-    _showMessage(saved ? l10n.phoneCodeSent : l10n.profileUpdateFailed);
-    if (saved) await _verifyPendingPhone();
-  }
-
-  Future<void> _verifyPendingPhone() async {
-    final l10n = AppLocalizations.of(context);
-    final otp = await _showTextEditor(
-      title: l10n.enterOtpTitle,
-      label: l10n.otpLabel,
-      initialValue: '',
-      keyboardType: TextInputType.number,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      validator: (value) =>
-          RegExp(r'^\d{4,8}$').hasMatch(value.trim()) ? null : l10n.otpLabel,
-    );
-    if (otp == null || !mounted) return;
-    final saved = await _runMutation(() => _controller.verifyPhoneChange(otp));
     if (!mounted) return;
     if (saved) {
-      await AuthScope.read(
-        context,
-      ).updateCachedUser(phoneNumber: _controller.profile?.phoneNumber);
+      await _openContact(phone: phone);
+    } else {
+      _message(_contactError(AppLocalizations.of(context), phone: phone));
     }
-    _showMessage(saved ? l10n.phoneVerified : l10n.profileUpdateFailed);
   }
 
-  Future<void> _resendPendingEmail() async {
-    final email = _controller.profile?.pendingEmailChange?.value;
-    if (email == null) return;
-    final saved = await _runMutation(
-      () => _controller.requestEmailChange(email),
+  String _canonicalPhone(String value) =>
+      value.startsWith('05') ? '+966${value.substring(1)}' : value;
+
+  Future<void> _verifyExistingEmail() async {
+    if (_busy) return;
+    final remaining = profileSecondsRemaining(
+      _controller.profile?.emailVerificationResendAvailableAtUtc,
     );
-    if (mounted) {
-      _showMessage(
-        saved
-            ? AppLocalizations.of(context).emailChangeRequested
-            : AppLocalizations.of(context).profileUpdateFailed,
+    if (remaining > 0) {
+      _message(
+        AppLocalizations.of(context).resendVerificationEmailIn(remaining),
       );
+      return;
     }
-  }
-
-  Future<void> _resendPendingPhone() async {
-    final phone = _controller.profile?.pendingPhoneChange?.value;
-    if (phone == null) return;
-    final saved = await _runMutation(
-      () => _controller.requestPhoneChange(phone),
+    final authenticated = await runProtectedProfileAction(
+      context,
+      _controller.requestEmailVerification,
     );
-    if (mounted) {
-      _showMessage(
-        saved
-            ? AppLocalizations.of(context).phoneCodeSent
-            : AppLocalizations.of(context).profileUpdateFailed,
-      );
+    if (!mounted) return;
+    if (!authenticated) {
+      leavePrivateArea(context);
+      return;
     }
-  }
-
-  Future<void> _cancelEmailChange() async {
-    final saved = await _runMutation(_controller.cancelEmailChange);
-    if (mounted) {
-      _showMessage(
-        saved
-            ? AppLocalizations.of(context).profileUpdateSuccess
-            : AppLocalizations.of(context).profileUpdateFailed,
-      );
-    }
-  }
-
-  Future<void> _cancelPhoneChange() async {
-    final saved = await _runMutation(_controller.cancelPhoneChange);
-    if (mounted) {
-      _showMessage(
-        saved
-            ? AppLocalizations.of(context).profileUpdateSuccess
-            : AppLocalizations.of(context).profileUpdateFailed,
-      );
-    }
-  }
-
-  Future<bool> _runMutation(Future<bool> Function() action) async {
-    var saved = false;
-    final authenticated = await runProtectedProfileAction(context, () async {
-      saved = await action();
-    });
-    if (!authenticated && mounted) leavePrivateArea(context);
-    return authenticated && saved;
-  }
-
-  Future<String?> _showTextEditor({
-    required String title,
-    required String label,
-    required String initialValue,
-    required String? Function(String) validator,
-    TextInputType? keyboardType,
-    List<TextInputFormatter>? inputFormatters,
-  }) async {
-    final formKey = GlobalKey<FormState>();
-    var editedValue = initialValue;
     final l10n = AppLocalizations.of(context);
-    final value = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: AppColors.surface,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.screen,
-          0,
-          AppSpacing.screen,
-          MediaQuery.viewInsetsOf(sheetContext).bottom + AppSpacing.screen,
-        ),
-        child: SingleChildScrollView(
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  title,
-                  style: AppTextStyles.screenTitle.copyWith(fontSize: 22),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  key: const ValueKey('profile-edit-input'),
-                  initialValue: initialValue,
-                  autofocus: true,
-                  keyboardType: keyboardType,
-                  inputFormatters: inputFormatters,
-                  style: AppTextStyles.homeCardTitle.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
-                  cursorColor: AppColors.primary,
-                  onChanged: (value) => editedValue = value,
-                  validator: (value) => validator(value ?? ''),
-                  decoration: InputDecoration(labelText: label),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                FilledButton(
-                  key: const ValueKey('profile-edit-save'),
-                  onPressed: () {
-                    if (formKey.currentState?.validate() == true) {
-                      Navigator.pop(sheetContext, editedValue.trim());
-                    }
-                  },
-                  child: Text(l10n.saveChanges),
-                ),
-              ],
-            ),
-          ),
-        ),
+    _message(switch (_controller.verificationRequestStatus) {
+      EmailVerificationRequestStatus.sent => l10n.verificationEmailSent,
+      _ =>
+        _controller.verificationRequestFailure ==
+                EmailVerificationRequestFailure.rateLimited
+            ? l10n.verificationEmailRateLimited
+            : l10n.verificationEmailRequestFailed,
+    });
+  }
+
+  Future<void> _openContact({required bool phone}) async {
+    PendingContactChangeDto? pending() => phone
+        ? _controller.profile?.pendingPhoneChange
+        : _controller.profile?.pendingEmailChange;
+    final initial = pending();
+    if (initial == null) return;
+
+    final verified = await showProfileSheet<bool>(
+      context,
+      (_) => ProfileContactSheet(
+        key: ValueKey(phone ? 'profile-phone-sheet' : 'profile-email-sheet'),
+        changes: _controller,
+        pending: pending,
+        initial: initial,
+        onResend: () async {
+          final target = pending()?.value ?? initial.value;
+          final saved = await _runMutation(
+            () => phone
+                ? _controller.requestPhoneChange(target)
+                : _controller.requestEmailChange(target),
+          );
+          return saved || !mounted
+              ? null
+              : _contactError(AppLocalizations.of(context), phone: phone);
+        },
+        onCheckEmail: phone
+            ? null
+            : () async {
+                await _load(refresh: true);
+                if (!mounted) return null;
+                final profile = _controller.profile;
+                final l10n = AppLocalizations.of(context);
+                if (_controller.status == ProfileLoadStatus.error)
+                  return l10n.profileLoadError;
+                return profile?.isEmailVerified == true &&
+                        profile?.email?.toLowerCase() ==
+                            initial.value.toLowerCase() &&
+                        profile?.pendingEmailChange == null
+                    ? null
+                    : l10n.profileEmailNotConfirmed;
+              },
+        onVerifyPhone: !phone
+            ? null
+            : (code) async {
+                final saved = await _runMutation(
+                  () => _controller.verifyPhoneChange(code),
+                );
+                if (!mounted) return null;
+                final profile = _controller.profile;
+                final l10n = AppLocalizations.of(context);
+                if (saved &&
+                    profile != null &&
+                    profile.isPhoneVerified &&
+                    profile.pendingPhoneChange == null) {
+                  await _cacheProfile(profile);
+                  return null;
+                }
+                return _contactError(l10n, phone: true, verifyingPhone: true);
+              },
       ),
     );
-    return value;
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
-        _controller.status == ProfileLoadStatus.ready) {
-      unawaited(_load(refresh: true));
+    if (verified == true && mounted) {
+      final l10n = AppLocalizations.of(context);
+      _message(phone ? l10n.phoneVerified : l10n.accountEmailVerified);
     }
   }
 
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _cooldownTimer?.cancel();
-    _controller.removeListener(_refresh);
-    if (_ownsController) _controller.dispose();
-    super.dispose();
+  String _contactError(
+    AppLocalizations l10n, {
+    required bool phone,
+    bool verifyingPhone = false,
+  }) {
+    final error = _controller.mutationError;
+    final errors = error?.errors ?? const <String>[];
+    if (error?.statusCode == 429) {
+      return phone
+          ? l10n.otpTooManyRequests
+          : l10n.verificationEmailRateLimited;
+    }
+    if (error?.statusCode == 409 ||
+        errors.any((value) => value.toLowerCase().contains('already'))) {
+      return l10n.profileContactInUse;
+    }
+    if (verifyingPhone) {
+      if (errors.any((value) => value.toLowerCase().contains('expired')) ||
+          _controller.profile?.pendingPhoneChange?.expiresAtUtc.isBefore(
+                DateTime.now().toUtc(),
+              ) ==
+              true) {
+        return l10n.profilePhoneCodeExpired;
+      }
+      if (error?.statusCode == 400) return l10n.profilePhoneCodeInvalid;
+      return l10n.otpUnavailable;
+    }
+    return l10n.profileContactUnavailable;
+  }
+
+  Future<void> _cancelChange(bool phone) async {
+    final saved = await _runMutation(
+      phone ? _controller.cancelPhoneChange : _controller.cancelEmailChange,
+    );
+    if (mounted) {
+      final l10n = AppLocalizations.of(context);
+      _message(saved ? l10n.profileUpdateSuccess : l10n.profileUpdateFailed);
+    }
+  }
+
+  Future<String?> _editText({
+    required String title,
+    required String label,
+    required String submit,
+    required String initial,
+    required String? Function(String) validator,
+    TextInputType? keyboardType,
+    Iterable<TextInputFormatter>? inputFormatters,
+    String? autofill,
+  }) {
+    final form = GlobalKey<FormState>();
+    var value = initial;
+    return showProfileSheet<String>(context, (context) {
+      void save() {
+        if (form.currentState?.validate() == true)
+          Navigator.pop(context, value.trim());
+      }
+
+      return ProfileSheetLayout(
+        title: title,
+        child: Form(
+          key: form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                key: const ValueKey('profile-edit-input'),
+                initialValue: initial,
+                autofocus: true,
+                keyboardType: keyboardType,
+                textDirection: keyboardType != null ? TextDirection.ltr : null,
+                textInputAction: TextInputAction.done,
+                autofillHints: [autofill ?? AutofillHints.name],
+                inputFormatters: inputFormatters?.toList(),
+                onChanged: (text) => value = text,
+                validator: (text) => validator(text?.trim() ?? ''),
+                onFieldSubmitted: (_) => save(),
+                decoration: InputDecoration(labelText: label),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              FilledButton(
+                key: const ValueKey('profile-edit-save'),
+                style: profilePrimaryButton(),
+                onPressed: save,
+                child: Text(submit),
+              ),
+            ],
+          ),
+        ),
+      );
+    });
   }
 
   @override
@@ -356,211 +384,226 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
       body: SafeArea(
         child: Column(
           children: [
-            ProfilePageHeader(
-              title: l10n.profileDetailsTitle,
-              subtitle: l10n.profileDetailsSubtitle,
+            ProfilePageHeader(title: l10n.profileDetailsTitle),
+            Expanded(
+              child: ProfileContentWidth(
+                child: ListenableBuilder(
+                  listenable: _controller,
+                  builder: (context, _) {
+                    final profile = _controller.profile;
+                    if (profile == null) {
+                      return _controller.status == ProfileLoadStatus.error
+                          ? ProfileErrorState(onRetry: _load)
+                          : const ProfileLoadingSkeleton();
+                    }
+                    return _details(l10n, profile);
+                  },
+                ),
+              ),
             ),
-            Expanded(child: _body(l10n)),
           ],
         ),
       ),
     );
   }
 
-  Widget _body(AppLocalizations l10n) {
-    return switch (_controller.status) {
-      ProfileLoadStatus.idle ||
-      ProfileLoadStatus.loading => const ProfileLoadingSkeleton(),
-      ProfileLoadStatus.error => ProfileErrorState(onRetry: _load),
-      ProfileLoadStatus.ready => _DetailsContent(
-        profile: _controller.profile!,
-        verificationRequestStatus: _controller.verificationRequestStatus,
-        onRequestEmailVerification: _requestEmailVerification,
-        onEditName: _editName,
-        onEditEmail: _editEmail,
-        onEditPhone: _editPhone,
-        onVerifyPhone: _verifyPendingPhone,
-        onResendEmail: _resendPendingEmail,
-        onResendPhone: _resendPendingPhone,
-        onCancelEmail: _cancelEmailChange,
-        onCancelPhone: _cancelPhoneChange,
-        onRefresh: () => _load(refresh: true),
-      ),
-    };
-  }
-}
-
-class _DetailsContent extends StatelessWidget {
-  const _DetailsContent({
-    required this.profile,
-    required this.verificationRequestStatus,
-    required this.onRequestEmailVerification,
-    required this.onEditName,
-    required this.onEditEmail,
-    required this.onEditPhone,
-    required this.onVerifyPhone,
-    required this.onResendEmail,
-    required this.onResendPhone,
-    required this.onCancelEmail,
-    required this.onCancelPhone,
-    required this.onRefresh,
-  });
-
-  final UserProfileDto profile;
-  final EmailVerificationRequestStatus verificationRequestStatus;
-  final VoidCallback onRequestEmailVerification;
-  final VoidCallback onEditName;
-  final VoidCallback onEditEmail;
-  final VoidCallback onEditPhone;
-  final VoidCallback onVerifyPhone;
-  final VoidCallback onResendEmail;
-  final VoidCallback onResendPhone;
-  final VoidCallback onCancelEmail;
-  final VoidCallback onCancelPhone;
-  final RefreshCallback onRefresh;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    String optional(String? value) {
-      final trimmed = value?.trim();
-      return trimmed == null || trimmed.isEmpty ? l10n.notAdded : trimmed;
-    }
-
-    final resendAt = profile.emailVerificationResendAvailableAtUtc;
-    final remainingSeconds = resendAt == null
-        ? 0
-        : resendAt.difference(DateTime.now().toUtc()).inSeconds.clamp(0, 3600);
-    final isSending =
-        verificationRequestStatus == EmailVerificationRequestStatus.sending;
-    final hasRequested =
-        verificationRequestStatus == EmailVerificationRequestStatus.sent ||
-        resendAt != null;
-
+  Widget _details(AppLocalizations l10n, UserProfileDto profile) {
+    final seconds = profileSecondsRemaining(
+      profile.emailVerificationResendAvailableAtUtc,
+    );
+    final hasEmail = profile.email?.trim().isNotEmpty ?? false;
+    final hasPhone = profile.phoneNumber?.trim().isNotEmpty ?? false;
     return RefreshIndicator(
-      onRefresh: onRefresh,
+      onRefresh: () => _busy ? Future.value() : _load(refresh: true),
       child: ListView(
         key: const ValueKey('profile-details-content'),
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(AppSpacing.screen),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
         children: [
-          Center(
-            child: Container(
-              width: 86,
-              height: 86,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
-                shape: BoxShape.circle,
+          if (_busy) ...[
+            const SizedBox(height: AppSpacing.sm),
+            LinearProgressIndicator(
+              minHeight: 2,
+              semanticsLabel: l10n.profileSaving,
+            ),
+          ],
+          if (_controller.status == ProfileLoadStatus.error) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              l10n.profileLoadError,
+              style: AppTextStyles.homeCategory.copyWith(
+                color: AppColors.error,
               ),
-              child: Text(
-                profileInitials(profile.name),
-                style: const TextStyle(
-                  color: AppColors.secondary,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                ),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: () => _load(refresh: true),
+                child: Text(l10n.retry),
               ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.lg),
+          Material(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(18),
+            child: _ProfileField(
+              icon: Icons.person_outline_rounded,
+              label: l10n.nameLabel,
+              value: profile.name,
+              supporting: l10n.memberSince(profile.createdAtUtc.toLocal().year),
+              editKey: const ValueKey('profile-edit-name'),
+              onEdit: _busy ? null : _editName,
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppColors.panelBorder),
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.profileContactsTitle,
+              style: AppTextStyles.homeCardTitle,
             ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Material(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(18),
             child: Column(
               children: [
-                _DetailRow(
-                  icon: Icons.person_outline_rounded,
-                  label: l10n.nameLabel,
-                  value: profile.name,
-                  onEdit: onEditName,
-                  editKey: const ValueKey('profile-edit-name'),
+                _ProfileField(
+                  icon: Icons.mail_outline_rounded,
+                  label: l10n.emailLabel,
+                  value: hasEmail ? profile.email!.trim() : l10n.notAdded,
+                  contact: hasEmail,
+                  verified: hasEmail ? profile.isEmailVerified : null,
+                  editKey: const ValueKey('profile-edit-email'),
+                  onEdit: _busy ? null : () => _changeContact(phone: false),
                 ),
-                _DetailRow(
+                const Divider(
+                  height: 1,
+                  indent: 16,
+                  endIndent: 16,
+                  color: AppColors.panelBorder,
+                ),
+                _ProfileField(
                   icon: Icons.phone_outlined,
                   label: l10n.phoneLabel,
-                  value: optional(profile.phoneNumber),
-                  leftToRight: profile.phoneNumber?.trim().isNotEmpty == true,
-                  verified: profile.isPhoneVerified,
-                  onEdit: onEditPhone,
+                  value: hasPhone ? profile.phoneNumber!.trim() : l10n.notAdded,
+                  contact: hasPhone,
+                  verified: hasPhone ? profile.isPhoneVerified : null,
                   editKey: const ValueKey('profile-edit-phone'),
-                ),
-                _DetailRow(
-                  icon: Icons.email_outlined,
-                  label: l10n.emailLabel,
-                  value: optional(profile.email),
-                  leftToRight: profile.email?.trim().isNotEmpty == true,
-                  verified: profile.isEmailVerified,
-                  onEdit: onEditEmail,
-                  editKey: const ValueKey('profile-edit-email'),
+                  onEdit: _busy ? null : () => _changeContact(phone: true),
                 ),
               ],
             ),
           ),
-          if (!profile.isEmailVerified) ...[
+          if (hasEmail &&
+              !profile.isEmailVerified &&
+              profile.pendingEmailChange == null) ...[
             const SizedBox(height: AppSpacing.md),
             FilledButton.icon(
               key: const ValueKey('verify-email-button'),
-              onPressed: isSending || remainingSeconds > 0
-                  ? null
-                  : onRequestEmailVerification,
-              icon: isSending
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.onPrimary,
-                      ),
-                    )
-                  : const Icon(Icons.mark_email_read_outlined),
+              style: profilePrimaryButton(),
+              onPressed: _busy || seconds > 0 ? null : _verifyExistingEmail,
+              icon: const Icon(Icons.mark_email_read_outlined),
               label: Text(
-                isSending
-                    ? l10n.sendingVerificationEmail
-                    : remainingSeconds > 0
-                    ? l10n.resendVerificationEmailIn(remainingSeconds)
-                    : hasRequested
-                    ? l10n.resendVerificationEmail
-                    : l10n.verifyEmail,
-              ),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(50),
-                backgroundColor: AppColors.primary,
+                seconds > 0
+                    ? l10n.resendVerificationEmailIn(seconds)
+                    : profile.emailVerificationResendAvailableAtUtc == null
+                    ? l10n.verifyEmail
+                    : l10n.resendVerificationEmail,
               ),
             ),
           ],
           if (profile.pendingEmailChange case final pending?) ...[
             const SizedBox(height: AppSpacing.md),
-            _PendingChangeCard(
-              icon: Icons.mark_email_unread_outlined,
-              title: l10n.pendingEmailTitle,
-              message: l10n.pendingEmailMessage(pending.value),
-              resendAvailableAtUtc: pending.resendAvailableAtUtc,
-              resendLabel: l10n.resendVerificationEmail,
-              onResend: onResendEmail,
-              onCancel: onCancelEmail,
+            _PendingContact(
+              pending: pending,
+              phone: false,
+              onOpen: _busy ? null : () => _openContact(phone: false),
+              onCancel: _busy ? null : () => _cancelChange(false),
             ),
           ],
           if (profile.pendingPhoneChange case final pending?) ...[
             const SizedBox(height: AppSpacing.md),
-            _PendingChangeCard(
-              icon: Icons.sms_outlined,
-              title: l10n.pendingPhoneTitle,
-              message: l10n.pendingPhoneMessage(pending.value),
-              resendAvailableAtUtc: pending.resendAvailableAtUtc,
-              resendLabel: l10n.resendCode,
-              onVerify: onVerifyPhone,
-              onResend: onResendPhone,
-              onCancel: onCancelPhone,
+            _PendingContact(
+              pending: pending,
+              phone: true,
+              onOpen: _busy ? null : () => _openContact(phone: true),
+              onCancel: _busy ? null : () => _cancelChange(true),
             ),
           ],
-          const SizedBox(height: AppSpacing.md),
-          Center(
-            child: Text(
-              l10n.memberSince(profile.createdAtUtc.toLocal().year),
-              style: AppTextStyles.cardMetadata,
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileField extends StatelessWidget {
+  const _ProfileField({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.supporting,
+    this.contact = false,
+    this.verified,
+    required this.editKey,
+    this.onEdit,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String? supporting;
+  final bool contact;
+  final bool? verified;
+  final Key editKey;
+  final VoidCallback? onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 5, 10),
+      child: Row(
+        children: [
+          Icon(icon, size: 21, color: AppColors.primary),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: AppTextStyles.homeCategory),
+                const SizedBox(height: 2),
+                if (contact)
+                  ProfileContactText(
+                    value: value,
+                    style: AppTextStyles.homeCardTitle,
+                  )
+                else
+                  Text(value, style: AppTextStyles.homeCardTitle),
+                if (supporting != null)
+                  Text(supporting!, style: AppTextStyles.homeCategory),
+                if (verified != null) ...[
+                  const SizedBox(height: 4),
+                  ProfileVerificationStatus(
+                    verified: verified!,
+                    label: verified!
+                        ? l10n.profileVerifiedStatus
+                        : l10n.profileNeedsVerification,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          IconButton(
+            key: editKey,
+            tooltip: '${l10n.editProfileField} · $label',
+            onPressed: onEdit,
+            icon: const Icon(
+              Icons.edit_outlined,
+              size: 20,
+              color: AppColors.primary,
             ),
           ),
         ],
@@ -569,154 +612,69 @@ class _DetailsContent extends StatelessWidget {
   }
 }
 
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.leftToRight = false,
-    this.verified,
-    this.onEdit,
-    this.editKey,
-  });
-  final IconData icon;
-  final String label;
-  final String value;
-  final bool leftToRight;
-  final bool? verified;
-  final VoidCallback? onEdit;
-  final Key? editKey;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(AppSpacing.md),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: AppColors.panelBorder)),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: const Color(0xFFEDEDF7),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(icon, size: 21, color: AppColors.primary),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: AppTextStyles.cardMetadata),
-              if (verified != null)
-                Text(
-                  verified!
-                      ? AppLocalizations.of(context).verified
-                      : AppLocalizations.of(context).unverified,
-                  style: AppTextStyles.cardMetadata.copyWith(
-                    color: verified!
-                        ? Colors.green.shade700
-                        : Colors.orange.shade800,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              const SizedBox(height: 3),
-              Directionality(
-                textDirection: leftToRight
-                    ? TextDirection.ltr
-                    : Directionality.of(context),
-                child: Text(
-                  value,
-                  textAlign: TextAlign.end,
-                  style: AppTextStyles.homeCardTitle,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (onEdit != null)
-          IconButton(
-            key: editKey,
-            tooltip: AppLocalizations.of(context).editProfileField,
-            onPressed: onEdit,
-            icon: const Icon(Icons.edit_outlined),
-            color: AppColors.primary,
-          ),
-      ],
-    ),
-  );
-}
-
-class _PendingChangeCard extends StatelessWidget {
-  const _PendingChangeCard({
-    required this.icon,
-    required this.title,
-    required this.message,
-    required this.resendAvailableAtUtc,
-    required this.resendLabel,
-    required this.onResend,
-    required this.onCancel,
-    this.onVerify,
+class _PendingContact extends StatelessWidget {
+  const _PendingContact({
+    required this.pending,
+    required this.phone,
+    this.onOpen,
+    this.onCancel,
   });
 
-  final IconData icon;
-  final String title;
-  final String message;
-  final DateTime? resendAvailableAtUtc;
-  final String resendLabel;
-  final VoidCallback onResend;
-  final VoidCallback onCancel;
-  final VoidCallback? onVerify;
+  final PendingContactChangeDto pending;
+  final bool phone;
+  final VoidCallback? onOpen;
+  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final seconds =
-        resendAvailableAtUtc
-            ?.difference(DateTime.now().toUtc())
-            .inSeconds
-            .clamp(0, 3600) ??
-        0;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+    final expired = !pending.expiresAtUtc.isAfter(DateTime.now().toUtc());
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: const Color(0xFFEAEAF8),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.panelBorder),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: AppColors.primary),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(child: Text(title, style: AppTextStyles.homeCardTitle)),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(message, style: AppTextStyles.cardMetadata),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.xs,
-            children: [
-              if (onVerify != null)
-                FilledButton(onPressed: onVerify, child: Text(l10n.verifyCode)),
-              TextButton(
-                onPressed: seconds > 0 ? null : onResend,
-                child: Text(
-                  seconds > 0
-                      ? l10n.resendVerificationEmailIn(seconds)
-                      : resendLabel,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              phone ? l10n.pendingPhoneTitle : l10n.pendingEmailTitle,
+              style: AppTextStyles.homeCardTitle,
+            ),
+            ProfileContactText(
+              value: pending.value,
+              style: AppTextStyles.screenSubtitle,
+            ),
+            if (expired)
+              Text(
+                phone
+                    ? l10n.profilePhoneCodeExpired
+                    : l10n.profileEmailLinkExpired,
+                style: AppTextStyles.homeCategory.copyWith(
+                  color: AppColors.error,
                 ),
               ),
-              TextButton(onPressed: onCancel, child: Text(l10n.cancelChange)),
-            ],
-          ),
-        ],
+            Wrap(
+              spacing: AppSpacing.xs,
+              children: [
+                TextButton(
+                  key: ValueKey(
+                    phone ? 'profile-open-phone' : 'profile-open-email',
+                  ),
+                  onPressed: onOpen,
+                  child: Text(
+                    phone
+                        ? (expired ? l10n.resendCode : l10n.verifyCode)
+                        : l10n.profileEmailSheetTitle,
+                  ),
+                ),
+                TextButton(onPressed: onCancel, child: Text(l10n.cancelChange)),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

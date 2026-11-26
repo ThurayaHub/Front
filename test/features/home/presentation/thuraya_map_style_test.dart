@@ -48,14 +48,20 @@ void main() {
   });
 
   test('uses the Thuraya light palette without Bright road colors', () {
-    expect(_paint(layers, 'background', 'background-color'), '#F7F8FA');
-    expect(_paint(layers, 'highway-minor', 'line-color'), '#FFFFFF');
-    expect(_paint(layers, 'highway-primary', 'line-color'), '#F6F0E2');
-    expect(_paint(layers, 'highway-motorway', 'line-color'), '#F1E6CF');
-    expect(_paint(layers, 'building', 'fill-color'), '#E8EAED');
-    expect(_paint(layers, 'park', 'fill-color'), '#DCECDC');
-    expect(_paint(layers, 'water', 'fill-color'), '#BFDEEC');
+    expect(_paint(layers, 'background', 'background-color'), '#F8F6F1');
+    expect(_paint(layers, 'highway-minor', 'line-color'), '#FFFDF9');
+    expect(_paint(layers, 'highway-primary', 'line-color'), '#EFE6D7');
+    expect(_paint(layers, 'highway-motorway', 'line-color'), '#EBDFCB');
+    expect(_paint(layers, 'building', 'fill-color'), '#E7E2DA');
+    expect(_paint(layers, 'park', 'fill-color'), '#DCE8D9');
+    expect(_paint(layers, 'water', 'fill-color'), '#C7E0EA');
 
+    expect(layers['building']!['minzoom'], 15);
+    expect(
+      layers['highway-name-minor']!['minzoom'],
+      greaterThan(layers['highway-name-major']!['minzoom'] as num),
+    );
+    expect(layers['thuraya-park-name']!['source-layer'], 'park');
     final transportationLayers = layers.values.where(
       (layer) => layer['source-layer'] == 'transportation',
     );

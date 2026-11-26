@@ -54,6 +54,24 @@ class UserProfileDto {
   final PendingContactChangeDto? pendingEmailChange;
   final PendingContactChangeDto? pendingPhoneChange;
 
+  UserProfileDto withPendingContacts({
+    required PendingContactChangeDto? emailChange,
+    required PendingContactChangeDto? phoneChange,
+  }) => UserProfileDto(
+    userId: userId,
+    name: name,
+    phoneNumber: phoneNumber,
+    isPhoneVerified: isPhoneVerified,
+    email: email,
+    isEmailVerified: isEmailVerified,
+    createdAtUtc: createdAtUtc,
+    emailVerifiedAtUtc: emailVerifiedAtUtc,
+    emailVerificationResendAvailableAtUtc:
+        emailVerificationResendAvailableAtUtc,
+    pendingEmailChange: emailChange,
+    pendingPhoneChange: phoneChange,
+  );
+
   factory UserProfileDto.fromJson(Map<String, dynamic> json) {
     return UserProfileDto(
       userId: _requiredInt(json, 'userId'),
@@ -179,6 +197,13 @@ class ProfileFavoriteRestaurantDto {
 
   String get arabicNeighborhood =>
       _valueOrFallback(neighborhoodNameAr, neighborhoodNameEn ?? '');
+
+  String localizedName(String language) =>
+      language == 'ar' ? arabicName : _valueOrFallback(nameEn, nameAr ?? '');
+
+  String localizedNeighborhood(String language) => language == 'ar'
+      ? arabicNeighborhood
+      : _valueOrFallback(neighborhoodNameEn, neighborhoodNameAr ?? '');
 }
 
 class ProfileReviewDto {
@@ -220,6 +245,10 @@ class ProfileReviewDto {
 
   String get arabicRestaurantName =>
       _valueOrFallback(restaurantNameAr, restaurantNameEn);
+
+  String localizedRestaurantName(String language) => language == 'ar'
+      ? arabicRestaurantName
+      : _valueOrFallback(restaurantNameEn, restaurantNameAr ?? '');
 }
 
 int _requiredInt(Map<String, dynamic> json, String key) {

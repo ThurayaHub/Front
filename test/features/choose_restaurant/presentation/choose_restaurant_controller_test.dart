@@ -9,26 +9,21 @@ import 'package:thuraya/features/choose_restaurant/services/choose_restaurant_se
 import 'package:thuraya/features/choose_restaurant/services/restaurant_lookup_service.dart';
 
 void main() {
-  test('loads lookups and preserves multi-selections between steps', () async {
+  test('loads lookups and preserves multi-selections across groups', () async {
     final controller = _controller();
     addTearDown(controller.dispose);
 
     await controller.initialize();
     controller.togglePriceLevel(4);
     controller.togglePriceLevel(2);
-    controller.nextStep();
     controller.toggleCategory(8);
     controller.toggleCategory(2);
-    controller.nextStep();
     controller.toggleNeighborhood(15);
-    controller.previousStep();
-    controller.nextStep();
 
     expect(controller.lookupStatus, ChooseLookupStatus.ready);
     expect(controller.selectedPriceLevelIds, {2, 4});
     expect(controller.selectedCategoryIds, {2, 8});
     expect(controller.selectedNeighborhoodIds, {15});
-    expect(controller.step, 2);
   });
 
   test('searches Arabic and English neighborhood names', () async {
@@ -67,30 +62,21 @@ void main() {
     expect(controller.recommendationStatus, RecommendationStatus.success);
   });
 
-  test('all cuisines sends no category filter', () async {
+  test('all preferences are optional and reset removes each filter', () async {
     final gateway = _ChooseGateway();
     final controller = _controller(chooseGateway: gateway);
     addTearDown(controller.dispose);
     await controller.initialize();
     controller.togglePriceLevel(2);
-    controller.nextStep();
-
-    expect(controller.canContinue, isFalse);
-    controller.useAllCategories();
-    expect(controller.allCategoriesSelected, isTrue);
-    expect(controller.selectedCategoryIds, isEmpty);
-    expect(controller.canContinue, isTrue);
-
     controller.toggleCategory(8);
-    expect(controller.allCategoriesSelected, isFalse);
-    expect(controller.selectedCategoryIds, {8});
-    controller.useAllCategories();
-    expect(controller.selectedCategoryIds, isEmpty);
-
-    controller.nextStep();
+    controller.toggleNeighborhood(15);
+    controller.resetPreferences();
     await controller.requestRecommendation();
 
-    expect(gateway.requests.single.categoryIds, isEmpty);
+    final request = gateway.requests.single;
+    expect(request.priceLevelIds, isEmpty);
+    expect(request.categoryIds, isEmpty);
+    expect(request.neighborhoodIds, isEmpty);
   });
 
   test('turns a backend 404 into the friendly no-match state', () async {
@@ -114,7 +100,7 @@ void main() {
       controller.togglePriceLevel(2);
       controller.toggleCategory(8);
       final earlier = controller.requestRecommendation();
-      controller.changeSelections();
+      controller.dismissRecommendation();
       final current = controller.requestRecommendation();
       gateway.pending[1].completeError(
         const ApiException('Unavailable', statusCode: 500),

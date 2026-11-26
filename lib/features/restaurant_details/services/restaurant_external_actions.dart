@@ -7,16 +7,41 @@ import 'package:url_launcher/url_launcher.dart';
 class RestaurantExternalActions {
   const RestaurantExternalActions();
 
-  Future<bool> openDirections(RestaurantDetailsDto restaurant) {
-    final backendUrl = Uri.tryParse(restaurant.googleMapsUrl.trim());
-    final directionsUri = backendUrl != null && backendUrl.hasScheme
-        ? backendUrl
-        : Uri.https('www.google.com', '/maps/search/', {
-            'api': '1',
-            'query': '${restaurant.latitude},${restaurant.longitude}',
-          });
+  Future<bool> openDirections(RestaurantDetailsDto restaurant) => launchUrl(
+    directionsUri(
+      mapsUrl: restaurant.googleMapsUrl,
+      latitude: restaurant.latitude,
+      longitude: restaurant.longitude,
+    )!,
+    mode: LaunchMode.externalApplication,
+  );
 
-    return launchUrl(directionsUri, mode: LaunchMode.externalApplication);
+  static Uri? directionsUri({
+    required String mapsUrl,
+    required double latitude,
+    required double longitude,
+    bool requireUsableLocation = false,
+  }) {
+    final backendUrl = Uri.tryParse(mapsUrl.trim());
+    if (backendUrl != null &&
+        (requireUsableLocation
+            ? (backendUrl.scheme == 'http' || backendUrl.scheme == 'https') &&
+                  backendUrl.host.isNotEmpty
+            : backendUrl.hasScheme)) {
+      return backendUrl;
+    }
+    if (requireUsableLocation &&
+        (!latitude.isFinite ||
+            !longitude.isFinite ||
+            latitude.abs() > 90 ||
+            longitude.abs() > 180 ||
+            (latitude == 0 && longitude == 0))) {
+      return null;
+    }
+    return Uri.https('www.google.com', '/maps/search/', {
+      'api': '1',
+      'query': '$latitude,$longitude',
+    });
   }
 
   Future<void> shareRestaurant(

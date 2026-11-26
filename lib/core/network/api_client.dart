@@ -4,10 +4,11 @@ import 'package:http/http.dart' as http;
 import 'package:thuraya/core/network/api_config.dart';
 
 class ApiException implements Exception {
-  const ApiException(this.message, {this.statusCode});
+  const ApiException(this.message, {this.statusCode, this.errors = const []});
 
   final String message;
   final int? statusCode;
+  final List<String> errors;
 
   @override
   String toString() => 'ApiException($statusCode): $message';
@@ -127,6 +128,16 @@ class ApiClient {
     return _resultData(response);
   }
 
+  Future<Object?> putResultData(String path, {Object? body}) async {
+    final response = await _requestJson(
+      'PUT',
+      path,
+      body: body,
+      queryParameters: const {},
+    );
+    return _resultData(response);
+  }
+
   Future<Object?> deleteResultData(
     String path, {
     Object? body,
@@ -179,6 +190,7 @@ class ApiClient {
       throw ApiException(
         _readMessage(response.body) ?? 'The request failed.',
         statusCode: response.statusCode,
+        errors: _readErrors(response.body),
       );
     }
 
@@ -248,6 +260,7 @@ class ApiClient {
             ? response['message'] as String
             : 'The request failed.',
         statusCode: statusCode is num ? statusCode.toInt() : null,
+        errors: _readErrors(response),
       );
     }
     return response['data'];
@@ -260,6 +273,13 @@ class ApiClient {
       return decodedBody['message'] as String;
     }
     return null;
+  }
+
+  static List<String> _readErrors(Object? response) {
+    final errors = response is Map ? response['errors'] : null;
+    return errors is List
+        ? List.unmodifiable(errors.whereType<String>())
+        : const [];
   }
 }
 

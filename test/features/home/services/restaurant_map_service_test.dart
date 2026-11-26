@@ -9,6 +9,76 @@ import 'package:thuraya/features/home/models/supported_map_region.dart';
 import 'package:thuraya/features/home/services/restaurant_map_service.dart';
 
 void main() {
+  test(
+    'reads full summary pages and sends the cursor with every filter',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final requests = <Map<String, dynamic>>[];
+      server.listen((request) async {
+        expect(request.uri.path, '/api/restaurants/search/page');
+        final body =
+            jsonDecode(await utf8.decoder.bind(request).join())
+                as Map<String, dynamic>;
+        requests.add(body);
+        request.response
+          ..headers.contentType = ContentType.json
+          ..write(
+            jsonEncode({
+              'success': true,
+              'statusCode': 200,
+              'data': {
+                'items': [
+                  {
+                    'id': body['afterId'] == null ? 12 : 19,
+                    'name': 'Riyadh café',
+                    'latitude': 24.71,
+                    'longitude': 46.67,
+                    'hasThurayaStar': true,
+                    'mainPhotoUrl': '/uploads/cafe.jpg',
+                    'userRatingAverage': 4.5,
+                    'reviewCount': 8,
+                  },
+                ],
+                'nextAfterId': body['afterId'] == null ? 12 : null,
+              },
+            }),
+          );
+        await request.response.close();
+      });
+      final client = ApiClient(baseUrl: 'http://127.0.0.1:${server.port}');
+      addTearDown(client.close);
+      final service = RestaurantMapService(apiClient: client);
+      final filters = RestaurantSearchFilters(
+        searchText: 'café',
+        priceLevelIds: {2},
+        categoryIds: {4},
+        minimumUserRating: 4,
+        hasThurayaRating: true,
+        hasThurayaStar: true,
+      );
+      final bounds = SupportedMapRegions.riyadh.bounds;
+      final first = await service.loadSearchPage(filters, bounds);
+      final last = await service.loadSearchPage(
+        filters,
+        bounds,
+        afterId: first.nextAfterId,
+      );
+      expect(first.items.single.mainPhotoUrl, '/uploads/cafe.jpg');
+      expect(first.items.single.reviewCount, 8);
+      expect(last.items.single.id, 19);
+      expect(last.nextAfterId, isNull);
+      expect(requests, [
+        {...filters.toJson(bounds, limit: 24), 'hasThurayaStar': true},
+        {
+          ...filters.toJson(bounds, limit: 24),
+          'hasThurayaStar': true,
+          'afterId': 12,
+        },
+      ]);
+    },
+  );
+
   test('requests visible bounds and parses the backend marker DTO', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));

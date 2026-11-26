@@ -87,6 +87,31 @@
       right: 0;
     }
   </style>
+  <style>
+    .maplibregl-map .maplibregl-ctrl-top-left {
+      max-width: calc(100% - 20px);
+    }
+    .maplibregl-map .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib {
+      box-sizing: border-box;
+      max-width: calc(100% - 10px);
+    }
+    /* The Flutter web binding resets attribution to bottom-right on partial
+       option updates. Keep that control above the map actions and dock. */
+    .maplibregl-map .maplibregl-ctrl-bottom-right:has(> .maplibregl-ctrl-attrib) {
+      inset: 0 auto auto 0;
+      max-width: calc(100% - 20px);
+    }
+    .maplibregl-map .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib {
+      box-sizing: border-box;
+      float: left;
+      margin: 10px 0 0 10px;
+      max-width: calc(100% - 10px);
+    }
+    .maplibregl-map .maplibregl-ctrl-attrib-inner {
+      white-space: normal;
+      line-height: 1.3;
+    }
+  </style>
   <script id="splash-screen-script">
     function removeSplashFromWeb() {
       document.getElementById("splash")?.remove();

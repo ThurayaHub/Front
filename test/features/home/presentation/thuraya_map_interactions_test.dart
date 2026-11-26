@@ -8,7 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:thuraya/features/home/models/restaurant_map_marker.dart';
 import 'package:thuraya/features/home/presentation/widgets/restaurant_marker_layer.dart';
+import 'package:thuraya/features/home/presentation/widgets/restaurant_marker_images.dart';
 import 'package:thuraya/features/home/presentation/widgets/thuraya_map.dart';
+import 'package:thuraya/features/home/services/thuraya_map_style_loader.dart';
 import 'package:thuraya/features/restaurant_details/models/restaurant_details_dto.dart';
 import 'package:thuraya/features/restaurant_details/services/restaurant_details_service.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
@@ -21,6 +23,9 @@ void main() {
   late Future<Object?> Function(MethodCall) respond;
   late List<Map<String, dynamic>> hitFeatures;
   late List<Map<String, dynamic>> leaves;
+
+  // Rasterization runs on the real engine before entering a fake widget clock.
+  setUpAll(RestaurantMarkerImages.load);
 
   setUp(() async {
     calls = [];
@@ -52,6 +57,13 @@ void main() {
 
   List<MethodCall> cameraCalls() =>
       calls.where((c) => c.method.startsWith('camera#')).toList();
+
+  void expectSelectedCamera(MethodCall call, RestaurantMapMarker venue) {
+    final target = _cameraUpdate(call)[1] as List;
+    expect(target[1], venue.longitude);
+    expect(target[0], lessThanOrEqualTo(venue.latitude));
+    expect(target[0], closeTo(venue.latitude, .002));
+  }
 
   testWidgets(
     'search fits once; selection, refresh and manual movement stay stable',
@@ -129,10 +141,7 @@ void main() {
     blocked.complete(null);
     await tester.pumpAndSettle();
     expect(cameraCalls(), hasLength(1));
-    expect(_cameraUpdate(cameraCalls().single)[1], [
-      _cafe.latitude,
-      _cafe.longitude,
-    ]);
+    expectSelectedCamera(cameraCalls().single, _cafe);
     expect(_selectedIds(calls).last, [10]);
     await _dispose(tester, harness);
   });
@@ -166,10 +175,7 @@ void main() {
       await tester.pump();
       harness.config.value = const _Config(selected: _cafe);
       await tester.pumpAndSettle();
-      expect(_cameraUpdate(cameraCalls().last)[1], [
-        _cafe.latitude,
-        _cafe.longitude,
-      ]);
+      expectSelectedCamera(cameraCalls().last, _cafe);
       expect(_selectedIds(calls).last, [10]);
       calls.clear();
       hitFeatures = [_feature(_restaurant)];
@@ -222,6 +228,73 @@ void main() {
     },
   );
 
+  testWidgets(
+    'selection scales once without overshoot and stops after dismissal',
+    (tester) async {
+      final harness = await _mount(tester, const _Config());
+      calls.clear();
+      harness.config.value = const _Config(selected: _restaurant);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      List<double> scales() => calls
+          .where((c) => c.method == 'layer#setProperties')
+          .map(
+            (c) =>
+                (((c.arguments as Map)['properties'] as Map)['icon-size']
+                        as num)
+                    .toDouble(),
+          )
+          .toList();
+      final values = scales();
+      expect(values.length, greaterThan(2));
+      expect(
+        values.last / values.first,
+        closeTo(RestaurantMarkerLayer.selectedScale, 1e-10),
+      );
+      expect(values.every((value) => value <= values.last), true);
+      expect(calls.where((c) => c.method == 'style#addImage'), isEmpty);
+      expect(
+        calls.where(
+          (c) =>
+              c.method == 'source#setGeoJson' &&
+              (c.arguments as Map)['sourceId'] ==
+                  RestaurantMarkerLayer.sourceId,
+        ),
+        isEmpty,
+      );
+      harness.config.value = const _Config();
+      await tester.pumpAndSettle();
+      calls.clear();
+      await tester.pump(const Duration(seconds: 1));
+      expect(scales(), isEmpty);
+      await _dispose(tester, harness);
+    },
+  );
+
+  testWidgets('reduced motion preserves selection without a camera flight', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final harness = await _mount(tester, const _Config());
+    calls.clear();
+
+    harness.config.value = const _Config(selected: _restaurant);
+    await tester.pumpAndSettle();
+
+    expect(cameraCalls().single.method, 'camera#move');
+    expect(_selectedIds(calls).last, [_restaurant.id]);
+    expect(
+      calls.where((call) => call.method == 'layer#setProperties').length,
+      1,
+    );
+    expect(find.byKey(const ValueKey('restaurant-preview-9')), findsOneWidget);
+    await _dispose(tester, harness);
+  });
+
   for (final locale in ['ar', 'en']) {
     testWidgets(
       'co-located venues offer an accessible selection list in $locale',
@@ -251,7 +324,7 @@ void main() {
           Directionality.of(tester.element(choice)),
           locale == 'ar' ? TextDirection.rtl : TextDirection.ltr,
         );
-        expect(find.byIcon(Icons.local_cafe_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.local_cafe_outlined), findsOneWidget);
         expect(find.byIcon(Icons.restaurant_rounded), findsOneWidget);
         expect(cameraCalls(), isEmpty);
         await tester.tap(choice);
@@ -284,10 +357,7 @@ void main() {
       blocked.complete(_featuresReply(leaves));
       await tester.pumpAndSettle();
       expect(cameraCalls(), hasLength(1));
-      expect(_cameraUpdate(cameraCalls().single)[1], [
-        _cafe.latitude,
-        _cafe.longitude,
-      ]);
+      expectSelectedCamera(cameraCalls().single, _cafe);
       expect(
         find.byKey(const ValueKey('restaurant-preview-10')),
         findsOneWidget,
@@ -319,10 +389,7 @@ void main() {
     blocked.complete(_featuresReply([_feature(_restaurant)]));
     await tester.pumpAndSettle();
     expect(cameraCalls(), hasLength(1));
-    expect(_cameraUpdate(cameraCalls().single)[1], [
-      _cafe.latitude,
-      _cafe.longitude,
-    ]);
+    expectSelectedCamera(cameraCalls().single, _cafe);
     expect(_selectedIds(calls).last, [10]);
     await _dispose(tester, harness);
   });
@@ -437,6 +504,14 @@ Future<_Harness> _mount(
   _Config initial, {
   String locale = 'ar',
 }) async {
+  if (locale == 'en') {
+    await tester.runAsync(
+      () => ThurayaMapStyleLoader.loadForCurrentPlatform(
+        styleAsset: ThurayaMap.customStyleAsset,
+        languageCode: locale,
+      ),
+    );
+  }
   final config = ValueNotifier(initial);
   await tester.pumpWidget(
     MaterialApp(

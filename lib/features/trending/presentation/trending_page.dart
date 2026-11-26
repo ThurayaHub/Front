@@ -66,13 +66,15 @@ class _TrendingPageState extends State<TrendingPage> {
             height: _headerHeight,
             child: _TrendingHeader(backLabel: l10n.back),
           ),
-          Expanded(child: _buildBody(l10n)),
+          Expanded(
+            child: Builder(builder: (context) => _buildBody(context, l10n)),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildBody(AppLocalizations l10n) {
+  Widget _buildBody(BuildContext context, AppLocalizations l10n) {
     return switch (_controller.status) {
       TrendingLoadStatus.idle ||
       TrendingLoadStatus.loading => _TrendingLoading(l10n: l10n),
@@ -88,11 +90,11 @@ class _TrendingPageState extends State<TrendingPage> {
           child: ListView(
             key: const ValueKey('trending-empty'),
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(
+            padding: EdgeInsets.fromLTRB(
               AppSpacing.screen,
               AppSpacing.lg,
               AppSpacing.screen,
-              120,
+              MediaQuery.paddingOf(context).bottom + AppSpacing.md,
             ),
             children: [
               _PageIntro(l10n: l10n),
@@ -108,11 +110,11 @@ class _TrendingPageState extends State<TrendingPage> {
         child: ListView.separated(
           key: const ValueKey('trending-list'),
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             AppSpacing.screen,
             AppSpacing.lg,
             AppSpacing.screen,
-            120,
+            MediaQuery.paddingOf(context).bottom + AppSpacing.md,
           ),
           itemCount: _controller.restaurants.length + 1,
           separatorBuilder: (_, index) =>
@@ -424,11 +426,11 @@ class _TrendingLoading extends StatelessWidget {
     return ListView(
       key: const ValueKey('trending-loading'),
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.screen,
         AppSpacing.lg,
         AppSpacing.screen,
-        120,
+        MediaQuery.paddingOf(context).bottom + AppSpacing.md,
       ),
       children: [
         _PageIntro(l10n: l10n),
@@ -506,11 +508,11 @@ class _TrendingError extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       key: const ValueKey('trending-error'),
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.screen,
         AppSpacing.lg,
         AppSpacing.screen,
-        120,
+        MediaQuery.paddingOf(context).bottom + AppSpacing.md,
       ),
       children: [
         _PageIntro(l10n: l10n),

@@ -9,6 +9,7 @@ import 'package:thuraya/core/constants/app_assets.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_theme.dart';
 import 'package:thuraya/core/widgets/thuraya_logo.dart';
+import 'package:thuraya/core/widgets/thuraya_result_reveal.dart';
 import 'package:thuraya/features/wheel/presentation/widgets/wheel_result_reveal.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
@@ -24,7 +25,7 @@ void main() {
   });
 
   testWidgets(
-    'actual logo precedes a 350ms result entrance and the result stays visible',
+    'actual logo precedes the result entrance and the result stays visible',
     (tester) async {
       _screen(tester, const Size(390, 844));
       await tester.pumpWidget(_app());
@@ -54,11 +55,11 @@ void main() {
       expect((logo.image as AssetImage).assetName, AppAssets.thurayaLogo);
       await _capture(tester, 'logo');
 
-      await tester.pump(const Duration(milliseconds: 225));
+      await tester.pump(const Duration(milliseconds: 105));
       expect(_resultOpacity(tester), 0);
-      await tester.pump(const Duration(milliseconds: 175));
+      await tester.pump(const Duration(milliseconds: 165));
       expect(_resultOpacity(tester), inExclusiveRange(0, 1));
-      await tester.pump(const Duration(milliseconds: 175));
+      await tester.pump(const Duration(milliseconds: 165));
       expect(_resultOpacity(tester), 1);
       expect(find.byKey(const ValueKey('wheel-reveal-logo')), findsNothing);
       expect(find.byType(ThurayaLogo), findsOneWidget);
@@ -194,10 +195,8 @@ Widget _app({
         body: Center(
           child: TextButton(
             key: const ValueKey('open-reveal'),
-            onPressed: () => showDialog<WheelResultAction>(
-              context: context,
-              animationStyle: AnimationStyle.noAnimation,
-              barrierColor: AppColors.primary.withValues(alpha: 0.18),
+            onPressed: () => showThurayaResultSheet<WheelResultAction>(
+              context,
               builder: (_) => WheelResultReveal(result: result),
             ),
             child: const Text(''),

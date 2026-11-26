@@ -8,6 +8,7 @@ import 'package:thuraya/core/network/api_client.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/features/home/models/restaurant_map_marker.dart';
+import 'package:thuraya/features/home/presentation/widgets/home_design.dart';
 import 'package:thuraya/features/home/presentation/widgets/restaurant_map_preview_card.dart';
 import 'package:thuraya/features/restaurant_details/models/restaurant_details_dto.dart';
 import 'package:thuraya/features/restaurant_details/services/restaurant_details_service.dart';
@@ -198,6 +199,7 @@ class _RestaurantMapPreviewState extends State<RestaurantMapPreview> {
     }
 
     return _RestaurantPreviewStatusCard(
+      restaurant: widget.restaurant,
       isLoading: _isLoading,
       hasError: _hasError,
       onRetry: _retry,
@@ -208,12 +210,14 @@ class _RestaurantMapPreviewState extends State<RestaurantMapPreview> {
 
 class _RestaurantPreviewStatusCard extends StatelessWidget {
   const _RestaurantPreviewStatusCard({
+    required this.restaurant,
     required this.isLoading,
     required this.hasError,
     required this.onRetry,
     required this.onClose,
   });
 
+  final RestaurantMapMarker restaurant;
   final bool isLoading;
   final bool hasError;
   final VoidCallback onRetry;
@@ -221,80 +225,80 @@ class _RestaurantPreviewStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(
-        maxWidth: RestaurantMapPreviewCard.maxWidth,
-        minHeight: 116,
+    final l10n = AppLocalizations.of(context);
+    final language = Localizations.localeOf(context).languageCode;
+    return Material(
+      key: ValueKey(
+        hasError ? 'restaurant-preview-error' : 'restaurant-preview-loading',
       ),
-      child: Material(
-        key: ValueKey(
-          hasError ? 'restaurant-preview-error' : 'restaurant-preview-loading',
-        ),
-        color: AppColors.surface,
-        elevation: 12,
-        shadowColor: AppColors.shadow.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(28),
-        child: Stack(
+      color: AppColors.surface,
+      elevation: 3,
+      shadowColor: HomeDesign.shadow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(HomeDesign.cardRadius),
+        side: const BorderSide(color: AppColors.panelBorder),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 5, 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.panel,
+                borderRadius: BorderRadius.circular(12),
+              ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xl,
-                  vertical: AppSpacing.lg,
-                ),
+                padding: const EdgeInsets.all(10),
                 child: isLoading
-                    ? Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const SizedBox.square(
-                            dimension: 24,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text(
-                            localizations.loadingRestaurantDetails,
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.cardMetadata,
-                          ),
-                        ],
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.primary,
+                        ),
                       )
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            localizations.restaurantDetailsUnavailable,
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.homeCategory,
-                          ),
-                          if (hasError) ...[
-                            const SizedBox(height: AppSpacing.xs),
-                            TextButton(
-                              key: const ValueKey('restaurant-preview-retry'),
-                              onPressed: onRetry,
-                              child: Text(localizations.retry),
-                            ),
-                          ],
-                        ],
+                    : const Icon(
+                        Icons.wifi_off_rounded,
+                        size: 20,
+                        color: AppColors.textSecondary,
                       ),
               ),
             ),
-            PositionedDirectional(
-              top: AppSpacing.xxs,
-              end: AppSpacing.xxs,
-              child: IconButton(
-                key: const ValueKey('restaurant-preview-close'),
-                tooltip: MaterialLocalizations.of(context).closeButtonLabel,
-                onPressed: onClose,
-                icon: const Icon(
-                  Icons.close_rounded,
-                  size: 19,
-                  color: AppColors.textMuted,
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      restaurant.localizedName(language),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.homeCardTitle,
+                    ),
+                    Text(
+                      isLoading
+                          ? l10n.loadingRestaurantDetails
+                          : l10n.restaurantDetailsUnavailable,
+                      style: AppTextStyles.homeCategory,
+                    ),
+                    if (hasError)
+                      TextButton(
+                        key: const ValueKey('restaurant-preview-retry'),
+                        onPressed: onRetry,
+                        child: Text(l10n.retry),
+                      ),
+                  ],
                 ),
               ),
+            ),
+            IconButton(
+              key: const ValueKey('restaurant-preview-close'),
+              tooltip: MaterialLocalizations.of(context).closeButtonLabel,
+              onPressed: onClose,
+              icon: const Icon(Icons.close_rounded, size: 20),
             ),
           ],
         ),

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:thuraya/core/constants/app_assets.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/core/widgets/thuraya_star_badge.dart';
+import 'package:thuraya/features/home/presentation/widgets/home_design.dart';
+import 'package:thuraya/features/home/presentation/widgets/home_venue_metadata.dart';
 import 'package:thuraya/features/restaurant_details/models/restaurant_details_dto.dart';
+import 'package:thuraya/features/restaurant_details/presentation/restaurant_detail_photo.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 class RestaurantMapPreviewCard extends StatelessWidget {
@@ -19,8 +20,7 @@ class RestaurantMapPreviewCard extends StatelessWidget {
     required this.onClose,
   });
 
-  static const double maxWidth = 300;
-  static const double _imageHeight = 142;
+  static const double maxWidth = 428;
 
   final RestaurantDetailsDto restaurant;
   final bool? isFavorite;
@@ -31,180 +31,202 @@ class RestaurantMapPreviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    final languageCode = Localizations.localeOf(context).languageCode;
-    final name = restaurant.localizedName(languageCode);
-    final description = restaurant.localizedDescription(languageCode).trim();
-    final thurayaRating = _fivePointRating(
-      restaurant.reviewSummary.adminRatingAverage,
-      restaurant.reviewSummary.adminRatingCount,
+    final l10n = AppLocalizations.of(context);
+    final language = Localizations.localeOf(context).languageCode;
+    final name = restaurant.localizedName(language);
+    final description = restaurant.localizedDescription(language).trim();
+    final summary = restaurant.reviewSummary;
+    final cover = orderedRestaurantPhotos(restaurant.photos).firstOrNull;
+    final thuraya = _fivePointRating(
+      summary.adminRatingAverage,
+      summary.adminRatingCount,
     );
-    final userRating = _fivePointRating(
-      restaurant.reviewSummary.userRatingAverage,
-      restaurant.reviewSummary.reviewCount,
+    final community = _fivePointRating(
+      summary.userRatingAverage,
+      summary.reviewCount,
     );
-    final hasRatings = thurayaRating != null || userRating != null;
 
-    return Semantics(
-      button: true,
-      label: name,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: maxWidth),
-        child: Material(
-          color: AppColors.surface,
-          elevation: 12,
-          shadowColor: AppColors.shadow.withValues(alpha: 0.2),
-          borderRadius: BorderRadius.circular(28),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: const ValueKey('restaurant-preview-card'),
-            onTap: onTap,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  height: _imageHeight,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      _RestaurantPreviewImage(
-                        photoUrl: _coverPhotoUrl(restaurant.photos),
-                      ),
-                      PositionedDirectional(
-                        top: AppSpacing.sm,
-                        start: AppSpacing.sm,
-                        child: _ImageActionButton(
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: maxWidth),
+      child: Material(
+        color: AppColors.surface,
+        elevation: 3,
+        shadowColor: HomeDesign.shadow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(HomeDesign.cardRadius),
+          side: const BorderSide(color: AppColors.panelBorder),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const ValueKey('restaurant-preview-card'),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 8, 2),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final imageWidth = constraints.maxWidth >= 345 ? 108.0 : 82.0;
+                final photo = HomeVenuePhoto(
+                  source: cover?.url,
+                  webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                  imageKey: const ValueKey('restaurant-preview-image'),
+                  fallbackKey: const ValueKey(
+                    'restaurant-preview-image-fallback',
+                  ),
+                );
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: SizedBox(
+                            width: imageWidth,
+                            height: imageWidth * 0.92,
+                            child: cover == null
+                                ? photo
+                                : RestaurantCoverHero(
+                                    restaurantId: restaurant.id,
+                                    child: photo,
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      name,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.homeCardTitle,
+                                    ),
+                                  ),
+                                  if (restaurant.hasThurayaStar) ...[
+                                    const SizedBox(width: AppSpacing.xxs),
+                                    ThurayaStarBadge(
+                                      key: ValueKey(
+                                        'restaurant-preview-thuraya-star-${restaurant.id}',
+                                      ),
+                                      hasThurayaStar: true,
+                                      size: 24,
+                                      variant: ThurayaStarBadgeVariant.iconOnly,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              if (description.isNotEmpty) ...[
+                                const SizedBox(height: AppSpacing.xxs),
+                                Text(
+                                  description,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.homeCategory,
+                                ),
+                              ],
+                              if (thuraya != null || community != null) ...[
+                                const SizedBox(height: AppSpacing.xxs),
+                                Wrap(
+                                  spacing: AppSpacing.sm,
+                                  runSpacing: AppSpacing.xxs,
+                                  children: [
+                                    if (community != null)
+                                      HomeVenueRating(
+                                        key: const ValueKey(
+                                          'restaurant-preview-user-rating',
+                                        ),
+                                        rating: community,
+                                        isThuraya: false,
+                                        count: summary.reviewCount,
+                                      ),
+                                    if (thuraya != null)
+                                      HomeVenueRating(
+                                        key: const ValueKey(
+                                          'restaurant-preview-thuraya-rating',
+                                        ),
+                                        rating: thuraya,
+                                        isThuraya: true,
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.only(start: 2),
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    l10n.homeViewDetails,
+                                    style: AppTextStyles.rating.copyWith(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Icon(
+                                  Directionality.of(context) ==
+                                          TextDirection.rtl
+                                      ? Icons.arrow_back_rounded
+                                      : Icons.arrow_forward_rounded,
+                                  size: 17,
+                                  color: AppColors.primary,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        IconButton(
                           key: const ValueKey('restaurant-preview-favorite'),
-                          semanticLabel: isFavorite == true
-                              ? localizations.removeFromFavorites
-                              : localizations.addToFavorites,
+                          tooltip: isFavorite == true
+                              ? l10n.removeFromFavorites
+                              : l10n.addToFavorites,
                           onPressed: isUpdatingFavorite ? null : onFavoriteTap,
-                          child: isUpdatingFavorite
+                          icon: isUpdatingFavorite
                               ? const SizedBox.square(
                                   dimension: 18,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: AppColors.primary,
                                   ),
                                 )
                               : Icon(
                                   isFavorite == true
                                       ? Icons.favorite_rounded
                                       : Icons.favorite_border_rounded,
-                                  size: 22,
                                   color: isFavorite == true
                                       ? AppColors.primary
                                       : AppColors.textSecondary,
+                                  size: 21,
                                 ),
                         ),
-                      ),
-                      PositionedDirectional(
-                        top: AppSpacing.sm,
-                        end: AppSpacing.sm,
-                        child: _ImageActionButton(
+                        IconButton(
                           key: const ValueKey('restaurant-preview-close'),
-                          semanticLabel: MaterialLocalizations.of(
+                          tooltip: MaterialLocalizations.of(
                             context,
                           ).closeButtonLabel,
                           onPressed: onClose,
-                          child: const Icon(
-                            Icons.close_rounded,
-                            size: 20,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.md,
-                    AppSpacing.sm,
-                    AppSpacing.md,
-                    AppSpacing.md,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.start,
-                              style: AppTextStyles.homeCardTitle,
-                            ),
-                          ),
-                          if (restaurant.hasThurayaStar) ...[
-                            const SizedBox(width: AppSpacing.xs),
-                            ThurayaStarBadge(
-                              key: ValueKey(
-                                'restaurant-preview-thuraya-star-${restaurant.id}',
-                              ),
-                              hasThurayaStar: true,
-                              size: 24,
-                              showLabel: false,
-                              variant: ThurayaStarBadgeVariant.iconOnly,
-                            ),
-                          ],
-                        ],
-                      ),
-                      if (description.isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.xxs),
-                        Text(
-                          description,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.start,
-                          style: AppTextStyles.homeCategory.copyWith(
-                            height: 1.45,
-                          ),
+                          icon: const Icon(Icons.close_rounded, size: 20),
                         ),
                       ],
-                      if (hasRatings) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        const Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: AppColors.panelBorder,
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Row(
-                          children: [
-                            if (thurayaRating != null)
-                              _PreviewRating(
-                                key: const ValueKey(
-                                  'restaurant-preview-thuraya-rating',
-                                ),
-                                iconAsset: AppAssets.homeThurayaRatingStar,
-                                rating: thurayaRating,
-                                textStyle: AppTextStyles.homeThurayaRating,
-                              ),
-                            if (thurayaRating != null && userRating != null)
-                              const Spacer(),
-                            if (userRating != null)
-                              _PreviewRating(
-                                key: const ValueKey(
-                                  'restaurant-preview-user-rating',
-                                ),
-                                iconAsset: AppAssets.homeRatingStar,
-                                rating: userRating,
-                                reviewCount:
-                                    restaurant.reviewSummary.reviewCount,
-                                textStyle: AppTextStyles.homeRating,
-                              ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -212,138 +234,6 @@ class RestaurantMapPreviewCard extends StatelessWidget {
     );
   }
 
-  static String? _coverPhotoUrl(List<RestaurantPhotoDto> photos) {
-    if (photos.isEmpty) {
-      return null;
-    }
-    final coverPhotos = photos.where((photo) => photo.isCoverPhoto);
-    final url = (coverPhotos.isNotEmpty ? coverPhotos.first : photos.first).url
-        .trim();
-    return url.isEmpty ? null : url;
-  }
-
-  static double? _fivePointRating(double? value, int reviewCount) {
-    if (value == null || reviewCount <= 0) {
-      return null;
-    }
-    return value.clamp(0, 5).toDouble();
-  }
-}
-
-class _RestaurantPreviewImage extends StatelessWidget {
-  const _RestaurantPreviewImage({required this.photoUrl});
-
-  final String? photoUrl;
-
-  @override
-  Widget build(BuildContext context) {
-    final fallback = Image.asset(
-      AppAssets.restaurantDetailsCover,
-      key: const ValueKey('restaurant-preview-image-fallback'),
-      fit: BoxFit.cover,
-    );
-    final source = photoUrl;
-    if (source == null) {
-      return fallback;
-    }
-
-    return Image.network(
-      source,
-      key: const ValueKey('restaurant-preview-image'),
-      fit: BoxFit.cover,
-      loadingBuilder: (context, child, progress) {
-        if (progress == null) {
-          return child;
-        }
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            fallback,
-            const ColoredBox(
-              color: Color(0x4DFFFFFF),
-              child: Center(
-                child: SizedBox.square(
-                  dimension: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-      errorBuilder: (_, _, _) => fallback,
-    );
-  }
-}
-
-class _ImageActionButton extends StatelessWidget {
-  const _ImageActionButton({
-    super.key,
-    required this.semanticLabel,
-    required this.onPressed,
-    required this.child,
-  });
-
-  final String semanticLabel;
-  final VoidCallback? onPressed;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      enabled: onPressed != null,
-      label: semanticLabel,
-      child: Material(
-        color: AppColors.surface.withValues(alpha: 0.94),
-        elevation: 3,
-        shadowColor: Colors.black.withValues(alpha: 0.2),
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          customBorder: const CircleBorder(),
-          child: SizedBox.square(dimension: 40, child: Center(child: child)),
-        ),
-      ),
-    );
-  }
-}
-
-class _PreviewRating extends StatelessWidget {
-  const _PreviewRating({
-    super.key,
-    required this.iconAsset,
-    required this.rating,
-    required this.textStyle,
-    this.reviewCount,
-  });
-
-  final String iconAsset;
-  final double rating;
-  final TextStyle textStyle;
-  final int? reviewCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final count = reviewCount;
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SvgPicture.asset(iconAsset, width: 16, height: 16),
-          const SizedBox(width: AppSpacing.xxs),
-          Text(rating.toStringAsFixed(1), style: textStyle),
-          if (count != null) ...[
-            const SizedBox(width: AppSpacing.xxs),
-            Text('($count)', style: AppTextStyles.cardMetadata),
-          ],
-        ],
-      ),
-    );
-  }
+  static double? _fivePointRating(double? value, int count) =>
+      value == null || count <= 0 ? null : value.clamp(0, 5).toDouble();
 }

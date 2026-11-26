@@ -1,304 +1,346 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:thuraya/features/home/models/restaurant_map_marker.dart';
-import 'package:thuraya/features/home/presentation/widgets/restaurant_marker_layer.dart';
 import 'package:thuraya/features/home/presentation/widgets/restaurant_marker_images.dart';
+import 'package:thuraya/features/home/presentation/widgets/restaurant_marker_layer.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  const channel = MethodChannel('plugins.flutter.io/maplibre_gl_0');
+  late MapLibreMapController controller;
+  late List<MethodCall> calls;
 
-  const mapChannel = MethodChannel('plugins.flutter.io/maplibre_gl_0');
-  late MapLibrePlatform Function() previousMapPlatformFactory;
-
-  setUp(() {
-    previousMapPlatformFactory = MapLibrePlatform.createInstance;
-  });
-
-  tearDown(() {
-    MapLibrePlatform.createInstance = previousMapPlatformFactory;
+  setUp(() async {
+    calls = [];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(mapChannel, null);
-  });
-
-  test('installs a clustered source with dedicated tap layers', () async {
-    final calls = <MethodCall>[];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(mapChannel, (call) async {
+        .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
           return null;
         });
-
     final platform = MapLibreMethodChannel();
     await platform.initPlatform(0);
-    final controller = MapLibreMapController(
+    controller = MapLibreMapController(
       maplibrePlatform: platform,
       initialCameraPosition: const CameraPosition(
-        target: LatLng(24.7136, 46.6753),
-        zoom: 12.5,
+        target: LatLng(24.71, 46.67),
+        zoom: 16,
       ),
       annotationOrder: const [],
       annotationConsumeTapEvents: const [],
     );
-
-    await RestaurantMarkerLayer.install(controller);
-
-    final sourceCall = calls.singleWhere(
-      (call) => call.method == 'style#addSource',
-    );
-    final sourceArguments = Map<String, dynamic>.from(
-      sourceCall.arguments as Map,
-    );
-    final sourceProperties = Map<String, dynamic>.from(
-      sourceArguments['properties'] as Map,
-    );
-    expect(sourceArguments['sourceId'], RestaurantMarkerLayer.sourceId);
-    expect(sourceProperties['cluster'], isTrue);
-    expect(sourceProperties['clusterRadius'], 54);
-    expect(
-      sourceProperties['clusterMaxZoom'],
-      RestaurantMarkerLayer.clusterMaxZoom,
-    );
-
-    final interactiveCircleLayers = calls
-        .where((call) => call.method == 'circleLayer#add')
-        .map((call) => Map<String, dynamic>.from(call.arguments as Map))
-        .where((arguments) => arguments['enableInteraction'] == true)
-        .map((arguments) => arguments['layerId'])
-        .toSet();
-    expect(interactiveCircleLayers, {
-      'thuraya-restaurant-clusters-layer',
-      'thuraya-restaurant-point-hit-layer',
-    });
-
-    final labelCall = calls.singleWhere(
-      (call) =>
-          call.method == 'symbolLayer#add' &&
-          (call.arguments as Map)['layerId'] ==
-              'thuraya-restaurant-point-label-layer',
-    );
-    final labelArguments = Map<String, dynamic>.from(
-      labelCall.arguments as Map,
-    );
-    final labelProperties = Map<String, dynamic>.from(
-      labelArguments['properties'] as Map,
-    );
-    expect(labelArguments['layerId'], 'thuraya-restaurant-point-label-layer');
-    expect(labelArguments['sourceId'], RestaurantMarkerLayer.sourceId);
-    expect(labelArguments['enableInteraction'], isFalse);
-    expect(jsonDecode(labelArguments['filter'] as String), [
-      '!',
-      ['has', 'point_count'],
-    ]);
-    expect(labelProperties['text-field'], ['get', 'name']);
-    expect(labelProperties['text-variable-anchor'], [
-      'left',
-      'right',
-      'top',
-      'bottom',
-    ]);
-    expect(labelProperties['text-allow-overlap'], isFalse);
-    expect(labelProperties['symbol-sort-key'], ['get', 'sortKey']);
-
-    final countCall = calls.singleWhere(
-      (call) =>
-          call.method == 'symbolLayer#add' &&
-          (call.arguments as Map)['layerId'] ==
-              RestaurantMarkerLayer.clusterCountLayerId,
-    );
-    final countArguments = countCall.arguments as Map;
-    expect(countArguments['enableInteraction'], isFalse);
-    expect(jsonDecode(countArguments['filter'] as String), [
-      'has',
-      'point_count',
-    ]);
-    final countProperties = countArguments['properties'] as Map;
-    expect(countProperties['text-color'], '#ffffff');
-    expect(countProperties['text-allow-overlap'], isTrue);
-    expect(countProperties['text-field'], [
-      'to-string',
-      ['get', 'point_count_abbreviated'],
-    ]);
-
-    final imageCalls = calls
-        .where((call) => call.method == 'style#addImage')
-        .toList();
-    expect(imageCalls.map((call) => (call.arguments as Map)['name']), [
-      RestaurantMarkerImages.restaurant,
-      RestaurantMarkerImages.cafe,
-    ]);
-    for (final call in imageCalls) {
-      final image = call.arguments as Map;
-      expect(image['sdf'], isFalse);
-      expect((image['bytes'] as List<int>).take(8), [
-        137,
-        80,
-        78,
-        71,
-        13,
-        10,
-        26,
-        10,
-      ]);
-    }
-    Map properties(String id, String method) =>
-        calls
-                .where((call) => call.method == method)
-                .map((call) => call.arguments as Map)
-                .singleWhere((args) => args['layerId'] == id)['properties']
-            as Map;
-    final categoryIcon = properties(
-      'thuraya-restaurant-point-glyph-layer',
-      'symbolLayer#add',
-    );
-    final selectedIcon = properties(
-      'thuraya-selected-restaurant-glyph-layer',
-      'symbolLayer#add',
-    );
-    expect(categoryIcon['icon-image'], [
-      'match',
-      ['get', 'placeType'],
-      'cafe',
-      RestaurantMarkerImages.cafe,
-      RestaurantMarkerImages.restaurant,
-    ]);
-    expect(selectedIcon['icon-image'], categoryIcon['icon-image']);
-    expect(categoryIcon['icon-allow-overlap'], isTrue);
-    final point = properties(
-      'thuraya-restaurant-points-layer',
-      'circleLayer#add',
-    );
-    final selected = properties(
-      'thuraya-selected-restaurant-point-layer',
-      'circleLayer#add',
-    );
-    expect(point['circle-color'], '#000666');
-    expect(point['circle-stroke-color'], '#ffffff');
-    expect(selected['circle-color'], '#d4af37');
-    expect(selected['circle-stroke-color'], '#ffffff');
-    expect(
-      selected['circle-radius'],
-      greaterThan((point['circle-radius'] as List).last as num),
-    );
-
-    // Switching selections touches only the tiny selected source, never images
-    // or the clustered restaurant source.
-    calls.clear();
-    await RestaurantMarkerLayer.updateSelected(controller, _restaurant, 'ar');
-    await RestaurantMarkerLayer.updateSelected(controller, null, 'ar');
-    expect(calls.map((call) => call.method), [
-      'source#setGeoJson',
-      'source#setGeoJson',
-    ]);
-    expect(
-      calls.every(
-        (call) =>
-            (call.arguments as Map)['sourceId'] ==
-            'thuraya-selected-restaurant-source',
-      ),
-      isTrue,
-    );
-
+  });
+  tearDown(() {
     controller.dispose();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
   });
 
   test(
-    'normalizes native image density without changing marker geometry',
+    'installs native artwork, official award aggregation and tappable pins',
     () async {
-      final calls = <MethodCall>[];
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(mapChannel, (call) async {
-            calls.add(call);
-            return null;
-          });
-      final platform = MapLibreMethodChannel();
-      await platform.initPlatform(0);
-      final controller = MapLibreMapController(
-        maplibrePlatform: platform,
-        initialCameraPosition: const CameraPosition(
-          target: LatLng(24.71, 46.67),
-          zoom: 16,
-        ),
-        annotationOrder: const [],
-        annotationConsumeTapEvents: const [],
-      );
-      await RestaurantMarkerLayer.install(controller, imagePixelRatio: 3);
-      final selected = calls.singleWhere(
-        (call) =>
-            call.method == 'symbolLayer#add' &&
-            (call.arguments as Map)['layerId'] ==
-                'thuraya-selected-restaurant-glyph-layer',
+      await RestaurantMarkerLayer.install(controller);
+      final source =
+          calls.singleWhere((c) => c.method == 'style#addSource').arguments
+              as Map;
+      final sourceProperties = source['properties'] as Map;
+      expect(source['sourceId'], RestaurantMarkerLayer.sourceId);
+      expect(sourceProperties['cluster'], true);
+      expect(sourceProperties['clusterRadius'], 54);
+      expect(sourceProperties['clusterMaxZoom'], 14);
+      expect(sourceProperties['clusterProperties'], {
+        'thurayaStarCount': [
+          '+',
+          ['get', 'thurayaStarCount'],
+        ],
+      });
+      Map layer(String id) => calls
+          .where((c) => c.method == 'symbolLayer#add')
+          .map((c) => c.arguments as Map)
+          .singleWhere((a) => a['layerId'] == id);
+      final cluster = layer(RestaurantMarkerLayer.clusterLayerId);
+      expect(cluster['enableInteraction'], true);
+      final clusterProperties = cluster['properties'] as Map;
+      expect(clusterProperties['icon-anchor'], 'center');
+      expect(clusterProperties['icon-image'], [
+        'case',
+        [
+          '>',
+          ['get', 'thurayaStarCount'],
+          0,
+        ],
+        RestaurantMarkerImages.clusterWithStar,
+        RestaurantMarkerImages.cluster,
+      ]);
+      expect(
+        (layer(RestaurantMarkerLayer.pointLayerId)['properties']
+            as Map)['icon-image'],
+        ['get', 'markerImage'],
       );
       expect(
-        ((selected.arguments as Map)['properties'] as Map)['icon-size'],
-        26 * 3 / 72,
+        (layer(RestaurantMarkerLayer.selectedLayerId)['properties']
+            as Map)['icon-image'],
+        ['get', 'selectedMarkerImage'],
       );
-      controller.dispose();
+      final labels =
+          layer('thuraya-restaurant-point-label-layer')['properties'] as Map;
+      expect(labels['text-field'], ['get', 'name']);
+      expect(labels['text-variable-anchor'], [
+        'left',
+        'right',
+        'top',
+        'bottom',
+      ]);
+      expect(labels['text-allow-overlap'], false);
+      final count =
+          layer(RestaurantMarkerLayer.clusterCountLayerId)['properties'] as Map;
+      expect(count['text-anchor'], 'center');
+      expect(count['text-allow-overlap'], true);
+      expect(count['text-field'], RestaurantMarkerLayer.clusterCountField);
+      expect(calls.where((c) => c.method == 'style#addImage').length, 20);
+      final hitLayers = calls
+          .where((c) => c.method == 'circleLayer#add')
+          .map((c) => c.arguments as Map)
+          .toList();
+      expect(hitLayers, hasLength(2));
+      for (final hitLayer in hitLayers) {
+        expect((hitLayer['properties'] as Map)['circle-radius'], 24);
+      }
+      expect(
+        RestaurantMarkerLayer.isCluster(
+          RestaurantMarkerLayer.clusterHitLayerId,
+        ),
+        true,
+      );
+      expect((clusterProperties['icon-size'] as List).first, 'step');
     },
   );
 
   test(
-    'reuses the same two distinct bundled glyph buffers across map instances',
+    'uses exactly the appropriate artwork, retaining awards on selection',
+    () {
+      for (final type in RestaurantMapPlaceType.values) {
+        for (final awarded in [false, true]) {
+          for (final selected in [false, true]) {
+            final venue = _venue(type: type, star: awarded);
+            final expected = switch ((type, awarded, selected)) {
+              (RestaurantMapPlaceType.cafe, true, true) =>
+                RestaurantMarkerImages.cafeStarSelected,
+              (RestaurantMapPlaceType.cafe, true, false) =>
+                RestaurantMarkerImages.cafeStar,
+              (RestaurantMapPlaceType.cafe, false, true) =>
+                RestaurantMarkerImages.cafeSelected,
+              (RestaurantMapPlaceType.cafe, false, false) =>
+                RestaurantMarkerImages.cafe,
+              (_, true, true) => RestaurantMarkerImages.restaurantStarSelected,
+              (_, true, false) => RestaurantMarkerImages.thurayaStar,
+              (_, false, true) => RestaurantMarkerImages.restaurantSelected,
+              (_, false, false) => RestaurantMarkerImages.restaurant,
+            };
+            expect(
+              RestaurantMarkerLayer.markerImage(venue, selected: selected),
+              expected,
+            );
+          }
+        }
+      }
+    },
+  );
+
+  test(
+    'ratings never grant the official award; localized features retain coordinates',
+    () {
+      for (final star in [false, true]) {
+        final collection = RestaurantMarkerLayer.featureCollection([
+          _venue(star: star),
+        ], 'ar');
+        final feature = (collection['features'] as List).single as Map;
+        expect((feature['geometry'] as Map)['coordinates'], [46.67, 24.71]);
+        final properties = feature['properties'] as Map;
+        expect(properties['name'], 'بيت البرجر');
+        expect(properties['thurayaStarCount'], star ? 1 : 0);
+        expect(
+          properties['markerImage'],
+          star
+              ? RestaurantMarkerImages.thurayaStar
+              : RestaurantMarkerImages.restaurant,
+        );
+      }
+    },
+  );
+
+  test(
+    'pin anchor stays at coordinates through every density and animation scale',
+    () {
+      for (final density in [1.0, 2.0, 3.0, 3.5]) {
+        for (final scale in [1.0, 1.28, 1.31]) {
+          final properties = RestaurantMarkerLayer.pinProperties(
+            imagePixelRatio: density,
+            scale: scale,
+          ).toJson();
+          expect(properties['icon-anchor'], 'bottom');
+          final offset = (properties['icon-offset'] as List)[1] as num;
+          final iconSize = properties['icon-size'] as num;
+          final displayHeight = 64 * 3 / density * iconSize;
+          expect(-displayHeight * 0.05 + offset * iconSize, closeTo(0, 1e-10));
+        }
+      }
+      expect(
+        RestaurantMarkerLayer.selectionDuration,
+        const Duration(milliseconds: 180),
+      );
+      expect(RestaurantMarkerLayer.selectionCurve, Curves.easeOutCubic);
+      expect(RestaurantMarkerLayer.selectedScale, 1.16);
+    },
+  );
+
+  test(
+    'selection and animation never rebuild clusters or regenerate images',
+    () async {
+      await RestaurantMarkerLayer.updateSelected(
+        controller,
+        _venue(star: true),
+        'ar',
+      );
+      await RestaurantMarkerLayer.updateSelectedScale(controller, 1.28, 3);
+      await RestaurantMarkerLayer.updateSelected(controller, null, 'ar');
+      expect(
+        calls
+            .where((c) => c.method == 'source#setGeoJson')
+            .map((c) => (c.arguments as Map)['sourceId']),
+        [
+          RestaurantMarkerLayer.selectedSourceId,
+          RestaurantMarkerLayer.selectedSourceId,
+        ],
+      );
+      expect(calls.any((c) => c.method == 'style#addImage'), false);
+      final scaleCall = calls.singleWhere(
+        (c) => c.method == 'layer#setProperties',
+      );
+      expect((scaleCall.arguments as Map)['properties'], {'icon-size': 1.28});
+      final filters = calls
+          .where((c) => c.method == 'style#setFilter')
+          .toList();
+      expect(filters, hasLength(2));
+      expect(jsonDecode((filters.first.arguments as Map)['filter'] as String), [
+        'all',
+        [
+          '!',
+          ['has', 'point_count'],
+        ],
+        [
+          '!=',
+          ['get', 'restaurantId'],
+          9,
+        ],
+      ]);
+      expect(jsonDecode((filters.last.arguments as Map)['filter'] as String), [
+        '!',
+        ['has', 'point_count'],
+      ]);
+    },
+  );
+
+  test(
+    'cluster count displays exact dynamic digits including 100+ and large counts',
+    () {
+      for (final count in [2, 19, 100, 128, 999, 1000, 10001, 4294967295]) {
+        final digits =
+            _evaluate(RestaurantMarkerLayer.clusterCountField, count) as String;
+        expect(digits, '$count');
+      }
+    },
+  );
+
+  test(
+    'caches ten distinct transparent 192px artwork sprites and ten digits',
     () async {
       final first = await RestaurantMarkerImages.load();
       final second = await RestaurantMarkerImages.load();
-      expect(identical(first, second), isTrue);
-      expect(first.keys, [
-        RestaurantMarkerImages.restaurant,
-        RestaurantMarkerImages.cafe,
-      ]);
-      expect(
-        first[RestaurantMarkerImages.restaurant],
-        isNot(orderedEquals(first[RestaurantMarkerImages.cafe]!)),
-      );
+      expect(identical(first, second), true);
+      expect(first.keys, containsAll(RestaurantMarkerImages.assets.keys));
+      expect(first.length, 20);
+      final artworkHashes = <String>{};
+      for (final entry in first.entries) {
+        final codec = await ui.instantiateImageCodec(entry.value);
+        final frame = await codec.getNextFrame();
+        expect(
+          frame.image.width,
+          entry.key.startsWith(RestaurantMarkerImages.digitPrefix) ? 30 : 192,
+        );
+        expect(
+          frame.image.height,
+          entry.key.startsWith(RestaurantMarkerImages.digitPrefix) ? 72 : 192,
+        );
+        final rgba = (await frame.image.toByteData())!;
+        expect(rgba.getUint8(3), 0);
+        expect(rgba.buffer.asUint8List().where((v) => v != 0), isNotEmpty);
+        if (RestaurantMarkerImages.assets.containsKey(entry.key)) {
+          artworkHashes.add(base64Encode(entry.value));
+        }
+        frame.image.dispose();
+        codec.dispose();
+      }
+      expect(artworkHashes, hasLength(10));
     },
   );
-
-  test('builds localized point features for filtered marker updates', () {
-    final collection = RestaurantMarkerLayer.featureCollection(const [
-      _restaurant,
-    ], 'ar');
-    final features = collection['features'] as List<dynamic>;
-    final feature = Map<String, dynamic>.from(features.single as Map);
-    final geometry = Map<String, dynamic>.from(feature['geometry'] as Map);
-    final properties = Map<String, dynamic>.from(feature['properties'] as Map);
-
-    expect(feature['id'], 9);
-    expect(geometry['coordinates'], [46.67, 24.71]);
-    expect(properties['restaurantId'], 9);
-    expect(properties['name'], 'بيت البرجر');
-    expect(properties['placeType'], 'cafe');
-    expect(properties['sortKey'], 0);
-
-    expect(jsonEncode(collection), contains('FeatureCollection'));
-  });
-
-  test('uses the English restaurant name for English marker labels', () {
-    final collection = RestaurantMarkerLayer.featureCollection(const [
-      _restaurant,
-    ], 'en');
-    final features = collection['features'] as List<dynamic>;
-    final feature = Map<String, dynamic>.from(features.single as Map);
-    final properties = Map<String, dynamic>.from(feature['properties'] as Map);
-
-    expect(properties['name'], 'Burger House');
-  });
 }
 
-const _restaurant = RestaurantMapMarker(
+RestaurantMapMarker _venue({
+  RestaurantMapPlaceType type = RestaurantMapPlaceType.restaurant,
+  bool star = false,
+}) => RestaurantMapMarker(
   id: 9,
   name: 'Burger House',
   nameArabic: 'بيت البرجر',
   latitude: 24.71,
   longitude: 46.67,
-  placeType: RestaurantMapPlaceType.cafe,
-  priceLevelId: 2,
-  hasThurayaStar: true,
-  userRatingAverage: 4.5,
-  reviewCount: 12,
-  mainPhotoUrl: null,
-  primaryCategoryId: 6,
-  primaryCategoryName: 'Cafe',
+  placeType: type,
+  hasThurayaStar: star,
+  userRatingAverage: 5,
+  thurayaRatingAverage: 5,
 );
+
+// Evaluates only the count expression's operators to check digit order and
+// boundary cases independently of MapLibre's platform channel mock.
+Object _evaluate(Object value, int count) {
+  if (value is! List) return value;
+  Object eval(int index) => _evaluate(value[index] as Object, count);
+  switch (value.first) {
+    case 'get':
+      return count;
+    case 'to-string':
+      return '${eval(1)}';
+    case 'length':
+      return (eval(1) as String).length;
+    case '==':
+      return eval(1) == eval(2);
+    case 'case':
+      for (var i = 1; i < value.length - 1; i += 2) {
+        if (_evaluate(value[i] as Object, count) == true) {
+          return _evaluate(value[i + 1] as Object, count);
+        }
+      }
+      return _evaluate(value.last as Object, count);
+    case 'slice':
+      return (eval(1) as String).substring(eval(2) as int, eval(3) as int);
+    case 'concat':
+      return '${eval(1)}${eval(2)}';
+    case 'image':
+      return (eval(1) as String).replaceFirst(
+        RestaurantMarkerImages.digitPrefix,
+        '',
+      );
+    case 'format':
+      return [
+        for (var i = 1; i < value.length; i += 2)
+          _evaluate(value[i] as Object, count),
+      ].join();
+    default:
+      throw StateError('Unexpected expression $value');
+  }
+}

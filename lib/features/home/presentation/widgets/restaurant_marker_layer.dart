@@ -1,47 +1,39 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
+import 'package:thuraya/core/theme/thuraya_motion.dart';
 import 'package:thuraya/features/home/models/restaurant_map_marker.dart';
 import 'package:thuraya/features/home/presentation/widgets/restaurant_marker_images.dart';
 
-/// Owns the native MapLibre source and style layers used for restaurant POIs.
-///
-/// Restaurants stay in one clustered GeoJSON source so grouping, collision
-/// detection, and drawing happen on the map renderer instead of in Flutter.
-/// The selected restaurant uses a tiny second source so highlighting it never
-/// forces the full clustered source to be rebuilt.
+/// Shared native sprites and clustered GeoJSON keep hundreds of POIs off the
+/// Flutter widget tree. Selection changes only a tiny source and layer filters.
 abstract final class RestaurantMarkerLayer {
-  static const String sourceId = 'thuraya-restaurants-source';
-  static const String _selectedSourceId = 'thuraya-selected-restaurant-source';
-
-  static const String _clusterShadowLayerId =
-      'thuraya-restaurant-cluster-shadow-layer';
-  static const String clusterLayerId = 'thuraya-restaurant-clusters-layer';
-  static const String clusterCountLayerId =
-      'thuraya-restaurant-cluster-count-layer';
-  static const String _pointHitLayerId = 'thuraya-restaurant-point-hit-layer';
-  static const List<String> interactiveLayerIds = [
+  static const sourceId = 'thuraya-restaurants-source';
+  static const selectedSourceId = 'thuraya-selected-restaurant-source';
+  static const clusterLayerId = 'thuraya-restaurant-clusters-layer';
+  static const clusterHitLayerId = 'thuraya-restaurant-clusters-hit-layer';
+  static const clusterCountLayerId = 'thuraya-restaurant-cluster-count-layer';
+  static const pointLayerId = 'thuraya-restaurant-points-layer';
+  static const selectedLayerId = 'thuraya-selected-restaurant-point-layer';
+  static const _pointHitLayerId = 'thuraya-restaurant-point-hit-layer';
+  static const _pointLabelLayerId = 'thuraya-restaurant-point-label-layer';
+  static const interactiveLayerIds = [
     clusterLayerId,
+    clusterHitLayerId,
+    pointLayerId,
+    selectedLayerId,
     _pointHitLayerId,
   ];
-  static const String _pointShadowLayerId =
-      'thuraya-restaurant-point-shadow-layer';
-  static const String _pointLayerId = 'thuraya-restaurant-points-layer';
-  static const String _restaurantGlyphLayerId =
-      'thuraya-restaurant-point-glyph-layer';
-  static const String _pointLabelLayerId =
-      'thuraya-restaurant-point-label-layer';
-  static const String _selectedHaloLayerId =
-      'thuraya-selected-restaurant-halo-layer';
-  static const String _selectedPointLayerId =
-      'thuraya-selected-restaurant-point-layer';
-  static const String _selectedRestaurantGlyphLayerId =
-      'thuraya-selected-restaurant-glyph-layer';
-  static const double clusterMaxZoom = 14;
-  static const double individualFocusZoom = 15.5;
-
-  static const List<Object> _clusterFilter = ['has', 'point_count'];
-  static const List<Object> _pointFilter = [
+  static const clusterMaxZoom = 14.0;
+  static const individualFocusZoom = 15.5;
+  static const selectedScale = 1.16;
+  static const selectionDuration = ThurayaMotion.selection;
+  static const selectionCurve = Curves.easeOutCubic;
+  static const pinAnchor = Offset(0.5, 0.95);
+  static const clusterAnchor = Offset(0.5, 0.5);
+  static const _clusterFilter = <Object>['has', 'point_count'];
+  static const _pointFilter = <Object>[
     '!',
     ['has', 'point_count'],
   ];
@@ -52,7 +44,10 @@ abstract final class RestaurantMarkerLayer {
   }) async {
     final images = await RestaurantMarkerImages.load();
     for (final image in images.entries) {
-      await controller.addImage(image.key, image.value);
+      if (!kIsWeb ||
+          !image.key.startsWith(RestaurantMarkerImages.digitPrefix)) {
+        await controller.addImage(image.key, image.value);
+      }
     }
     await controller.addSource(
       sourceId,
@@ -61,130 +56,133 @@ abstract final class RestaurantMarkerLayer {
         cluster: true,
         clusterRadius: 54,
         clusterMaxZoom: clusterMaxZoom,
+        // This sum is computed recursively by the native cluster engine, from
+        // the backend's active official badge, independently of all ratings.
+        clusterProperties: const {
+          'thurayaStarCount': [
+            '+',
+            ['get', 'thurayaStarCount'],
+          ],
+        },
         maxzoom: 18,
       ),
     );
     await controller.addGeoJsonSource(
-      _selectedSourceId,
+      selectedSourceId,
       featureCollection(const [], 'en'),
     );
-
-    await _addClusterLayers(controller);
-    await _addPointLayers(controller, imagePixelRatio);
-    await _addSelectedLayers(controller, imagePixelRatio);
-  }
-
-  static Future<void> _addClusterLayers(
-    MapLibreMapController controller,
-  ) async {
     await controller.addCircleLayer(
       sourceId,
-      _clusterShadowLayerId,
-      CircleLayerProperties(
-        circleRadius: _clusterShadowRadius,
-        circleColor: 'rgba(0, 6, 102, 0.22)',
-        circleBlur: 0.65,
-      ),
-      filter: _clusterFilter,
-      enableInteraction: false,
-    );
-    await controller.addCircleLayer(
-      sourceId,
-      clusterLayerId,
-      CircleLayerProperties(
-        circleRadius: _clusterRadius,
-        circleColor: _clusterColor,
-        circleStrokeWidth: 3,
-        circleStrokeColor: _mapColor(AppColors.surface),
+      clusterHitLayerId,
+      const CircleLayerProperties(
+        circleRadius: 24,
+        circleColor: '#000666',
+        circleOpacity: 0.01,
       ),
       filter: _clusterFilter,
       enableInteraction: true,
     );
-    // Render counts in the map itself so they cannot drift off their circles
-    // during camera animations or on screens with different pixel densities.
+    final clusterIconScale =
+        imagePixelRatio / RestaurantMarkerImages.rasterScale;
+    await controller.addSymbolLayer(
+      sourceId,
+      clusterLayerId,
+      SymbolLayerProperties(
+        iconImage: const [
+          'case',
+          [
+            '>',
+            ['get', 'thurayaStarCount'],
+            0,
+          ],
+          RestaurantMarkerImages.clusterWithStar,
+          RestaurantMarkerImages.cluster,
+        ],
+        iconSize: [
+          'step',
+          ['get', 'point_count'],
+          clusterIconScale,
+          10,
+          clusterIconScale * 1.08,
+          100,
+          clusterIconScale * 1.16,
+          1000,
+          clusterIconScale * 1.24,
+        ],
+        iconAnchor: 'center',
+        iconPitchAlignment: 'viewport',
+        iconRotationAlignment: 'viewport',
+        iconAllowOverlap: true,
+        iconIgnorePlacement: true,
+      ),
+      filter: _clusterFilter,
+      enableInteraction: true,
+    );
     await controller.addSymbolLayer(
       sourceId,
       clusterCountLayerId,
       SymbolLayerProperties(
-        textField: const [
-          'to-string',
-          ['get', 'point_count_abbreviated'],
-        ],
-        textFont: const ['Noto Sans Bold'],
-        textSize: 13.5,
-        textColor: _mapColor(AppColors.onPrimary),
+        textField: kIsWeb ? _countString : clusterCountField,
+        // GL JS sizes inline images differently from Native. Use its normal
+        // text path on Web and keep the locally rendered digits on mobile.
+        textFont: kIsWeb
+            ? const ['Noto Sans Bold']
+            : const ['Noto Sans Regular'],
+        textSize: kIsWeb
+            ? const [
+                'step',
+                ['get', 'point_count'],
+                14,
+                1000,
+                12,
+                100000,
+                9,
+              ]
+            : [
+                '*',
+                24 * imagePixelRatio / RestaurantMarkerImages.rasterScale,
+                [
+                  'min',
+                  1,
+                  [
+                    '/',
+                    33,
+                    ['*', RestaurantMarkerImages.digitWidth, _countLength],
+                  ],
+                ],
+              ],
+        textAnchor: 'center',
+        textJustify: 'center',
+        textMaxWidth: 100,
+        textPadding: 0,
+        textColor: '#454652',
+        textPitchAlignment: 'viewport',
+        textRotationAlignment: 'viewport',
         textAllowOverlap: true,
         textIgnorePlacement: true,
       ),
       filter: _clusterFilter,
       enableInteraction: false,
     );
-  }
-
-  static Future<void> _addPointLayers(
-    MapLibreMapController controller,
-    double imagePixelRatio,
-  ) async {
-    // The nearly-transparent circle preserves a comfortable 44px tap target
-    // without making the visible marker dominate the map.
+    // Provide a 48px tap target around the coordinate and make
+    // the whole visible pin tappable as well (its body is above the coordinate).
     await controller.addCircleLayer(
       sourceId,
       _pointHitLayerId,
       const CircleLayerProperties(
-        circleRadius: 22,
+        circleRadius: 24,
         circleColor: '#000666',
         circleOpacity: 0.01,
       ),
       filter: _pointFilter,
       enableInteraction: true,
     );
-    await controller.addCircleLayer(
-      sourceId,
-      _pointShadowLayerId,
-      const CircleLayerProperties(
-        circleRadius: _pointShadowRadius,
-        circleColor: 'rgba(0, 6, 102, 0.20)',
-        circleBlur: 0.7,
-      ),
-      filter: _pointFilter,
-      enableInteraction: false,
-    );
-    await controller.addCircleLayer(
-      sourceId,
-      _pointLayerId,
-      CircleLayerProperties(
-        circleRadius: _pointRadius,
-        circleColor: _mapColor(AppColors.primary),
-        circleStrokeWidth: 2.25,
-        circleStrokeColor: _mapColor(AppColors.surface),
-      ),
-      filter: _pointFilter,
-      enableInteraction: false,
-    );
     await controller.addSymbolLayer(
       sourceId,
-      _restaurantGlyphLayerId,
-      SymbolLayerProperties(
-        iconImage: _categoryIcon,
-        iconSize: [
-          'interpolate',
-          ['linear'],
-          ['zoom'],
-          9.5,
-          20 * imagePixelRatio / RestaurantMarkerImages.imageSize,
-          16,
-          22 * imagePixelRatio / RestaurantMarkerImages.imageSize,
-        ],
-        iconAnchor: 'center',
-        iconPitchAlignment: 'viewport',
-        iconRotationAlignment: 'viewport',
-        // Circles are always drawn: their category glyphs must remain visible
-        // too. Density is managed by the clustered source, not icon collisions.
-        iconAllowOverlap: true,
-        iconIgnorePlacement: true,
-      ),
+      pointLayerId,
+      pinProperties(imagePixelRatio: imagePixelRatio),
       filter: _pointFilter,
-      enableInteraction: false,
+      enableInteraction: true,
     );
     await controller.addSymbolLayer(
       sourceId,
@@ -194,14 +192,22 @@ abstract final class RestaurantMarkerLayer {
         symbolSortKey: const ['get', 'sortKey'],
         textField: const ['get', 'name'],
         textFont: const ['Noto Sans Regular'],
-        textSize: _labelTextSize,
+        textSize: const [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          9.5,
+          11,
+          13,
+          12,
+          16,
+          13,
+        ],
         textMaxWidth: 12,
         textLineHeight: 1.1,
         textJustify: 'auto',
-        // Prefer either side of the unchanged marker, then fall back above
-        // or below when MapLibre's collision detection needs more room.
         textVariableAnchor: const ['left', 'right', 'top', 'bottom'],
-        textRadialOffset: 1.8,
+        textRadialOffset: 1.6,
         textPadding: 3,
         textAllowOverlap: false,
         textIgnorePlacement: false,
@@ -211,195 +217,196 @@ abstract final class RestaurantMarkerLayer {
         textHaloBlur: 0.35,
       ),
       filter: _pointFilter,
-      enableInteraction: false,
-    );
-  }
-
-  static Future<void> _addSelectedLayers(
-    MapLibreMapController controller,
-    double imagePixelRatio,
-  ) async {
-    await controller.addCircleLayer(
-      _selectedSourceId,
-      _selectedHaloLayerId,
-      const CircleLayerProperties(
-        circleRadius: 25,
-        circleColor: 'rgba(212, 175, 55, 0.22)',
-        circleBlur: 0.35,
-      ),
-      enableInteraction: false,
-    );
-    await controller.addCircleLayer(
-      _selectedSourceId,
-      _selectedPointLayerId,
-      CircleLayerProperties(
-        circleRadius: 20,
-        circleColor: _mapColor(AppColors.secondary),
-        circleStrokeWidth: 3,
-        circleStrokeColor: _mapColor(AppColors.surface),
-      ),
+      minzoom: 15,
       enableInteraction: false,
     );
     await controller.addSymbolLayer(
-      _selectedSourceId,
-      _selectedRestaurantGlyphLayerId,
-      SymbolLayerProperties(
-        iconImage: _categoryIcon,
-        iconSize: 26 * imagePixelRatio / RestaurantMarkerImages.imageSize,
-        iconAnchor: 'center',
-        iconPitchAlignment: 'viewport',
-        iconRotationAlignment: 'viewport',
-        iconAllowOverlap: true,
-        iconIgnorePlacement: true,
+      selectedSourceId,
+      selectedLayerId,
+      pinProperties(
+        imagePixelRatio: imagePixelRatio,
+        selected: true,
+        scale: selectedScale,
       ),
-      enableInteraction: false,
+      enableInteraction: true,
     );
   }
 
-  static bool contains(String layerId) {
-    return layerId == clusterLayerId || layerId == _pointHitLayerId;
-  }
+  @visibleForTesting
+  static SymbolLayerProperties pinProperties({
+    double imagePixelRatio = 1,
+    bool selected = false,
+    double scale = 1,
+  }) => SymbolLayerProperties(
+    iconImage: ['get', selected ? 'selectedMarkerImage' : 'markerImage'],
+    iconSize: scale * imagePixelRatio / RestaurantMarkerImages.rasterScale,
+    // MapLibre has named anchors. Bottom-center + a 5% canvas offset is
+    // exactly (0.5, 0.95); icon-offset scales with icon-size, keeping the same
+    // geographic anchor throughout the bottom-origin selection animation.
+    iconAnchor: 'bottom',
+    iconOffset: [
+      0,
+      RestaurantMarkerImages.imageSize *
+          (1 - pinAnchor.dy) *
+          RestaurantMarkerImages.rasterScale /
+          imagePixelRatio,
+    ],
+    iconPitchAlignment: 'viewport',
+    iconRotationAlignment: 'viewport',
+    iconAllowOverlap: true,
+    iconIgnorePlacement: true,
+  );
 
-  static bool isCluster(String layerId) => layerId == clusterLayerId;
+  static bool contains(String layerId) => interactiveLayerIds.contains(layerId);
+  static bool isCluster(String layerId) =>
+      layerId == clusterLayerId || layerId == clusterHitLayerId;
 
   static Future<void> update(
     MapLibreMapController controller,
     List<RestaurantMapMarker> restaurants,
     String languageCode,
-  ) {
-    return controller.setGeoJsonSource(
-      sourceId,
-      featureCollection(restaurants, languageCode),
-    );
-  }
+  ) => controller.setGeoJsonSource(
+    sourceId,
+    featureCollection(restaurants, languageCode),
+  );
 
   static Future<void> updateSelected(
     MapLibreMapController controller,
     RestaurantMapMarker? restaurant,
     String languageCode,
-  ) {
-    return controller.setGeoJsonSource(
-      _selectedSourceId,
+  ) async {
+    await controller.setGeoJsonSource(
+      selectedSourceId,
       featureCollection(
         restaurant == null ? const [] : [restaurant],
         languageCode,
       ),
     );
+    // Avoid a second default pin underneath the selected artwork. This does
+    // not remove the venue from the clustered source or change cluster counts.
+    await controller.setFilter(
+      pointLayerId,
+      restaurant == null
+          ? _pointFilter
+          : [
+              'all',
+              _pointFilter,
+              [
+                '!=',
+                ['get', 'restaurantId'],
+                restaurant.id,
+              ],
+            ],
+    );
+  }
+
+  static Future<void> updateSelectedScale(
+    MapLibreMapController controller,
+    double scale,
+    double imagePixelRatio,
+  ) => controller.setLayerProperties(
+    selectedLayerId,
+    // A partial write is essential: SymbolLayerProperties serializes nulls on
+    // updates, which would reset the sprite, anchor and overlap configuration.
+    _MarkerScaleProperties(
+      scale * imagePixelRatio / RestaurantMarkerImages.rasterScale,
+    ),
+  );
+
+  @visibleForTesting
+  static String markerImage(
+    RestaurantMapMarker restaurant, {
+    bool selected = false,
+  }) {
+    if (restaurant.hasThurayaStar) {
+      return switch ((restaurant.placeType, selected)) {
+        (RestaurantMapPlaceType.cafe, false) => RestaurantMarkerImages.cafeStar,
+        (RestaurantMapPlaceType.cafe, true) =>
+          RestaurantMarkerImages.cafeStarSelected,
+        (_, false) => RestaurantMarkerImages.thurayaStar,
+        (_, true) => RestaurantMarkerImages.restaurantStarSelected,
+      };
+    }
+    return switch ((restaurant.placeType, selected)) {
+      (RestaurantMapPlaceType.cafe, false) => RestaurantMarkerImages.cafe,
+      (RestaurantMapPlaceType.cafe, true) =>
+        RestaurantMarkerImages.cafeSelected,
+      (_, false) => RestaurantMarkerImages.restaurant,
+      (_, true) => RestaurantMarkerImages.restaurantSelected,
+    };
   }
 
   @visibleForTesting
   static Map<String, dynamic> featureCollection(
     List<RestaurantMapMarker> restaurants,
     String languageCode,
-  ) {
-    return <String, dynamic>{
-      'type': 'FeatureCollection',
-      'features': [
-        for (final restaurant in restaurants)
-          <String, dynamic>{
-            'type': 'Feature',
-            'id': restaurant.id,
-            'geometry': <String, dynamic>{
-              'type': 'Point',
-              'coordinates': [restaurant.longitude, restaurant.latitude],
-            },
-            'properties': <String, dynamic>{
-              'restaurantId': restaurant.id,
-              'name': restaurant.localizedName(languageCode),
-              'placeType': restaurant.placeType.name,
-              'sortKey': restaurant.hasThurayaStar ? 0 : 1,
-            },
+  ) => <String, dynamic>{
+    'type': 'FeatureCollection',
+    'features': [
+      for (final restaurant in restaurants)
+        <String, dynamic>{
+          'type': 'Feature',
+          'id': restaurant.id,
+          'geometry': <String, dynamic>{
+            'type': 'Point',
+            'coordinates': [restaurant.longitude, restaurant.latitude],
           },
+          'properties': <String, dynamic>{
+            'restaurantId': restaurant.id,
+            'name': restaurant.localizedName(languageCode),
+            'placeType': restaurant.placeType.name,
+            'sortKey': restaurant.hasThurayaStar ? 0 : 1,
+            'thurayaStarCount': restaurant.hasThurayaStar ? 1 : 0,
+            'markerImage': markerImage(restaurant),
+            'selectedMarkerImage': markerImage(restaurant, selected: true),
+          },
+        },
+    ],
+  };
+
+  static const _countString = [
+    'to-string',
+    ['get', 'point_count'],
+  ];
+  static const _countLength = ['length', _countString];
+
+  /// Use the full count, including 100+, without count-specific image buffers.
+  /// Native cluster counts are uint32, so ten digits cover their entire range.
+  @visibleForTesting
+  static List<Object> get clusterCountField => [
+    'case',
+    for (var length = 1; length < 10; length++) ...[
+      ['==', _countLength, length],
+      _formattedDigits(length),
+    ],
+    _formattedDigits(10),
+  ];
+
+  static List<Object> _formattedDigits(int length) => [
+    'format',
+    for (var index = 0; index < length; index++) ...[
+      [
+        'image',
+        [
+          'concat',
+          RestaurantMarkerImages.digitPrefix,
+          ['slice', _countString, index, index + 1],
+        ],
       ],
-    };
-  }
-
-  // placeType is supplied by the backend from all assigned categories. Award
-  // status only affects label priority and never changes the business icon.
-  static const List<Object> _categoryIcon = [
-    'match',
-    ['get', 'placeType'],
-    'cafe',
-    RestaurantMarkerImages.cafe,
-    RestaurantMarkerImages.restaurant,
-  ];
-
-  static const List<Object> _clusterRadius = [
-    'interpolate',
-    ['linear'],
-    ['get', 'point_count'],
-    2,
-    17,
-    10,
-    20,
-    50,
-    24,
-    200,
-    28,
-  ];
-
-  static const List<Object> _clusterShadowRadius = [
-    'interpolate',
-    ['linear'],
-    ['get', 'point_count'],
-    2,
-    20,
-    10,
-    23,
-    50,
-    27,
-    200,
-    31,
-  ];
-
-  static const List<Object> _clusterColor = [
-    'step',
-    ['get', 'point_count'],
-    '#273079',
-    10,
-    '#111A70',
-    30,
-    '#000666',
-  ];
-
-  static const List<Object> _pointRadius = [
-    'interpolate',
-    ['linear'],
-    ['zoom'],
-    9.5,
-    14,
-    13,
-    15,
-    16,
-    16,
-  ];
-
-  static const List<Object> _pointShadowRadius = [
-    'interpolate',
-    ['linear'],
-    ['zoom'],
-    9.5,
-    16.5,
-    13,
-    17.5,
-    16,
-    18.5,
-  ];
-
-  static const List<Object> _labelTextSize = [
-    'interpolate',
-    ['linear'],
-    ['zoom'],
-    9.5,
-    11,
-    13,
-    12,
-    16,
-    13,
+      <String, Object>{},
+    ],
   ];
 
   static String _mapColor(Color color) {
     final rgb = color.toARGB32() & 0x00FFFFFF;
     return '#${rgb.toRadixString(16).padLeft(6, '0')}';
   }
+}
+
+class _MarkerScaleProperties implements LayerProperties {
+  const _MarkerScaleProperties(this.scale);
+  final double scale;
+
+  @override
+  Map<String, dynamic> toJson({bool skipNulls = true}) => {'icon-size': scale};
 }

@@ -9,6 +9,82 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get discoveryClearQuery => 'Clear search';
+
+  @override
+  String get discoveryRecent => 'Recent searches';
+
+  @override
+  String get discoveryRemoveRecent => 'Remove recent search';
+
+  @override
+  String get discoveryExplore => 'Find somewhere new';
+
+  @override
+  String get discoveryHighlyRated => 'Highly rated';
+
+  @override
+  String get discoveryBrowseArea => 'Explore this map area';
+
+  @override
+  String get discoveryCuisines => 'Explore by cuisine';
+
+  @override
+  String get discoveryCurrentArea => 'Selected map area';
+
+  @override
+  String discoveryCityScope(String city) {
+    return 'Across $city';
+  }
+
+  @override
+  String discoveryCityAction(String city) {
+    return 'Search all of $city';
+  }
+
+  @override
+  String get discoverySearchArea => 'Search this area';
+
+  @override
+  String get discoveryMorePins => 'Load more pins';
+
+  @override
+  String get discoveryLoadMore => 'Load more results';
+
+  @override
+  String get discoveryMoreError => 'More matches couldn’t be loaded.';
+
+  @override
+  String get discoveryError => 'Search couldn’t load. Please try again.';
+
+  @override
+  String get discoveryNoResults => 'No restaurants match this search.';
+
+  @override
+  String get discoveryNoFilteredResults =>
+      'No restaurants match these filters.';
+
+  @override
+  String get discoveryResetFilters => 'Clear filters';
+
+  @override
+  String get discoveryBroadenArea => 'Search the whole city';
+
+  @override
+  String get discoveryLoading => 'Finding restaurants';
+
+  @override
+  String discoveryLoadedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count results loaded',
+      one: '1 result loaded',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get appTitle => 'Thuraya';
 
   @override
@@ -143,6 +219,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String get overviewTab => 'Overview';
 
   @override
+  String get detailsThurayaTab => 'Thuraya';
+
+  @override
+  String get detailsNoThurayaEvaluation =>
+      'Thuraya hasn’t reviewed this restaurant yet.';
+
+  @override
+  String get detailsAwardExplanation =>
+      'A distinction awarded by Thuraya to selected restaurants.';
+
+  @override
+  String get detailsOptionalComment => 'Your comment (optional)';
+
+  @override
+  String get detailsPreviousPhoto => 'Previous photo';
+
+  @override
+  String get detailsNextPhoto => 'Next photo';
+
+  @override
+  String detailsRatingValue(String rating) {
+    return '$rating out of 5';
+  }
+
+  @override
+  String get detailsEmptyOverview =>
+      'More details will appear here as they become available.';
+
+  @override
+  String get detailsRatingBreakdown => 'Rating breakdown';
+
+  @override
+  String detailsReviewCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reviews',
+      one: '1 review',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String detailsRatingBreakdownValue(int rating, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reviews',
+      one: '1 review',
+    );
+    return 'Rating $rating out of 5, $_temp0';
+  }
+
+  @override
   String get communityRating => 'Community rating';
 
   @override
@@ -215,6 +345,73 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewsLoadError => 'Reviews could not be loaded.';
 
   @override
+  String get homeSearchHint => 'Find a restaurant or café';
+
+  @override
+  String get homeAwardOnly => 'Thuraya Star only';
+
+  @override
+  String get homeAwardHint => 'Awarded by Thuraya';
+
+  @override
+  String homeShowResultsCount(int count) {
+    return 'Show results ($count)';
+  }
+
+  @override
+  String get homeCategoryChinese => 'Chinese';
+
+  @override
+  String get homeCategoryAsian => 'Asian';
+
+  @override
+  String get homeCategorySaudi => 'Saudi';
+
+  @override
+  String get homeCategoryGulf => 'Gulf';
+
+  @override
+  String get homeCategoryAmerican => 'American';
+
+  @override
+  String get homeCategoryItalian => 'Italian';
+
+  @override
+  String get homeCategoryIndian => 'Indian';
+
+  @override
+  String get homeCategoryJapanese => 'Japanese';
+
+  @override
+  String get homeCategoryCafe => 'Café';
+
+  @override
+  String get homeCategoryOther => 'Other';
+
+  @override
+  String get homePriceBudget => 'Budget';
+
+  @override
+  String get homePriceModerate => 'Moderate';
+
+  @override
+  String get homePriceUpscale => 'Upscale';
+
+  @override
+  String get homePricePremium => 'Premium';
+
+  @override
+  String get homeViewDetails => 'View details';
+
+  @override
+  String get homeRestaurantType => 'Restaurant';
+
+  @override
+  String homeMinimumRatingOption(int rating) {
+    return 'At least $rating out of 5';
+  }
+
+  @override
   String get searchRestaurant => 'Search for a restaurant...';
 
   @override
@@ -224,22 +421,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterRestaurants => 'Filter restaurants';
 
   @override
-  String get searchFiltersTitle => 'Search and filters';
+  String get searchFiltersTitle => 'Filters';
 
   @override
-  String get priceFilter => 'Price';
+  String get homeFilterReset => 'Reset';
 
   @override
-  String get categoryFilter => 'Category';
+  String get priceFilter => 'Price range';
 
   @override
-  String get ratingFilter => 'User rating';
+  String get categoryFilter => 'Cuisine and categories';
+
+  @override
+  String get ratingFilter => 'Minimum user rating';
 
   @override
   String get minimumRatingHint => 'Minimum rating';
 
   @override
-  String get hasThurayaRatingFilter => 'Thuraya rated';
+  String get hasThurayaRatingFilter => 'Thuraya evaluations';
 
   @override
   String get showResults => 'Show results';
@@ -255,7 +455,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String restaurantResultsCount(int count) {
-    return '$count restaurants';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count restaurants',
+      one: '1 restaurant',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -406,7 +612,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooseRestaurant => 'Choose a restaurant';
 
   @override
-  String get chooseRestaurantNavigation => 'Choose for me';
+  String get chooseRestaurantNavigation => 'Pick for me';
 
   @override
   String get account => 'Account';
@@ -864,4 +1070,164 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get saving => 'Saving...';
+
+  @override
+  String get phase4WheelTitle => 'Decide with a spin';
+
+  @override
+  String get phase4WheelSubtitle => 'Put your favorites on the wheel.';
+
+  @override
+  String get phase4ManageOptions => 'Manage options';
+
+  @override
+  String get phase4WheelLoading => 'Loading saved options';
+
+  @override
+  String get phase4WheelSpinning => 'Spinning…';
+
+  @override
+  String get phase4WheelEmpty => 'Add two options to take your first spin.';
+
+  @override
+  String get phase4WheelNumbered => 'Find the full names in Manage options.';
+
+  @override
+  String get phase4WheelManyOptions =>
+      'Open Manage options to see the full list.';
+
+  @override
+  String get phase4RemoveTitle => 'Remove this option?';
+
+  @override
+  String get phase4OptionName => 'Option name';
+
+  @override
+  String get phase4SavedOptions => 'Saved options';
+
+  @override
+  String get phase4PickerLoading => 'Loading preferences';
+
+  @override
+  String get phase4PickerIntro =>
+      'Pick any preferences, or leave it open and we’ll choose for you.';
+
+  @override
+  String get phase4PickerSelecting => 'Finding a restaurant…';
+
+  @override
+  String get phase4ResetPreferences => 'Reset preferences';
+
+  @override
+  String get phase4Neighborhoods => 'Neighborhoods';
+
+  @override
+  String get phase4ViewDetails => 'View restaurant details';
+
+  @override
+  String get phase4ChooseAgain => 'Choose again';
+
+  @override
+  String get accountLanguage => 'Language';
+
+  @override
+  String get accountLanguageEnglish => 'English';
+
+  @override
+  String get accountLanguageArabic => 'Arabic';
+
+  @override
+  String get languageSaveError =>
+      'Language changed for this visit. Tap again to save it on this device.';
+
+  @override
+  String get accountEditProfile => 'Edit profile';
+
+  @override
+  String get accountEmailVerified => 'Email verified';
+
+  @override
+  String get accountEmailUnverified => 'Email awaiting verification';
+
+  @override
+  String get accountLogoutTitle => 'Log out of Thuraya?';
+
+  @override
+  String get accountLogoutBody =>
+      'Your saved restaurants and reviews will be here when you sign back in.';
+
+  @override
+  String get profileContactsTitle => 'Contact information';
+
+  @override
+  String get profileEmailSheetTitle => 'Check your inbox';
+
+  @override
+  String get profileEmailSheetHint =>
+      'Open the verification link sent to this address. Your current email stays active until you confirm the new one.';
+
+  @override
+  String get profileCheckEmail => 'Check verification';
+
+  @override
+  String get profileEmailNotConfirmed =>
+      'We haven’t received confirmation yet. If the link expired or was used, request a new link.';
+
+  @override
+  String get profileEmailLinkExpired =>
+      'This link has expired. Request a new one to continue.';
+
+  @override
+  String get profileSendEmailLink => 'Send verification link';
+
+  @override
+  String get profileSendPhoneCode => 'Send code';
+
+  @override
+  String get profilePhoneSheetTitle => 'Verify your new mobile number';
+
+  @override
+  String get profilePhoneSheetHint =>
+      'Enter the code sent to this number. Your current number stays active until verification succeeds.';
+
+  @override
+  String get profilePhoneCodeInvalid =>
+      'That code is incorrect. Check it and try again.';
+
+  @override
+  String get profilePhoneCodeExpired =>
+      'This code has expired. Request a new code.';
+
+  @override
+  String get profileContactUnavailable =>
+      'We couldn’t start verification. Check the contact details and try again.';
+
+  @override
+  String get profileContactInUse => 'That contact detail is already in use.';
+
+  @override
+  String get profileSaving => 'Saving…';
+
+  @override
+  String get profileVerifiedStatus => 'Verified';
+
+  @override
+  String get profileNeedsVerification => 'Needs verification';
+
+  @override
+  String get profileFavoriteRemoveTitle => 'Remove saved restaurant?';
+
+  @override
+  String get profileRemoveFavorite => 'Remove from saved';
+
+  @override
+  String profilePhoneResendIn(int seconds) {
+    return 'Resend code in ${seconds}s';
+  }
+
+  @override
+  String get profileEditReview => 'Edit review';
+
+  @override
+  String get profileReviewUpdated => 'Your review was updated.';
 }

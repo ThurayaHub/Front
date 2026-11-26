@@ -13,15 +13,18 @@ abstract interface class RestaurantSearchGateway {
     required SupportedMapBounds cacheExtent,
     required bool includeListMetadata,
   });
+}
 
-  Future<List<RestaurantMapMarker>> loadSuggestions(
+abstract interface class RestaurantPagedSearchGateway {
+  Future<RestaurantSearchPage> loadSearchPage(
     RestaurantSearchFilters filters,
     SupportedMapBounds bounds, {
-    int limit = 6,
+    int? afterId,
   });
 }
 
-class RestaurantMapService implements RestaurantSearchGateway {
+class RestaurantMapService
+    implements RestaurantSearchGateway, RestaurantPagedSearchGateway {
   RestaurantMapService({
     ApiClient? apiClient,
     RestaurantMapSessionCache? sessionCache,
@@ -36,6 +39,43 @@ class RestaurantMapService implements RestaurantSearchGateway {
   final bool _ownsApiClient;
   final RestaurantMapSessionCache _sessionCache;
   final bool _ownsSessionCache;
+  bool _hasPagedSummaries = true;
+
+  @override
+  Future<RestaurantSearchPage> loadSearchPage(
+    RestaurantSearchFilters filters,
+    SupportedMapBounds bounds, {
+    int? afterId,
+  }) async {
+    const pageSize = 24;
+    final body = filters.toJson(bounds, limit: pageSize);
+    body['hasThurayaStar'] = filters.hasThurayaStar;
+    if (afterId != null) body['afterId'] = afterId;
+    if (_hasPagedSummaries) {
+      try {
+        final data = await _apiClient.postResultData(
+          '/api/restaurants/search/page',
+          body: body,
+        );
+        return RestaurantSearchPage.fromData(data);
+      } on ApiException catch (error) {
+        if (error.statusCode != 404) rethrow;
+        _hasPagedSummaries = false;
+      }
+    }
+
+    // Keep cursor pagination available while the backend is being upgraded.
+    final data = await _apiClient.postResultData(
+      '/api/restaurants/map/search',
+      body: body,
+    );
+    final page = RestaurantSearchPage.fromData(data);
+    if (!filters.hasThurayaStar) return page;
+    return RestaurantSearchPage(
+      items: page.items.where((item) => item.hasThurayaStar).toList(),
+      nextAfterId: page.nextAfterId,
+    );
+  }
 
   @override
   Future<List<RestaurantMapMarker>> loadViewport(
@@ -44,19 +84,40 @@ class RestaurantMapService implements RestaurantSearchGateway {
     required SupportedMapBounds cacheExtent,
     required bool includeListMetadata,
   }) {
-    final needsSearchResponse = includeListMetadata;
-    final resultSignature = [
-      needsSearchResponse ? 'summary' : 'marker',
-      filters.cacheSignature,
-    ].join('|');
-    return _sessionCache.load(
-      visibleBounds: visibleBounds,
-      cacheExtent: cacheExtent,
-      resultSignature: resultSignature,
-      loader: (bounds) => needsSearchResponse
-          ? search(filters, bounds)
-          : _loadAllMapMarkers(filters, bounds),
-    );
+    final serverFilters = filters.copyWith(hasThurayaStar: false);
+    Future<List<RestaurantMapMarker>> load({required bool summaries}) =>
+        _sessionCache.load(
+          visibleBounds: visibleBounds,
+          cacheExtent: cacheExtent,
+          resultSignature: [
+            summaries ? 'summary' : 'marker',
+            serverFilters.cacheSignature,
+          ].join('|'),
+          loader: (bounds) => summaries
+              ? search(serverFilters, bounds)
+              : _loadAllMapMarkers(serverFilters, bounds),
+        );
+
+    if (!filters.hasThurayaStar || !includeListMetadata) {
+      return load(summaries: includeListMetadata);
+    }
+
+    // Paginated markers supply complete award membership. Venue summaries can
+    // enrich the venues present in the existing summary endpoint's result cap.
+    return Future.wait([load(summaries: false), load(summaries: true)]).then((
+      loaded,
+    ) {
+      final awards = {
+        for (final venue in loaded[0])
+          if (venue.hasThurayaStar) venue.id: venue,
+      };
+      return [
+        for (final summary in loaded[1])
+          if (summary.hasThurayaStar && awards.remove(summary.id) != null)
+            summary,
+        ...awards.values,
+      ];
+    });
   }
 
   Future<List<RestaurantMapMarker>> getMarkers(SupportedMapBounds bounds) =>
@@ -71,7 +132,7 @@ class RestaurantMapService implements RestaurantSearchGateway {
     int? afterId;
     for (var pageNumber = 1; pageNumber <= maximumPages; pageNumber++) {
       final stopwatch = Stopwatch()..start();
-      final page = filters.isActive
+      final page = filters.hasServerCriteria
           ? await _getFilteredMapPage(filters, bounds, afterId: afterId)
           : await _getMapPage(bounds, afterId: afterId);
       stopwatch.stop();
@@ -99,7 +160,7 @@ class RestaurantMapService implements RestaurantSearchGateway {
     );
   }
 
-  Future<_RestaurantMapPage> _getMapPage(
+  Future<RestaurantSearchPage> _getMapPage(
     SupportedMapBounds bounds, {
     int? afterId,
   }) async {
@@ -112,10 +173,10 @@ class RestaurantMapService implements RestaurantSearchGateway {
         west: bounds.southwestLongitude,
       ).toQueryParameters(limit: markerLimit, afterId: afterId),
     );
-    return _RestaurantMapPage.fromData(data);
+    return RestaurantSearchPage.fromData(data);
   }
 
-  Future<_RestaurantMapPage> _getFilteredMapPage(
+  Future<RestaurantSearchPage> _getFilteredMapPage(
     RestaurantSearchFilters filters,
     SupportedMapBounds bounds, {
     int? afterId,
@@ -127,7 +188,7 @@ class RestaurantMapService implements RestaurantSearchGateway {
         '/api/restaurants/map/search',
         body: body,
       );
-      return _RestaurantMapPage.fromData(data);
+      return RestaurantSearchPage.fromData(data);
     } on ApiException catch (error) {
       // Keeps the app usable while frontend and backend releases overlap.
       if (error.statusCode != 404 || afterId != null) rethrow;
@@ -135,7 +196,7 @@ class RestaurantMapService implements RestaurantSearchGateway {
         '/api/restaurants/search',
         body: body,
       );
-      return _RestaurantMapPage.fromData(legacyData);
+      return RestaurantSearchPage.fromData(legacyData);
     }
   }
 
@@ -143,13 +204,6 @@ class RestaurantMapService implements RestaurantSearchGateway {
     RestaurantSearchFilters filters,
     SupportedMapBounds bounds,
   ) => _search(filters, bounds, limit: 500);
-
-  @override
-  Future<List<RestaurantMapMarker>> loadSuggestions(
-    RestaurantSearchFilters filters,
-    SupportedMapBounds bounds, {
-    int limit = 6,
-  }) => _search(filters, bounds, limit: limit);
 
   Future<List<RestaurantMapMarker>> _search(
     RestaurantSearchFilters filters,
@@ -183,13 +237,13 @@ class RestaurantMapService implements RestaurantSearchGateway {
   }
 }
 
-class _RestaurantMapPage {
-  const _RestaurantMapPage({required this.items, required this.nextAfterId});
+class RestaurantSearchPage {
+  const RestaurantSearchPage({required this.items, required this.nextAfterId});
 
   final List<RestaurantMapMarker> items;
   final int? nextAfterId;
 
-  factory _RestaurantMapPage.fromData(Object? data) {
+  factory RestaurantSearchPage.fromData(Object? data) {
     final Object? rawItems;
     final int? nextAfterId;
     if (data is List) {
@@ -204,7 +258,7 @@ class _RestaurantMapPage {
     if (rawItems is! List) {
       throw const ApiException('The restaurant marker response is invalid.');
     }
-    return _RestaurantMapPage(
+    return RestaurantSearchPage(
       items: rawItems
           .map(
             (marker) => RestaurantMapMarker.fromJson(

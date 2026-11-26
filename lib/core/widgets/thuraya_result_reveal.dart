@@ -1,8 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
+import 'package:thuraya/core/theme/thuraya_motion.dart';
 import 'package:thuraya/core/widgets/thuraya_logo.dart';
 
-/// Shared Wheel/Choose reveal: 450ms logo, then a 350ms result entrance.
+Future<T?> showThurayaResultSheet<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) => showModalBottomSheet<T>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  sheetAnimationStyle: AnimationStyle.noAnimation,
+  backgroundColor: Colors.transparent,
+  barrierColor: AppColors.primary.withValues(alpha: .22),
+  constraints: const BoxConstraints(maxWidth: 540),
+  builder: (context) => SafeArea(
+    top: false,
+    minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+    child: LayoutBuilder(
+      builder: (context, constraints) => ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: constraints.maxHeight * .94),
+        child: builder(context),
+      ),
+    ),
+  ),
+);
+
+/// The shared logo and result entrance for the wheel and restaurant picker.
 /// If data is pending, pause at the logo and resume when [isReady] becomes true.
 /// Give each new request a new key; rebuilds keep the current reveal progress.
 class ThurayaResultReveal extends StatefulWidget {
@@ -23,13 +47,17 @@ class ThurayaResultReveal extends StatefulWidget {
   final Key logoKey;
   final Key entranceKey;
 
-  static const duration = Duration(milliseconds: 800);
-  static const logoDuration = Duration(milliseconds: 450);
-  static const _pause = 0.5625;
+  static const duration = Duration(milliseconds: 660);
+  static const logoDuration = Duration(milliseconds: 330);
+  static const _pause = .5;
 
   static ButtonStyle primaryActionStyle() => FilledButton.styleFrom(
     backgroundColor: AppColors.primary,
     foregroundColor: AppColors.onPrimary,
+    disabledBackgroundColor: AppColors.panel,
+    disabledForegroundColor: AppColors.textSecondary,
+    visualDensity: VisualDensity.standard,
+    tapTargetSize: MaterialTapTargetSize.padded,
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
     minimumSize: const Size.fromHeight(48),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -37,6 +65,8 @@ class ThurayaResultReveal extends StatefulWidget {
 
   static ButtonStyle secondaryActionStyle() => TextButton.styleFrom(
     foregroundColor: AppColors.textSecondary,
+    visualDensity: VisualDensity.standard,
+    tapTargetSize: MaterialTapTargetSize.padded,
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
     minimumSize: const Size.fromHeight(48),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -93,7 +123,7 @@ class _ThurayaResultRevealState extends State<ThurayaResultReveal>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduceMotion =
-        MediaQuery.disableAnimationsOf(context) ||
+        ThurayaMotion.reduce(context) ||
         MediaQuery.accessibleNavigationOf(context);
     if (_reduceMotion) {
       _started = true;
@@ -150,7 +180,7 @@ class _ThurayaResultRevealState extends State<ThurayaResultReveal>
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppColors.secondary.withValues(alpha: 0.25)),
+        border: Border.all(color: AppColors.panelBorder),
         boxShadow: const [
           BoxShadow(
             color: Color(0x14000666),

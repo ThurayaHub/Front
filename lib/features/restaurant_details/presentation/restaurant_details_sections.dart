@@ -1,0 +1,961 @@
+part of 'restaurant_details_redesigned_page.dart';
+
+class _SectionScroll extends StatelessWidget {
+  const _SectionScroll({
+    super.key,
+    required this.storageKey,
+    required this.gutter,
+    required this.slivers,
+  });
+
+  final String storageKey;
+  final double gutter;
+  final List<Widget> slivers;
+
+  @override
+  Widget build(BuildContext context) => CustomScrollView(
+    key: PageStorageKey(storageKey),
+    slivers: [
+      SliverOverlapInjector(
+        handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+      ),
+      SliverPadding(
+        padding: EdgeInsets.fromLTRB(
+          gutter,
+          AppSpacing.lg,
+          gutter,
+          AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
+        ),
+        sliver: SliverMainAxisGroup(slivers: slivers),
+      ),
+    ],
+  );
+}
+
+class _Overview extends StatelessWidget {
+  const _Overview({
+    required this.data,
+    required this.gutter,
+    required this.onDirections,
+  });
+
+  final _ViewData data;
+  final double gutter;
+  final VoidCallback onDirections;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final address = data.address;
+    final neighborhood = data.neighborhood;
+    return _SectionScroll(
+      storageKey: 'restaurant-overview-scroll',
+      gutter: gutter,
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (data.description.isNotEmpty) ...[
+                _SectionTitle(l10n.aboutRestaurant),
+                const SizedBox(height: AppSpacing.xs),
+                _Description(data.description),
+              ],
+              if (address.isNotEmpty || neighborhood.isNotEmpty) ...[
+                if (data.description.isNotEmpty)
+                  const SizedBox(height: AppSpacing.xl),
+                _SectionTitle(l10n.restaurantLocation),
+                const SizedBox(height: AppSpacing.sm),
+                _AddressTile(
+                  address: address,
+                  neighborhood: neighborhood,
+                  onDirections: data.hasDirections ? onDirections : null,
+                ),
+              ],
+              if (data.description.isEmpty &&
+                  address.isEmpty &&
+                  neighborhood.isEmpty)
+                _SectionMessage(
+                  icon: Icons.info_outline_rounded,
+                  title: l10n.detailsEmptyOverview,
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Description extends StatefulWidget {
+  const _Description(this.text);
+
+  final String text;
+
+  @override
+  State<_Description> createState() => _DescriptionState();
+}
+
+class _DescriptionState extends State<_Description> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return LayoutBuilder(
+      key: const ValueKey('restaurant-details-about'),
+      builder: (context, constraints) {
+        final style = DefaultTextStyle.of(
+          context,
+        ).style.merge(AppTextStyles.detailsBody);
+        final direction = _contentDirection(context, widget.text);
+        final painter = TextPainter(
+          text: TextSpan(text: widget.text, style: style),
+          textDirection: direction,
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 5,
+        )..layout(maxWidth: constraints.maxWidth);
+        final canExpand = painter.didExceedMaxLines;
+        painter.dispose();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AnimatedSize(
+              duration: ThurayaMotion.duration(
+                context,
+                ThurayaMotion.selection,
+              ),
+              curve: Curves.easeOutCubic,
+              alignment: AlignmentDirectional.topStart,
+              child: Text(
+                widget.text,
+                style: style,
+                textDirection: direction,
+                textAlign: _pageTextAlignment(context),
+                maxLines: canExpand && !_expanded ? 5 : null,
+                overflow: canExpand && !_expanded
+                    ? TextOverflow.ellipsis
+                    : null,
+              ),
+            ),
+            if (canExpand)
+              TextButton(
+                onPressed: () => setState(() => _expanded = !_expanded),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(48, 48),
+                ),
+                child: Text(_expanded ? l10n.showLess : l10n.readMore),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _AddressTile extends StatelessWidget {
+  const _AddressTile({
+    required this.address,
+    required this.neighborhood,
+    this.onDirections,
+  });
+
+  final String address;
+  final String neighborhood;
+  final VoidCallback? onDirections;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final content = Padding(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: _DetailsStyle.selected,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.location_on_outlined,
+              color: AppColors.primary,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (neighborhood.isNotEmpty)
+                  Text(neighborhood, style: AppTextStyles.reviewName),
+                if (address.isNotEmpty && address != neighborhood)
+                  Text(
+                    address,
+                    style: AppTextStyles.detailsMetadata.copyWith(
+                      fontSize: 14,
+                      height: 1.4,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (onDirections != null) ...[
+            const SizedBox(width: AppSpacing.xs),
+            const Icon(
+              Icons.open_in_new_rounded,
+              size: 19,
+              color: AppColors.primary,
+            ),
+          ],
+        ],
+      ),
+    );
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppColors.panelBorder),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: onDirections == null
+          ? content
+          : Tooltip(
+              message: l10n.directions,
+              child: InkWell(onTap: onDirections, child: content),
+            ),
+    );
+  }
+}
+
+class _ThurayaSection extends StatelessWidget {
+  const _ThurayaSection({required this.data, required this.gutter});
+
+  final _ViewData data;
+  final double gutter;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final editorial = data.editorial;
+    final latest = editorial?.latestReview;
+    final essays = [
+      ?latest,
+      for (final entry in editorial?.history ?? const <ThurayaReviewDto>[])
+        if (entry.id != latest?.id) entry,
+    ];
+    final editorialRating =
+        editorial?.averageRating ?? editorial?.latestReview?.rating;
+    final hasAdminRatings =
+        data.thurayaRating != null || data.thurayaEvaluations.isNotEmpty;
+    return _SectionScroll(
+      storageKey: 'restaurant-thuraya-scroll',
+      gutter: gutter,
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (data.hasStar) ...[
+                _ThurayaAward(),
+                const SizedBox(height: AppSpacing.xl),
+              ],
+              if (editorialRating != null || essays.isNotEmpty) ...[
+                _EditorialHeading(
+                  title: l10n.thurayaReviewLabel,
+                  rating: editorialRating,
+                  scale: l10n.outOfTen,
+                ),
+                for (final (index, essay) in essays.indexed)
+                  _EditorialEntry(
+                    key: ValueKey('restaurant-details-editorial-${essay.id}'),
+                    date: essay.createdAtUtc,
+                    updated: essay.updatedAtUtc,
+                    rating: essay.rating,
+                    scale: l10n.outOfTen,
+                    showRating:
+                        essays.length > 1 || essay.rating != editorialRating,
+                    comment: essay.comment,
+                    separated: index != 0,
+                  ),
+                if (hasAdminRatings) const SizedBox(height: AppSpacing.xl),
+              ],
+              if (hasAdminRatings) ...[
+                _EditorialHeading(
+                  title: l10n.thurayaEvaluations,
+                  rating: data.thurayaRating,
+                  scale: l10n.outOfFive,
+                  scoreKey: const ValueKey('restaurant-details-thuraya-rating'),
+                ),
+                for (final (index, entry) in data.thurayaEvaluations.indexed)
+                  _EditorialEntry(
+                    key: ValueKey(
+                      'restaurant-details-admin-rating-${entry.id}',
+                    ),
+                    dateKey: ValueKey(
+                      'restaurant-details-admin-rating-date-${entry.id}',
+                    ),
+                    date: entry.createdAtUtc,
+                    updated: entry.updatedAtUtc,
+                    rating: entry.stars,
+                    scale: l10n.outOfFive,
+                    comment: entry.comment,
+                    separated: index != 0,
+                  ),
+              ],
+              if (editorialRating == null && essays.isEmpty && !hasAdminRatings)
+                _SectionMessage(
+                  icon: Icons.menu_book_outlined,
+                  title: l10n.detailsNoThurayaEvaluation,
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AwardMark extends StatelessWidget {
+  const _AwardMark({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: ThurayaStarBadge(
+      hasThurayaStar: true,
+      size: size,
+      variant: ThurayaStarBadgeVariant.iconOnly,
+    ),
+  );
+}
+
+class _ThurayaAward extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      key: const ValueKey('restaurant-details-editorial-award'),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: _DetailsStyle.award,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _DetailsStyle.awardEdge),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _AwardMark(size: 48),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _SectionTitle(l10n.thurayaStar),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  l10n.detailsAwardExplanation,
+                  style: AppTextStyles.detailsMetadata.copyWith(height: 1.4),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EditorialHeading extends StatelessWidget {
+  const _EditorialHeading({
+    required this.title,
+    required this.rating,
+    required this.scale,
+    this.scoreKey,
+  });
+
+  final String title;
+  final double? rating;
+  final String scale;
+  final Key? scoreKey;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: AppSpacing.md,
+    runSpacing: AppSpacing.xxs,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      _SectionTitle(title),
+      if (rating case final value?)
+        _EditorialScore(
+          key: scoreKey,
+          rating: value,
+          scale: scale,
+          featured: true,
+        ),
+    ],
+  );
+}
+
+class _EditorialScore extends StatelessWidget {
+  const _EditorialScore({
+    super.key,
+    required this.rating,
+    required this.scale,
+    this.featured = false,
+  });
+
+  final double rating;
+  final String scale;
+  final bool featured;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: AppSpacing.xxs,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      Text(
+        _rating(rating),
+        textDirection: TextDirection.ltr,
+        style: AppTextStyles.detailsRating.copyWith(
+          color: AppColors.primary,
+          fontSize: featured ? 24 : 16,
+        ),
+      ),
+      Text(scale, style: AppTextStyles.detailsCaption),
+    ],
+  );
+}
+
+class _EditorialEntry extends StatelessWidget {
+  const _EditorialEntry({
+    super.key,
+    required this.date,
+    this.dateKey,
+    this.updated,
+    required this.rating,
+    required this.scale,
+    this.showRating = true,
+    this.comment,
+    required this.separated,
+  });
+
+  final DateTime date;
+  final Key? dateKey;
+  final DateTime? updated;
+  final double rating;
+  final String scale;
+  final bool showRating;
+  final String? comment;
+  final bool separated;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final localizations = MaterialLocalizations.of(context);
+    final note = comment?.trim();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (separated) ...[
+            const Divider(height: 1, color: AppColors.panelBorder),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          if (note?.isNotEmpty == true) ...[
+            DecoratedBox(
+              decoration: const BoxDecoration(
+                border: BorderDirectional(
+                  start: BorderSide(color: Color(0xFFCDD0E4), width: 2),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(start: AppSpacing.md),
+                child: Text(
+                  note!,
+                  style: AppTextStyles.detailsBody.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                  textDirection: _contentDirection(context, note),
+                  textAlign: _pageTextAlignment(context),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+          ],
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xxs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (showRating) _EditorialScore(rating: rating, scale: scale),
+              Text(
+                l10n.thurayaRatedOn(
+                  localizations.formatShortDate(date.toLocal()),
+                ),
+                key: dateKey,
+                style: AppTextStyles.detailsCaption,
+              ),
+              if (updated case final value?)
+                Text(
+                  l10n.thurayaRatingUpdatedOn(
+                    localizations.formatShortDate(value.toLocal()),
+                  ),
+                  style: AppTextStyles.detailsCaption,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Reviews extends StatelessWidget {
+  const _Reviews({
+    required this.data,
+    required this.gutter,
+    required this.reviews,
+    required this.status,
+    required this.onRetry,
+    required this.onWriteReview,
+  });
+
+  final _ViewData data;
+  final double gutter;
+  final List<RestaurantReview> reviews;
+  final _ReviewStatus status;
+  final Future<void> Function() onRetry;
+  final VoidCallback onWriteReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return _SectionScroll(
+      key: const ValueKey('restaurant-reviews-list'),
+      storageKey: 'restaurant-reviews-scroll',
+      gutter: gutter,
+      slivers: [
+        SliverToBoxAdapter(
+          child: _ReviewSummary(
+            rating: data.userRating,
+            count: data.reviewCount,
+            distribution: status == _ReviewStatus.ready
+                ? _ratingDistribution(reviews, data.reviewCount)
+                : null,
+            onWriteReview: onWriteReview,
+          ),
+        ),
+        if (reviews.isNotEmpty)
+          SliverList.separated(
+            itemCount: reviews.length,
+            separatorBuilder: (_, _) =>
+                const Divider(height: 1, color: AppColors.panelBorder),
+            itemBuilder: (_, index) => _ReviewCard(reviews[index]),
+          ),
+        if (status == _ReviewStatus.loading || status == _ReviewStatus.idle)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: Center(
+                child: CircularProgressIndicator(
+                  key: const ValueKey('restaurant-reviews-loading'),
+                  semanticsLabel: l10n.loadingReviews,
+                ),
+              ),
+            ),
+          ),
+        if (status == _ReviewStatus.error)
+          SliverToBoxAdapter(
+            child: _SectionMessage(
+              key: const ValueKey('restaurant-reviews-error'),
+              icon: Icons.cloud_off_outlined,
+              title: l10n.reviewsLoadError,
+              action: TextButton(onPressed: onRetry, child: Text(l10n.retry)),
+            ),
+          ),
+        if (status == _ReviewStatus.ready && reviews.isEmpty)
+          SliverToBoxAdapter(
+            child: _SectionMessage(
+              key: const ValueKey('restaurant-reviews-empty'),
+              icon: Icons.reviews_outlined,
+              title: l10n.noReviewsYet,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+List<int>? _ratingDistribution(List<RestaurantReview> reviews, int total) {
+  if (total <= 0 || reviews.length != total) return null;
+  final counts = List.filled(5, 0);
+  for (final review in reviews) {
+    if (review.stars < 1 || review.stars > 5) return null;
+    counts[review.stars - 1]++;
+  }
+  return counts;
+}
+
+class _ReviewSummary extends StatelessWidget {
+  const _ReviewSummary({
+    required this.rating,
+    required this.count,
+    required this.distribution,
+    required this.onWriteReview,
+  });
+
+  final double? rating;
+  final int count;
+  final List<int>? distribution;
+  final VoidCallback onWriteReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final summary = Wrap(
+      spacing: AppSpacing.md,
+      runSpacing: AppSpacing.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (rating case final value?)
+          Semantics(
+            label: l10n.detailsRatingValue(_rating(value)),
+            child: ExcludeSemantics(
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    _rating(value),
+                    textDirection: TextDirection.ltr,
+                    style: AppTextStyles.detailsTitle.copyWith(
+                      fontSize: 38,
+                      height: 1.1,
+                    ),
+                  ),
+                  RatingStars(rating: value, starSize: 20),
+                ],
+              ),
+            ),
+          ),
+        if (count > 0)
+          Text(
+            l10n.detailsReviewCount(count),
+            style: AppTextStyles.detailsMetadata,
+          ),
+      ],
+    );
+    final counts = distribution;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (rating != null || count > 0) ...[
+            _SectionTitle(l10n.communityRating),
+            const SizedBox(height: AppSpacing.xs),
+            if (counts == null)
+              summary
+            else
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final chart = _RatingBreakdown(counts: counts, total: count);
+                  final stacked =
+                      constraints.maxWidth < 300 ||
+                      MediaQuery.textScalerOf(context).scale(14) > 19;
+                  if (stacked) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        summary,
+                        const SizedBox(height: AppSpacing.md),
+                        chart,
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(flex: 3, child: summary),
+                      const SizedBox(width: AppSpacing.lg),
+                      Expanded(flex: 4, child: chart),
+                    ],
+                  );
+                },
+              ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton.icon(
+              onPressed: onWriteReview,
+              icon: const Icon(Icons.rate_review_outlined, size: 20),
+              label: Text(l10n.writeYourReview),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RatingBreakdown extends StatelessWidget {
+  const _RatingBreakdown({required this.counts, required this.total});
+
+  final List<int> counts;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final numbers = MaterialLocalizations.of(context);
+    return Semantics(
+      key: const ValueKey('restaurant-rating-breakdown'),
+      container: true,
+      label: l10n.detailsRatingBreakdown,
+      child: Column(
+        children: [
+          for (var rating = 5; rating > 0; rating--)
+            Semantics(
+              label: l10n.detailsRatingBreakdownValue(
+                rating,
+                counts[rating - 1],
+              ),
+              excludeSemantics: true,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  children: [
+                    Text(
+                      numbers.formatDecimal(rating),
+                      style: AppTextStyles.detailsCaption,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: LinearProgressIndicator(
+                        value: counts[rating - 1] / total,
+                        minHeight: 4,
+                        borderRadius: BorderRadius.circular(4),
+                        backgroundColor: AppColors.panelBorder,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    SizedBox(
+                      width: MediaQuery.textScalerOf(context).scale(27),
+                      child: Text(
+                        numbers.formatDecimal(counts[rating - 1]),
+                        key: ValueKey('restaurant-rating-count-$rating'),
+                        textAlign: TextAlign.end,
+                        style: AppTextStyles.detailsCaption,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewCard extends StatelessWidget {
+  const _ReviewCard(this.review);
+
+  final RestaurantReview review;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final name = review.reviewerName.trim();
+    final comment = review.comment?.trim();
+    return Padding(
+      key: ValueKey('review-card-${review.id}'),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              ExcludeSemantics(
+                child: CircleAvatar(
+                  radius: 20,
+                  backgroundColor: _DetailsStyle.selected,
+                  foregroundColor: AppColors.primary,
+                  child: name.isEmpty
+                      ? const Icon(Icons.person_outline_rounded)
+                      : Text(
+                          name.characters.first,
+                          style: AppTextStyles.reviewName.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (name.isNotEmpty)
+                      Text(name, style: AppTextStyles.reviewName),
+                    Text(
+                      MaterialLocalizations.of(
+                        context,
+                      ).formatShortDate(review.createdAtUtc.toLocal()),
+                      style: AppTextStyles.detailsCaption,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Semantics(
+                label: l10n.detailsRatingValue(_rating(review.ratingOutOfFive)),
+                child: ExcludeSemantics(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.star_rounded,
+                        size: 19,
+                        color: AppColors.secondary,
+                      ),
+                      Text(
+                        _rating(review.ratingOutOfFive),
+                        style: AppTextStyles.rating,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (comment?.isNotEmpty == true) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              comment!,
+              key: ValueKey('review-comment-${review.id}'),
+              style: AppTextStyles.detailsBody.copyWith(height: 1.5),
+              textDirection: _contentDirection(context, comment),
+              textAlign: _pageTextAlignment(context),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Photos extends StatelessWidget {
+  const _Photos({required this.photos, required this.gutter});
+
+  final List<_PhotoData> photos;
+  final double gutter;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return _SectionScroll(
+      storageKey: 'restaurant-photos-scroll',
+      gutter: gutter,
+      slivers: [
+        if (photos.isEmpty)
+          SliverToBoxAdapter(
+            child: _SectionMessage(
+              key: const ValueKey('restaurant-photos-empty'),
+              icon: Icons.photo_library_outlined,
+              title: l10n.noPhotosAvailable,
+            ),
+          )
+        else
+          SliverGrid.builder(
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 220,
+              mainAxisSpacing: AppSpacing.xs,
+              crossAxisSpacing: AppSpacing.xs,
+              childAspectRatio: 1.13,
+            ),
+            itemCount: photos.length,
+            itemBuilder: (context, index) => Material(
+              color: AppColors.panel,
+              clipBehavior: Clip.antiAlias,
+              borderRadius: BorderRadius.circular(14),
+              child: _OpenPhoto(
+                key: index == 0
+                    ? const ValueKey('restaurant-photo-cover')
+                    : ValueKey('restaurant-gallery-image-${index - 1}'),
+                photo: photos[index],
+                index: index,
+                total: photos.length,
+                onTap: () => _openViewer(context, photos, index),
+                child: _DetailPhoto(
+                  photo: photos[index],
+                  decodeForLayout: true,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(title, style: AppTextStyles.cardTitle),
+  );
+}
+
+class _SectionMessage extends StatelessWidget {
+  const _SectionMessage({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.action,
+  });
+
+  final IconData icon;
+  final String title;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.lg,
+      vertical: AppSpacing.xl,
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 30, color: AppColors.primary),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.detailsMetadata,
+        ),
+        if (action case final button?) ...[
+          const SizedBox(height: AppSpacing.xxs),
+          button,
+        ],
+      ],
+    ),
+  );
+}

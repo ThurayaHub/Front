@@ -4,13 +4,18 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/routing/app_route_names.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
+import 'package:thuraya/core/theme/thuraya_motion.dart';
+import 'package:thuraya/core/widgets/thuraya_star_badge.dart';
 import 'package:thuraya/features/home/models/restaurant_map_marker.dart';
 import 'package:thuraya/features/home/models/restaurant_search_filters.dart';
 import 'package:thuraya/features/home/models/supported_map_region.dart';
 import 'package:thuraya/features/home/presentation/restaurant_map_camera.dart';
+import 'package:thuraya/features/home/presentation/widgets/home_design.dart';
 import 'package:thuraya/features/home/presentation/widgets/restaurant_map_preview.dart';
+import 'package:thuraya/features/home/presentation/widgets/restaurant_map_preview_card.dart';
 import 'package:thuraya/features/home/presentation/widgets/restaurant_marker_layer.dart';
 import 'package:thuraya/features/home/services/current_location_service.dart';
 import 'package:thuraya/features/home/services/restaurant_map_service.dart';
@@ -34,6 +39,7 @@ class ThurayaMap extends StatefulWidget {
     this.onViewportChanged,
     this.fitRestaurants = false,
     this.fitRequestId = 0,
+    this.showOverlays = true,
   });
 
   static const String customStyleAsset = 'assets/map/thuraya_map_style.json';
@@ -49,6 +55,7 @@ class ThurayaMap extends StatefulWidget {
   final ValueChanged<RestaurantMapMarker?>? onSelectedRestaurantChanged;
   final Future<void> Function(SupportedMapBounds bounds)? onViewportChanged;
   final bool fitRestaurants;
+  final bool showOverlays;
 
   /// Identifies a new search fit; marker refreshes must retain the same value.
   final int fitRequestId;
@@ -57,8 +64,9 @@ class ThurayaMap extends StatefulWidget {
   State<ThurayaMap> createState() => _ThurayaMapState();
 }
 
-class _ThurayaMapState extends State<ThurayaMap> {
-  static const double _locationButtonSize = 44;
+class _ThurayaMapState extends State<ThurayaMap>
+    with SingleTickerProviderStateMixin {
+  static const double _previewControlClearance = 64;
   static const Duration _markerRequestDebounce = Duration(milliseconds: 350);
 
   MapLibreMapController? _mapController;
@@ -83,20 +91,40 @@ class _ThurayaMapState extends State<ThurayaMap> {
   bool _isOpeningRestaurantDetails = false;
   bool _isLocating = false;
   bool _showAttributionNotice = true;
-  late final Future<String> _mapStyle;
+  late Future<String> _mapStyle;
+  String? _styleLanguage;
+  Size? _mapViewportSize;
+  late final AnimationController _selectionAnimation;
+  double _markerImagePixelRatio = 1;
+  double? _pendingSelectionScale;
+  bool _isWritingSelectionScale = false;
 
   @override
   void initState() {
     super.initState();
-    _mapStyle = ThurayaMapStyleLoader.loadForCurrentPlatform(
-      styleAsset: ThurayaMap.customStyleAsset,
-    );
+    _selectionAnimation = AnimationController(
+      vsync: this,
+      duration: RestaurantMarkerLayer.selectionDuration,
+      value: 1,
+    )..addListener(_onSelectionAnimationTick);
     _currentZoom = widget.region.initialZoom;
     _ownsRestaurantMapService = widget.restaurantMapService == null;
     _restaurantMapService =
         widget.restaurantMapService ?? RestaurantMapService();
     _selectedRestaurant = widget.selectedRestaurant;
     _needsSelectionFocus = _selectedRestaurant != null;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final language = Localizations.localeOf(context).languageCode;
+    if (_styleLanguage == language) return;
+    _styleLanguage = language;
+    _mapStyle = ThurayaMapStyleLoader.loadForCurrentPlatform(
+      styleAsset: ThurayaMap.customStyleAsset,
+      languageCode: language,
+    );
   }
 
   @override
@@ -147,10 +175,10 @@ class _ThurayaMapState extends State<ThurayaMap> {
   }) async {
     final controller = _mapController;
     if (controller == null || !_isCurrentCameraIntent(intent)) return;
-    if (animate) {
+    if (animate && !ThurayaMotion.reduce(context)) {
       await controller.animateCamera(
         update,
-        duration: const Duration(milliseconds: 650),
+        duration: const Duration(milliseconds: 400),
       );
     } else {
       await controller.moveCamera(update);
@@ -189,6 +217,8 @@ class _ThurayaMapState extends State<ThurayaMap> {
     }
     _isStyleLoaded = true;
     _isMarkerLayerReady = false;
+    _selectionAnimation.stop();
+    _pendingSelectionScale = null;
     if (_showAttributionNotice) {
       _attributionNoticeTimer?.cancel();
       // OSM permits collapsing visible credits after five seconds. The native
@@ -209,14 +239,13 @@ class _ThurayaMapState extends State<ThurayaMap> {
     MapLibreMapController controller,
   ) async {
     try {
-      // Native addImage uses the screen image density; Web registers at 1x.
-      // Compensate in icon-size so glyphs match their circles on every display.
-      final imagePixelRatio = kIsWeb
+      // Native addImage uses screen density; Web registers sprites at 1x.
+      _markerImagePixelRatio = kIsWeb
           ? 1.0
           : MediaQuery.devicePixelRatioOf(context);
       await RestaurantMarkerLayer.install(
         controller,
-        imagePixelRatio: imagePixelRatio,
+        imagePixelRatio: _markerImagePixelRatio,
       );
       if (!mounted || _mapController != controller || !_isStyleLoaded) {
         return;
@@ -409,7 +438,7 @@ class _ThurayaMapState extends State<ThurayaMap> {
 
     final fit = RestaurantMapCamera.fit(
       markers,
-      size: context.size ?? MediaQuery.sizeOf(context),
+      size: _mapViewportSize ?? MediaQuery.sizeOf(context),
       padding: EdgeInsets.fromLTRB(
         48,
         widget.padding.top + 36,
@@ -435,6 +464,7 @@ class _ThurayaMapState extends State<ThurayaMap> {
     if (!RestaurantMarkerLayer.contains(layerId)) {
       return;
     }
+    _dismissAttributionNotice();
     final intent = ++_cameraIntent;
     unawaited(_resolveFeatureTap(point, featureId, layerId, intent));
   }
@@ -457,7 +487,10 @@ class _ThurayaMapState extends State<ThurayaMap> {
       final features = await controller.queryRenderedFeatures(
         point,
         isCluster
-            ? [RestaurantMarkerLayer.clusterLayerId]
+            ? [
+                RestaurantMarkerLayer.clusterLayerId,
+                RestaurantMarkerLayer.clusterHitLayerId,
+              ]
             : RestaurantMarkerLayer.interactiveLayerIds,
         isCluster
             ? const ['has', 'point_count']
@@ -519,7 +552,7 @@ class _ThurayaMapState extends State<ThurayaMap> {
       ).clamp(widget.region.minimumZoom, widget.region.maximumZoom).toDouble();
       final fit = RestaurantMapCamera.fit(
         places,
-        size: context.size ?? MediaQuery.sizeOf(context),
+        size: _mapViewportSize ?? MediaQuery.sizeOf(context),
         padding: EdgeInsets.fromLTRB(
           48,
           widget.padding.top + 36,
@@ -573,7 +606,15 @@ class _ThurayaMapState extends State<ThurayaMap> {
       final selected = await showModalBottomSheet<RestaurantMapMarker>(
         context: context,
         showDragHandle: true,
+        sheetAnimationStyle: ThurayaMotion.reduce(context)
+            ? AnimationStyle.noAnimation
+            : null,
         backgroundColor: AppColors.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(HomeDesign.sheetRadius),
+          ),
+        ),
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.6,
         ),
@@ -597,11 +638,15 @@ class _ThurayaMapState extends State<ThurayaMap> {
                     return ListTile(
                       key: ValueKey('map-place-choice-${place.id}'),
                       leading: Icon(
-                        place.placeType == RestaurantMapPlaceType.cafe
-                            ? Icons.local_cafe_rounded
-                            : Icons.restaurant_rounded,
-                        color: AppColors.primary,
+                        HomeDesign.placeIcon(place.placeType),
+                        color: AppColors.textSecondary,
                       ),
+                      trailing: place.hasThurayaStar
+                          ? const ThurayaStarBadge(
+                              hasThurayaStar: true,
+                              variant: ThurayaStarBadgeVariant.iconOnly,
+                            )
+                          : null,
                       title: Text(place.localizedName(languageCode)),
                       subtitle:
                           place.localizedNeighborhood(languageCode).isEmpty
@@ -626,6 +671,9 @@ class _ThurayaMapState extends State<ThurayaMap> {
 
   void _setSelection(RestaurantMapMarker? restaurant, {bool notify = false}) {
     if (!mounted) return;
+    final changed = _selectedRestaurant?.id != restaurant?.id;
+    _selectionAnimation.stop();
+    _pendingSelectionScale = null;
     final revision = ++_selectionRevision;
     final intent = restaurant == null ? _cameraIntent : ++_cameraIntent;
     _needsSelectionFocus = restaurant != null && !_isMarkerLayerReady;
@@ -644,21 +692,93 @@ class _ThurayaMapState extends State<ThurayaMap> {
             restaurant,
             languageCode,
           );
+          if (!mounted || revision != _selectionRevision) return;
+          if (restaurant != null) {
+            final animate = changed && !ThurayaMotion.reduce(context);
+            await RestaurantMarkerLayer.updateSelectedScale(
+              controller,
+              animate ? 1 : RestaurantMarkerLayer.selectedScale,
+              _markerImagePixelRatio,
+            );
+            if (mounted && revision == _selectionRevision && animate) {
+              _selectionAnimation.forward(from: 0);
+            }
+          }
         }),
       );
       if (restaurant != null) {
-        unawaited(
-          _updateCamera(
-            CameraUpdate.newLatLngZoom(
-              LatLng(restaurant.latitude, restaurant.longitude),
-              max(_currentZoom, RestaurantMarkerLayer.individualFocusZoom)
-                  .clamp(widget.region.minimumZoom, widget.region.maximumZoom)
-                  .toDouble(),
-            ),
-            intent,
-          ),
-        );
+        unawaited(_updateCamera(_selectionCameraUpdate(restaurant), intent));
       }
+    }
+  }
+
+  CameraUpdate _selectionCameraUpdate(RestaurantMapMarker restaurant) {
+    final zoom = max(
+      _currentZoom,
+      RestaurantMarkerLayer.individualFocusZoom,
+    ).clamp(widget.region.minimumZoom, widget.region.maximumZoom).toDouble();
+    final size = _mapViewportSize;
+    final center = LatLng(restaurant.latitude, restaurant.longitude);
+    if (size == null || !widget.showOverlays) {
+      return CameraUpdate.newLatLngZoom(center, zoom);
+    }
+
+    // A compact preview can obscure the screen center on short phones.
+    final overlap =
+        widget.padding.bottom +
+        _previewControlClearance +
+        180 -
+        size.height / 2;
+    if (overlap <= 0) return CameraUpdate.newLatLngZoom(center, zoom);
+    final fit = RestaurantMapCamera.fit(
+      [restaurant],
+      size: size,
+      padding: EdgeInsets.only(bottom: min(overlap * 2, size.height * .5)),
+      minimumZoom: zoom,
+      maximumZoom: zoom,
+    );
+    return CameraUpdate.newLatLngZoom(fit.target, zoom);
+  }
+
+  void _onSelectionAnimationTick() {
+    if (!_isMarkerLayerReady || _selectedRestaurant == null) return;
+    _pendingSelectionScale =
+        1 +
+        (RestaurantMarkerLayer.selectedScale - 1) *
+            RestaurantMarkerLayer.selectionCurve.transform(
+              _selectionAnimation.value,
+            );
+    if (!_isWritingSelectionScale) unawaited(_flushSelectionScale());
+  }
+
+  // Coalesce frames while the platform channel is busy. There is at most one
+  // pending scale write; camera updates and the full source are never animated.
+  Future<void> _flushSelectionScale() async {
+    _isWritingSelectionScale = true;
+    try {
+      while (mounted && _pendingSelectionScale != null) {
+        final scale = _pendingSelectionScale!;
+        final revision = _selectionRevision;
+        final controller = _mapController;
+        _pendingSelectionScale = null;
+        if (controller == null) break;
+        await _writeLayers(() async {
+          if (_mapController != controller ||
+              !_isMarkerLayerReady ||
+              revision != _selectionRevision) {
+            return;
+          }
+          await RestaurantMarkerLayer.updateSelectedScale(
+            controller,
+            scale,
+            _markerImagePixelRatio,
+          );
+        });
+      }
+    } catch (error) {
+      debugPrint('Unable to animate selected restaurant marker: $error');
+    } finally {
+      _isWritingSelectionScale = false;
     }
   }
 
@@ -785,6 +905,7 @@ class _ThurayaMapState extends State<ThurayaMap> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          behavior: SnackBarBehavior.floating,
           content: Text(message, textAlign: TextAlign.start),
           action: action == null
               ? null
@@ -798,6 +919,7 @@ class _ThurayaMapState extends State<ThurayaMap> {
 
   @override
   void dispose() {
+    _selectionAnimation.dispose();
     _markerDebounce?.cancel();
     _attributionNoticeTimer?.cancel();
     _markerRequestGeneration++;
@@ -810,195 +932,246 @@ class _ThurayaMapState extends State<ThurayaMap> {
 
   @override
   Widget build(BuildContext context) {
-    final safeAreaTop = MediaQuery.paddingOf(context).top;
-    final locationButtonTop = safeAreaTop + widget.padding.top + 8;
-    final localizations = AppLocalizations.of(context);
+    final l10n = AppLocalizations.of(context);
     final regionBounds = widget.region.bounds;
-    final previewBottom = max(widget.padding.bottom + 24, 72.0);
 
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        FutureBuilder<String>(
-          future: _mapStyle,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const ColoredBox(color: AppColors.background);
-            }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _mapViewportSize = constraints.biggest;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            FutureBuilder<String>(
+              future: _mapStyle,
+              builder: (context, snapshot) {
+                if (!snapshot.hasData &&
+                    snapshot.connectionState != ConnectionState.done) {
+                  return const ColoredBox(color: HomeDesign.mapCanvas);
+                }
 
-            if (snapshot.hasError) {
-              FlutterError.reportError(
-                FlutterErrorDetails(
-                  exception: snapshot.error!,
-                  stack: snapshot.stackTrace,
-                  library: 'Thuraya map style loader',
-                  context: ErrorDescription(
-                    'while preparing bundled Arabic map fonts',
-                  ),
-                ),
-              );
-            }
-
-            return Listener(
-              onPointerDown: _onMapPointerDown,
-              onPointerSignal: (_) => _cameraIntent++,
-              child: MapLibreMap(
-                key: const ValueKey('home-map'),
-                annotationOrder: const [],
-                styleString: snapshot.data ?? ThurayaMap.customStyleAsset,
-                initialCameraPosition: CameraPosition(
-                  target: LatLng(
-                    widget.region.centerLatitude,
-                    widget.region.centerLongitude,
-                  ),
-                  zoom: widget.region.initialZoom,
-                ),
-                cameraTargetBounds: CameraTargetBounds(
-                  LatLngBounds(
-                    southwest: LatLng(
-                      regionBounds.southwestLatitude,
-                      regionBounds.southwestLongitude,
+                if (snapshot.hasError) {
+                  FlutterError.reportError(
+                    FlutterErrorDetails(
+                      exception: snapshot.error!,
+                      stack: snapshot.stackTrace,
+                      library: 'Thuraya map style loader',
+                      context: ErrorDescription(
+                        'while preparing localized map styling',
+                      ),
                     ),
-                    northeast: LatLng(
-                      regionBounds.northeastLatitude,
-                      regionBounds.northeastLongitude,
+                  );
+                }
+
+                return Listener(
+                  onPointerDown: _onMapPointerDown,
+                  onPointerSignal: (_) => _cameraIntent++,
+                  child: MapLibreMap(
+                    key: const ValueKey('home-map'),
+                    annotationOrder: const [],
+                    styleString: snapshot.data ?? ThurayaMap.customStyleAsset,
+                    initialCameraPosition: CameraPosition(
+                      target: LatLng(
+                        widget.region.centerLatitude,
+                        widget.region.centerLongitude,
+                      ),
+                      zoom: widget.region.initialZoom,
                     ),
+                    cameraTargetBounds: CameraTargetBounds(
+                      LatLngBounds(
+                        southwest: LatLng(
+                          regionBounds.southwestLatitude,
+                          regionBounds.southwestLongitude,
+                        ),
+                        northeast: LatLng(
+                          regionBounds.northeastLatitude,
+                          regionBounds.northeastLongitude,
+                        ),
+                      ),
+                    ),
+                    minMaxZoomPreference: MinMaxZoomPreference(
+                      widget.region.minimumZoom,
+                      widget.region.maximumZoom,
+                    ),
+                    onMapCreated: _onMapCreated,
+                    onStyleLoadedCallback: _onStyleLoaded,
+                    onCameraMove: _onCameraMove,
+                    onCameraIdle: _onCameraIdle,
+                    // Native platforms only emit camera positions when enabled.
+                    // Keep selection/cluster zoom based on the user's actual view.
+                    trackCameraPosition: true,
+                    onMapClick: _onMapTapped,
+                    featureTapsTriggersMapClick: false,
+                    scrollGesturesEnabled: true,
+                    zoomGesturesEnabled: true,
+                    doubleClickZoomEnabled: true,
+                    rotateGesturesEnabled: false,
+                    tiltGesturesEnabled: false,
+                    compassEnabled: false,
+                    // The custom Thuraya location button below owns this interaction.
+                    // Enabling MapLibre's native location UI creates a second
+                    // location control/indicator on iOS.
+                    myLocationEnabled: false,
+                    myLocationTrackingMode: MyLocationTrackingMode.none,
+                    logoEnabled: false,
+                    // GL JS ignores the button margin. Use the top corner on
+                    // Web so the credits stay accessible above the dock.
+                    attributionButtonPosition: kIsWeb
+                        ? AttributionButtonPosition.topLeft
+                        : AttributionButtonPosition.bottomLeft,
+                    attributionButtonMargins: Point(
+                      8,
+                      widget.padding.bottom + 8,
+                    ),
+                    // MapLibre reads linked provider credits from the source TileJSON
+                    // and opens its built-in attribution UI when the (i) is tapped.
+                    attributionButtonColor: AppColors.primary,
                   ),
-                ),
-                minMaxZoomPreference: MinMaxZoomPreference(
-                  widget.region.minimumZoom,
-                  widget.region.maximumZoom,
-                ),
-                onMapCreated: _onMapCreated,
-                onStyleLoadedCallback: _onStyleLoaded,
-                onCameraMove: _onCameraMove,
-                onCameraIdle: _onCameraIdle,
-                // Native platforms only emit camera positions when enabled.
-                // Keep selection/cluster zoom based on the user's actual view.
-                trackCameraPosition: true,
-                onMapClick: _onMapTapped,
-                featureTapsTriggersMapClick: false,
-                scrollGesturesEnabled: true,
-                zoomGesturesEnabled: true,
-                doubleClickZoomEnabled: true,
-                rotateGesturesEnabled: false,
-                tiltGesturesEnabled: false,
-                compassEnabled: false,
-                // The custom Thuraya location button below owns this interaction.
-                // Enabling MapLibre's native location UI creates a second
-                // location control/indicator on iOS.
-                myLocationEnabled: false,
-                myLocationTrackingMode: MyLocationTrackingMode.none,
-                logoEnabled: false,
-                attributionButtonPosition: AttributionButtonPosition.bottomLeft,
-                attributionButtonMargins: Point(8, widget.padding.bottom + 8),
-                // MapLibre reads linked provider credits from the source TileJSON
-                // and opens its built-in attribution UI when the (i) is tapped.
-                attributionButtonColor: AppColors.primary,
-              ),
-            );
-          },
-        ),
-        if (_showAttributionNotice)
-          Positioned(
-            // Leave room for the native button on either side in LTR and RTL.
-            left: 44,
-            right: 44,
-            bottom: widget.padding.bottom + 8,
-            child: IgnorePointer(
-              child: Align(
-                alignment: AlignmentDirectional.bottomStart,
-                child: Material(
-                  key: const ValueKey('map-attribution-notice'),
-                  color: AppColors.surface.withValues(alpha: 0.96),
-                  borderRadius: BorderRadius.circular(8),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    child: Text(
-                      'OpenFreeMap · © OpenMapTiles\n© OpenStreetMap contributors',
-                      textDirection: TextDirection.ltr,
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 11,
+                );
+              },
+            ),
+            if (!kIsWeb &&
+                widget.showOverlays &&
+                _showAttributionNotice &&
+                _selectedRestaurant == null)
+              Positioned(
+                left: 44,
+                right: 68,
+                bottom: widget.padding.bottom + 8,
+                child: IgnorePointer(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Material(
+                      key: const ValueKey('map-attribution-notice'),
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(8),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        child: Text(
+                          'OpenFreeMap · © OpenMapTiles\n© OpenStreetMap contributors',
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-        Positioned(
-          top: locationButtonTop,
-          right: 20,
-          child: Semantics(
-            button: true,
-            enabled: !_isLocating && _mapController != null,
-            label: _isLocating
-                ? localizations.locatingCurrentLocation
-                : localizations.currentLocation,
-            child: Tooltip(
-              message: localizations.currentLocation,
-              child: Material(
-                key: const ValueKey('home-current-location'),
-                color: AppColors.surface,
-                elevation: 4,
-                shadowColor: AppColors.shadow.withValues(alpha: 0.2),
-                shape: const CircleBorder(),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: _isLocating || _mapController == null
-                      ? null
-                      : _moveToCurrentLocation,
-                  customBorder: const CircleBorder(),
-                  child: SizedBox.square(
-                    dimension: _locationButtonSize,
-                    child: Center(
-                      child: _isLocating
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AppColors.primary,
-                              ),
+            if (widget.showOverlays)
+              Positioned(
+                bottom: widget.padding.bottom + 10,
+                right: 14,
+                child: Material(
+                  key: const ValueKey('home-current-location'),
+                  color: AppColors.surface,
+                  elevation: 2,
+                  shadowColor: HomeDesign.shadow,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                    side: const BorderSide(color: HomeDesign.controlBorder),
+                  ),
+                  child: IconButton(
+                    tooltip: _isLocating
+                        ? l10n.locatingCurrentLocation
+                        : l10n.currentLocation,
+                    onPressed: _isLocating || _mapController == null
+                        ? null
+                        : _moveToCurrentLocation,
+                    icon: _isLocating
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.primary,
+                            ),
+                          )
+                        : const Icon(Icons.my_location_rounded, size: 21),
+                    style: IconButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      minimumSize: const Size.square(HomeDesign.target),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            PositionedDirectional(
+              start: AppSpacing.md,
+              end: AppSpacing.md,
+              top: AppSpacing.xs,
+              bottom: widget.padding.bottom + _previewControlClearance,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Visibility(
+                  visible: widget.showOverlays,
+                  maintainState: true,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: RestaurantMapPreviewCard.maxWidth,
+                    ),
+                    child: AnimatedSwitcher(
+                      duration: ThurayaMotion.duration(
+                        context,
+                        ThurayaMotion.surface,
+                      ),
+                      reverseDuration: ThurayaMotion.duration(
+                        context,
+                        ThurayaMotion.selection,
+                      ),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeIn,
+                      layoutBuilder: (current, previous) => Stack(
+                        alignment: Alignment.bottomCenter,
+                        children: [
+                          for (final child in previous)
+                            IgnorePointer(
+                              child: ExcludeSemantics(child: child),
+                            ),
+                          ?current,
+                        ],
+                      ),
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: animation.drive(
+                            Tween(
+                              begin: const Offset(0, .04),
+                              end: Offset.zero,
+                            ),
+                          ),
+                          child: child,
+                        ),
+                      ),
+                      child: _selectedRestaurant == null
+                          ? const SizedBox.shrink(
+                              key: ValueKey('restaurant-preview-empty'),
                             )
-                          : Icon(
-                              Icons.my_location_rounded,
-                              size: 21,
-                              color: _mapController == null
-                                  ? AppColors.textMuted
-                                  : AppColors.primary,
+                          : SingleChildScrollView(
+                              key: ValueKey(
+                                'restaurant-preview-${_selectedRestaurant!.id}',
+                              ),
+                              primary: false,
+                              child: RestaurantMapPreview(
+                                restaurant: _selectedRestaurant!,
+                                detailsService: widget.restaurantDetailsService,
+                                onTap: _openSelectedRestaurantDetails,
+                                onClose: _dismissRestaurantPreview,
+                              ),
                             ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ),
-        PositionedDirectional(
-          start: 20,
-          end: 20,
-          bottom: previewBottom,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
-            switchInCurve: Curves.easeOut,
-            switchOutCurve: Curves.easeIn,
-            child: _selectedRestaurant == null
-                ? const SizedBox.shrink(
-                    key: ValueKey('restaurant-preview-empty'),
-                  )
-                : RestaurantMapPreview(
-                    key: ValueKey(
-                      'restaurant-preview-${_selectedRestaurant!.id}',
-                    ),
-                    restaurant: _selectedRestaurant!,
-                    detailsService: widget.restaurantDetailsService,
-                    onTap: _openSelectedRestaurantDetails,
-                    onClose: _dismissRestaurantPreview,
-                  ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }

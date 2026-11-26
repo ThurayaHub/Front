@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
-import 'package:thuraya/features/choose_restaurant/presentation/choose_restaurant_arabic_labels.dart';
+import 'package:thuraya/core/theme/thuraya_motion.dart';
+import 'package:thuraya/core/widgets/thuraya_star_badge.dart';
 import 'package:thuraya/features/home/models/restaurant_search_filters.dart';
 import 'package:thuraya/features/home/presentation/restaurant_search_controller.dart';
+import 'package:thuraya/features/home/presentation/widgets/home_design.dart';
+import 'package:thuraya/features/home/presentation/widgets/restaurant_filter_choice.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 class RestaurantFilterSheet extends StatefulWidget {
@@ -22,398 +25,356 @@ class RestaurantFilterSheet extends StatefulWidget {
 }
 
 class _RestaurantFilterSheetState extends State<RestaurantFilterSheet> {
-  late final TextEditingController _searchController;
-  late Set<int> _priceLevelIds;
-  late Set<int> _categoryIds;
-  int? _minimumUserRating;
-  late bool _hasThurayaRating;
+  late final Set<int> _prices;
+  late final Set<int> _categories;
+  int? _minimum;
+  late bool _thurayaRated;
+  late bool _thurayaStar;
 
   @override
   void initState() {
     super.initState();
-    final initial = widget.initialFilters;
-    _searchController = TextEditingController(text: initial.searchText);
-    _priceLevelIds = {...initial.priceLevelIds};
-    _categoryIds = {...initial.categoryIds};
-    _minimumUserRating = initial.minimumUserRating;
-    _hasThurayaRating = initial.hasThurayaRating;
+    final filters = widget.initialFilters;
+    _prices = {...filters.priceLevelIds};
+    _categories = {...filters.categoryIds};
+    _minimum = filters.minimumUserRating;
+    _thurayaRated = filters.hasThurayaRating;
+    _thurayaStar = filters.hasThurayaStar;
   }
 
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
+  void _reset() => setState(() {
+    _prices.clear();
+    _categories.clear();
+    _minimum = null;
+    _thurayaRated = false;
+    _thurayaStar = false;
+  });
 
-  void _clear() {
+  RestaurantSearchFilters get _draft => RestaurantSearchFilters(
+    searchText: widget.initialFilters.searchText,
+    priceLevelIds: _prices,
+    categoryIds: _categories,
+    minimumUserRating: _minimum,
+    hasThurayaRating: _thurayaRated,
+    hasThurayaStar: _thurayaStar,
+  );
+
+  void _setSelected(Set<int> values, int id, bool selected) {
     setState(() {
-      _searchController.clear();
-      _priceLevelIds = {};
-      _categoryIds = {};
-      _minimumUserRating = null;
-      _hasThurayaRating = false;
+      if (selected) {
+        values.add(id);
+      } else {
+        values.remove(id);
+      }
     });
   }
-
-  RestaurantSearchFilters get _filters => RestaurantSearchFilters(
-    searchText: _searchController.text,
-    priceLevelIds: _priceLevelIds,
-    categoryIds: _categoryIds,
-    minimumUserRating: _minimumUserRating,
-    hasThurayaRating: _hasThurayaRating,
-  );
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final draft = _draft;
     return AnimatedPadding(
-      duration: const Duration(milliseconds: 180),
+      duration: ThurayaMotion.duration(context, ThurayaMotion.selection),
       curve: Curves.easeOut,
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: FractionallySizedBox(
-        heightFactor: bottomInset > 0 ? 0.98 : 0.9,
-        child: Material(
-          key: const ValueKey('restaurant-filter-sheet'),
-          color: AppColors.background,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-          clipBehavior: Clip.antiAlias,
-          child: SafeArea(
-            top: false,
-            child: Column(
-              children: [
-                const SizedBox(height: AppSpacing.sm),
-                Container(
-                  width: 44,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.inputHint,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.screen,
-                    AppSpacing.sm,
-                    AppSpacing.screen,
-                    AppSpacing.xs,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l10n.searchFiltersTitle,
-                          style: AppTextStyles.cardTitle.copyWith(
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        key: const ValueKey('filter-clear-all'),
-                        onPressed: _clear,
-                        child: Text(l10n.clearAll),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    key: const ValueKey('restaurant-filter-scroll'),
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      AppSpacing.screen,
-                      0,
-                      AppSpacing.screen,
-                      AppSpacing.lg,
-                    ),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: LayoutBuilder(
+        builder: (context, constraints) => Align(
+          alignment: Alignment.bottomCenter,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 620,
+              maxHeight: constraints.maxHeight * .94,
+            ),
+            child: Material(
+              key: const ValueKey('restaurant-filter-sheet'),
+              color: AppColors.surface,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(HomeDesign.sheetRadius),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 12, 2),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        TextField(
-                          key: const ValueKey('filter-search-input'),
-                          controller: _searchController,
-                          textInputAction: TextInputAction.search,
-                          onSubmitted: (_) =>
-                              Navigator.of(context).pop(_filters),
-                          decoration: InputDecoration(
-                            hintText: l10n.searchRestaurant,
-                            prefixIcon: const Icon(Icons.search_rounded),
-                            suffixIcon: _searchController.text.isEmpty
-                                ? null
-                                : IconButton(
-                                    onPressed: () =>
-                                        setState(_searchController.clear),
-                                    icon: const Icon(Icons.close_rounded),
-                                  ),
-                            filled: true,
-                            fillColor: AppColors.surface,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(18),
-                              borderSide: BorderSide.none,
-                            ),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: AppColors.panelBorder,
+                            borderRadius: BorderRadius.circular(9),
                           ),
-                          onChanged: (_) => setState(() {}),
+                          child: const SizedBox(width: 28, height: 4),
                         ),
-                        const SizedBox(height: AppSpacing.lg),
-                        AnimatedBuilder(
-                          animation: widget.controller,
-                          builder: (context, _) => _LookupFilters(
-                            controller: widget.controller,
-                            priceLevelIds: _priceLevelIds,
-                            categoryIds: _categoryIds,
-                            onPriceChanged: (id, selected) => setState(() {
-                              selected
-                                  ? _priceLevelIds.add(id)
-                                  : _priceLevelIds.remove(id);
-                            }),
-                            onCategoryChanged: (id, selected) => setState(() {
-                              selected
-                                  ? _categoryIds.add(id)
-                                  : _categoryIds.remove(id);
-                            }),
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        _SectionTitle(
-                          title: l10n.ratingFilter,
-                          subtitle: l10n.minimumRatingHint,
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Wrap(
-                          spacing: AppSpacing.xs,
-                          runSpacing: AppSpacing.xs,
+                        Row(
                           children: [
-                            for (var rating = 1; rating <= 5; rating++)
-                              ChoiceChip(
-                                key: ValueKey('filter-rating-$rating'),
-                                selected: _minimumUserRating == rating,
-                                showCheckmark: false,
-                                selectedColor: AppColors.secondary.withValues(
-                                  alpha: 0.2,
+                            Expanded(
+                              child: Semantics(
+                                header: true,
+                                child: Text(
+                                  l10n.searchFiltersTitle,
+                                  style: AppTextStyles.screenTitle.copyWith(
+                                    color: AppColors.textPrimary,
+                                    fontSize: 22,
+                                  ),
                                 ),
-                                side: BorderSide(
-                                  color: _minimumUserRating == rating
-                                      ? AppColors.secondary
-                                      : AppColors.panelBorder,
-                                ),
-                                backgroundColor: AppColors.surface,
-                                avatar: const Icon(
-                                  Icons.star_rounded,
-                                  color: AppColors.secondary,
-                                  size: 18,
-                                ),
-                                label: Text(rating == 5 ? '5' : '$rating+'),
-                                onSelected: (selected) => setState(() {
-                                  _minimumUserRating = selected ? rating : null;
-                                }),
                               ),
+                            ),
+                            if (draft.hasFilters)
+                              Semantics(
+                                label:
+                                    '${l10n.activeFilters}: ${draft.activeFilterCount}',
+                                excludeSemantics: true,
+                                child: Badge(
+                                  label: Text('${draft.activeFilterCount}'),
+                                  backgroundColor: HomeDesign.selection,
+                                  textColor: AppColors.primary,
+                                ),
+                              ),
+                            TextButton(
+                              key: const ValueKey('filter-clear-all'),
+                              onPressed: draft.hasFilters ? _reset : null,
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.textSecondary,
+                                minimumSize: const Size(48, 48),
+                              ),
+                              child: Text(l10n.homeFilterReset),
+                            ),
                           ],
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        Semantics(
-                          button: true,
-                          toggled: _hasThurayaRating,
-                          label: l10n.hasThurayaRatingFilter,
-                          child: Material(
-                            color: _hasThurayaRating
-                                ? AppColors.primary.withValues(alpha: 0.08)
-                                : AppColors.surface,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
-                              side: BorderSide(
-                                color: _hasThurayaRating
-                                    ? AppColors.primary
-                                    : AppColors.panelBorder,
-                              ),
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                              key: const ValueKey('filter-thuraya-rating'),
-                              onTap: () => setState(
-                                () => _hasThurayaRating = !_hasThurayaRating,
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsetsDirectional.symmetric(
-                                  horizontal: AppSpacing.md,
-                                  vertical: AppSpacing.sm,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 38,
-                                      height: 38,
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.primary,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.star_rounded,
-                                        color: Colors.white,
-                                        size: 21,
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppSpacing.sm),
-                                    Expanded(
-                                      child: Text(
-                                        l10n.hasThurayaRatingFilter,
-                                        style: AppTextStyles.homeCardTitle
-                                            .copyWith(
-                                              color: AppColors.primary,
-                                              fontSize: 16,
-                                            ),
-                                      ),
-                                    ),
-                                    _ToggleIndicator(
-                                      selected: _hasThurayaRating,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
                         ),
                       ],
                     ),
                   ),
-                ),
-                Container(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.screen,
-                    AppSpacing.sm,
-                    AppSpacing.screen,
-                    AppSpacing.md,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: AppColors.surface,
-                    border: Border(
-                      top: BorderSide(color: AppColors.panelBorder),
-                    ),
-                  ),
-                  child: FilledButton(
-                    key: const ValueKey('filter-show-results'),
-                    onPressed: () => Navigator.of(context).pop(_filters),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      key: const ValueKey('restaurant-filter-scroll'),
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        20,
+                        0,
+                        20,
+                        4,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ListenableBuilder(
+                            listenable: widget.controller,
+                            builder: (context, _) => _buildLookups(context),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          _SectionHeading(title: l10n.ratingFilter),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Wrap(
+                            spacing: AppSpacing.xs,
+                            children: [
+                              for (var rating = 1; rating <= 5; rating++)
+                                Semantics(
+                                  label: l10n.homeMinimumRatingOption(rating),
+                                  child: RestaurantFilterChoice(
+                                    key: ValueKey('filter-rating-$rating'),
+                                    selected: _minimum == rating,
+                                    label: Text(
+                                      rating == 5 ? '5' : '$rating+',
+                                      textDirection: TextDirection.ltr,
+                                    ),
+                                    onSelected: (selected) => setState(
+                                      () => _minimum = selected ? rating : null,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          SwitchListTile(
+                            key: const ValueKey('filter-thuraya-rating'),
+                            value: _thurayaRated,
+                            onChanged: (value) =>
+                                setState(() => _thurayaRated = value),
+                            contentPadding: EdgeInsets.zero,
+                            activeTrackColor: AppColors.primary,
+                            activeThumbColor: AppColors.surface,
+                            inactiveTrackColor: AppColors.surface,
+                            inactiveThumbColor: AppColors.textSecondary,
+                            trackOutlineColor: _switchOutline,
+                            title: Text(
+                              l10n.hasThurayaRatingFilter,
+                              style: AppTextStyles.homeCategory,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Material(
+                            color: HomeDesign.awardSurface,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                HomeDesign.controlRadius,
+                              ),
+                              side: BorderSide(
+                                color: AppColors.secondary.withValues(
+                                  alpha: .32,
+                                ),
+                              ),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: SwitchListTile(
+                              key: const ValueKey('filter-thuraya-star'),
+                              value: _thurayaStar,
+                              onChanged: (value) =>
+                                  setState(() => _thurayaStar = value),
+                              contentPadding:
+                                  const EdgeInsetsDirectional.fromSTEB(
+                                    12,
+                                    2,
+                                    12,
+                                    2,
+                                  ),
+                              activeTrackColor: AppColors.primary,
+                              activeThumbColor: AppColors.surface,
+                              inactiveTrackColor: AppColors.surface,
+                              inactiveThumbColor: AppColors.textSecondary,
+                              trackOutlineColor: _switchOutline,
+                              secondary: const ExcludeSemantics(
+                                child: ThurayaStarBadge(
+                                  hasThurayaStar: true,
+                                  variant: ThurayaStarBadgeVariant.iconOnly,
+                                  size: 27,
+                                ),
+                              ),
+                              title: Text(
+                                l10n.thurayaStar,
+                                style: AppTextStyles.homeCardTitle.copyWith(
+                                  fontSize: 16,
+                                ),
+                              ),
+                              subtitle: Text(
+                                l10n.homeAwardHint,
+                                style: AppTextStyles.homeCategory,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    child: Text(l10n.showResults),
                   ),
-                ),
-              ],
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        20,
+                        12,
+                        20,
+                        12,
+                      ),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: ListenableBuilder(
+                          listenable: widget.controller,
+                          builder: (context, _) {
+                            final controller = widget.controller;
+                            final hasCount =
+                                controller.hasCurrentResults &&
+                                !controller.hasMore &&
+                                !controller.isLoading &&
+                                !controller.hasSearchError &&
+                                draft == controller.filters;
+                            return FilledButton(
+                              key: const ValueKey('filter-show-results'),
+                              onPressed: () =>
+                                  Navigator.of(context).pop(_draft),
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size.fromHeight(50),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 10,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    HomeDesign.controlRadius,
+                                  ),
+                                ),
+                              ),
+                              child: Text(
+                                hasCount
+                                    ? l10n.homeShowResultsCount(
+                                        controller.results.length,
+                                      )
+                                    : l10n.showResults,
+                                textAlign: TextAlign.center,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
-}
 
-class _LookupFilters extends StatelessWidget {
-  const _LookupFilters({
-    required this.controller,
-    required this.priceLevelIds,
-    required this.categoryIds,
-    required this.onPriceChanged,
-    required this.onCategoryChanged,
-  });
-
-  final RestaurantSearchController controller;
-  final Set<int> priceLevelIds;
-  final Set<int> categoryIds;
-  final void Function(int id, bool selected) onPriceChanged;
-  final void Function(int id, bool selected) onCategoryChanged;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildLookups(BuildContext context) {
+    final controller = widget.controller;
     final l10n = AppLocalizations.of(context);
     if (controller.isLoadingLookups && controller.priceLevels.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(AppSpacing.lg),
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-      );
+      return const LinearProgressIndicator(minHeight: 2);
     }
     if (controller.hasLookupError && controller.priceLevels.isEmpty) {
-      return _InlineLookupError(onRetry: controller.loadLookups);
+      return Row(
+        children: [
+          const Icon(
+            Icons.info_outline_rounded,
+            color: AppColors.textSecondary,
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(child: Text(l10n.filterOptionsError)),
+          TextButton(
+            onPressed: controller.loadLookups,
+            child: Text(l10n.retry),
+          ),
+        ],
+      );
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SectionTitle(title: l10n.priceFilter),
-        const SizedBox(height: AppSpacing.sm),
+        _SectionHeading(title: l10n.priceFilter),
+        const SizedBox(height: AppSpacing.xxs),
         Wrap(
           spacing: AppSpacing.xs,
-          runSpacing: AppSpacing.xs,
           children: [
             for (final price in controller.priceLevels)
-              FilterChip(
-                key: ValueKey('filter-price-${price.id}'),
-                selected: priceLevelIds.contains(price.id),
-                showCheckmark: false,
-                selectedColor: AppColors.primary,
-                backgroundColor: AppColors.surface,
-                side: BorderSide(
-                  color: priceLevelIds.contains(price.id)
-                      ? AppColors.primary
-                      : AppColors.panelBorder,
-                ),
-                label: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    ChooseRestaurantArabicLabels.priceSymbol(price.name),
-                    style: TextStyle(
-                      color: priceLevelIds.contains(price.id)
-                          ? Colors.white
-                          : AppColors.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
+              Tooltip(
+                message: HomeDesign.priceLabel(l10n, price.name),
+                child: RestaurantFilterChoice(
+                  key: ValueKey('filter-price-${price.id}'),
+                  selected: _prices.contains(price.id),
+                  label: Text(
+                    HomeDesign.priceSymbol(price.name),
+                    textDirection: TextDirection.ltr,
                   ),
+                  onSelected: (value) => _setSelected(_prices, price.id, value),
                 ),
-                onSelected: (selected) => onPriceChanged(price.id, selected),
               ),
           ],
         ),
         const SizedBox(height: AppSpacing.lg),
-        _SectionTitle(title: l10n.categoryFilter),
-        const SizedBox(height: AppSpacing.sm),
+        _SectionHeading(title: l10n.categoryFilter),
+        const SizedBox(height: AppSpacing.xxs),
         Wrap(
           spacing: AppSpacing.xs,
-          runSpacing: AppSpacing.xs,
           children: [
             for (final category in controller.categories)
-              FilterChip(
+              RestaurantFilterChoice(
                 key: ValueKey('filter-category-${category.id}'),
-                selected: categoryIds.contains(category.id),
-                showCheckmark: false,
-                selectedColor: AppColors.primary,
-                backgroundColor: AppColors.surface,
-                side: BorderSide(
-                  color: categoryIds.contains(category.id)
-                      ? AppColors.primary
-                      : AppColors.panelBorder,
-                ),
-                avatar: Icon(
-                  ChooseRestaurantArabicLabels.categoryIcon(category.name),
-                  size: 18,
-                  color: categoryIds.contains(category.id)
-                      ? Colors.white
-                      : AppColors.primary,
-                ),
-                label: Text(
-                  ChooseRestaurantArabicLabels.categoryName(category.name),
-                  style: TextStyle(
-                    color: categoryIds.contains(category.id)
-                        ? Colors.white
-                        : AppColors.textPrimary,
-                  ),
-                ),
-                onSelected: (selected) =>
-                    onCategoryChanged(category.id, selected),
+                selected: _categories.contains(category.id),
+                label: Text(HomeDesign.categoryLabel(l10n, category.name)),
+                onSelected: (value) =>
+                    _setSelected(_categories, category.id, value),
               ),
           ],
         ),
@@ -422,88 +383,23 @@ class _LookupFilters extends StatelessWidget {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.title, this.subtitle});
+final _switchOutline = WidgetStateProperty.resolveWith<Color?>(
+  (states) => states.contains(WidgetState.selected)
+      ? AppColors.primary
+      : HomeDesign.controlBorder,
+);
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({required this.title});
 
   final String title;
-  final String? subtitle;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(title, style: AppTextStyles.homeCardTitle),
-        if (subtitle != null) ...[
-          const SizedBox(width: AppSpacing.xs),
-          Expanded(
-            child: Text(
-              subtitle!,
-              style: AppTextStyles.cardMetadata,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _InlineLookupError extends StatelessWidget {
-  const _InlineLookupError({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.info_outline_rounded, color: AppColors.textMuted),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(child: Text(l10n.filterOptionsError)),
-          TextButton(onPressed: onRetry, child: Text(l10n.retry)),
-        ],
-      ),
-    );
-  }
-}
-
-class _ToggleIndicator extends StatelessWidget {
-  const _ToggleIndicator({required this.selected});
-
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      width: 46,
-      height: 28,
-      padding: const EdgeInsets.all(3),
-      alignment: selected
-          ? AlignmentDirectional.centerEnd
-          : AlignmentDirectional.centerStart,
-      decoration: BoxDecoration(
-        color: selected ? AppColors.primary : AppColors.inputHint,
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: const SizedBox.square(
-        dimension: 22,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      title,
+      style: AppTextStyles.homeCardTitle.copyWith(fontSize: 16),
+    ),
+  );
 }

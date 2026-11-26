@@ -67,24 +67,66 @@ void main() {
   );
 
   test(
-    'ignores an older suggestion response after the query changes',
+    'invalidates an in-flight result as soon as a newer query is staged',
     () async {
-      final search = _DeferredSuggestionGateway();
+      final pages = _DeferredSearchGateway();
       final controller = RestaurantSearchController(
-        searchGateway: search,
+        searchGateway: pages,
         lookupGateway: const _LookupGateway(),
       );
       addTearDown(controller.dispose);
+      controller.beginDiscovery();
 
-      final oldRequest = controller.loadSuggestions('bur');
-      final newRequest = controller.loadSuggestions('burger');
-      search.complete('burger', const [_restaurant]);
-      await newRequest;
-      search.complete('bur', const []);
+      final oldRequest = controller.applyFilters(
+        RestaurantSearchFilters(searchText: 'bur'),
+      );
+      await controller.applyFilters(
+        RestaurantSearchFilters(searchText: 'burger'),
+        deferSearch: true,
+      );
+      pages.finish('bur', const [_other]);
       await oldRequest;
+      expect(controller.results, isEmpty);
+      expect(controller.isLoading, isTrue);
 
-      expect(controller.suggestions, const [_restaurant]);
-      expect(controller.isLoadingSuggestions, isFalse);
+      final next = controller.search(force: true);
+      pages.finish('burger', const [_restaurant]);
+      await next;
+      expect(controller.results, const [_restaurant]);
+      expect(controller.isLoading, isFalse);
+    },
+  );
+
+  test(
+    'retries the same cursor, deduplicates items, and stops at the last page',
+    () async {
+      final pages = _DeferredSearchGateway();
+      final controller = RestaurantSearchController(
+        searchGateway: pages,
+        lookupGateway: const _LookupGateway(),
+      );
+      addTearDown(controller.dispose);
+      controller.beginDiscovery();
+      final first = controller.applyFilters(
+        RestaurantSearchFilters(searchText: 'burger'),
+      );
+      pages.finish('burger', const [_restaurant], next: 9);
+      await first;
+      final more = controller.loadMore();
+      await controller.loadMore();
+      expect(pages.calls, [('burger', null), ('burger', 9)]);
+      pages.fail('burger', 9);
+      await more;
+      expect(controller.hasMoreError, isTrue);
+      expect(controller.results, const [_restaurant]);
+
+      final retry = controller.loadMore();
+      pages.finish('burger', const [_restaurant, _other], after: 9);
+      await retry;
+      expect(controller.results, const [_restaurant, _other]);
+      expect(controller.hasMore, isFalse);
+      await controller.loadMore();
+      expect(pages.calls, [('burger', null), ('burger', 9), ('burger', 9)]);
     },
   );
 
@@ -137,30 +179,38 @@ class _SearchGateway implements RestaurantSearchGateway {
     this.includeListMetadata.add(includeListMetadata);
     return completer?.future ?? Future.value(results);
   }
-
-  @override
-  Future<List<RestaurantMapMarker>> loadSuggestions(
-    RestaurantSearchFilters filters,
-    SupportedMapBounds bounds, {
-    int limit = 6,
-  }) => Future.value(results);
 }
 
-class _DeferredSuggestionGateway implements RestaurantSearchGateway {
-  final Map<String, Completer<List<RestaurantMapMarker>>> _requests = {};
-
-  void complete(String query, List<RestaurantMapMarker> results) {
-    _requests[query]!.complete(results);
-  }
+class _DeferredSearchGateway
+    implements RestaurantSearchGateway, RestaurantPagedSearchGateway {
+  final calls = <(String, int?)>[];
+  final _requests = <(String, int?), Completer<RestaurantSearchPage>>{};
 
   @override
-  Future<List<RestaurantMapMarker>> loadSuggestions(
+  Future<RestaurantSearchPage> loadSearchPage(
     RestaurantSearchFilters filters,
     SupportedMapBounds bounds, {
-    int limit = 6,
+    int? afterId,
   }) {
-    return (_requests[filters.searchText] ??= Completer()).future;
+    final key = (filters.searchText, afterId);
+    calls.add(key);
+    return (_requests[key] = Completer()).future;
   }
+
+  void finish(
+    String query,
+    List<RestaurantMapMarker> items, {
+    int? after,
+    int? next,
+  }) {
+    _requests
+        .remove((query, after))!
+        .complete(RestaurantSearchPage(items: items, nextAfterId: next));
+  }
+
+  void fail(String query, int after) => _requests
+      .remove((query, after))!
+      .completeError(StateError('Network failure'));
 
   @override
   Future<List<RestaurantMapMarker>> loadViewport(
@@ -170,6 +220,14 @@ class _DeferredSuggestionGateway implements RestaurantSearchGateway {
     required bool includeListMetadata,
   }) async => const [];
 }
+
+const _other = RestaurantMapMarker(
+  id: 12,
+  name: 'Other',
+  latitude: 24.72,
+  longitude: 46.68,
+  hasThurayaStar: false,
+);
 
 const _viewport = SupportedMapBounds(
   southwestLatitude: 24.6,

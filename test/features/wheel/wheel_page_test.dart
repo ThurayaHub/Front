@@ -57,6 +57,7 @@ void main() {
     expect(find.text('سوشي'), findsNothing);
     expect(find.text('قهوة'), findsNothing);
 
+    await _openOptions(tester);
     await tester.enterText(
       find.byKey(const ValueKey('wheel-option-input')),
       '  شاي  ',
@@ -73,6 +74,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('wheel-add-option')));
     await tester.pumpAndSettle();
 
+    await _closeOptions(tester);
     gateway.spinCompleter = Completer();
     final spinButton = find.byKey(const ValueKey('wheel-spin-button'));
     await tester.ensureVisible(spinButton);
@@ -116,9 +118,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final title = find.text(
-        locale.languageCode == 'ar'
-            ? 'محتار؟ خلها علينا'
-            : 'Not sure? Leave it to us',
+        locale.languageCode == 'ar' ? 'خلّ العجلة تختار' : 'Decide with a spin',
       );
       expect(
         Directionality.of(tester.element(title)),
@@ -127,30 +127,159 @@ void main() {
     });
   }
 
-  testWidgets('removes an option through its chip and redraws the wheel', (
+  testWidgets(
+    'empty-wheel add action stays above the dock on a compact phone',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 624);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final auth = _authController();
+      addTearDown(auth.dispose);
+      await auth.loginWithPhone('+966500000000');
+      await tester.pumpWidget(
+        _pageApp(auth, _PageWheelGateway(), locale: const Locale('en')),
+      );
+      await tester.pumpAndSettle();
+      final add = find.byKey(const ValueKey('wheel-manage-options'));
+      final dock = find.byType(ThurayaBottomNavigationBar);
+      expect(tester.getRect(add).bottom, lessThan(tester.getRect(dock).top));
+      expect(find.byKey(const ValueKey('wheel-empty-state')), findsOneWidget);
+      await _openOptions(tester);
+      expect(find.byKey(const ValueKey('wheel-option-input')), findsOneWidget);
+    },
+  );
+
+  testWidgets('dense wheel keeps full names available in management', (
     tester,
   ) async {
-    final auth = _authController();
-    await auth.loginWithPhone('+966500000000');
-    final gateway = _PageWheelGateway(initialOptions: const ['برجر', 'بيتزا']);
-    await tester.pumpWidget(
-      _pageApp(auth, gateway, locale: const Locale('ar')),
+    const longName = 'مخبز الحي بالقرب من الحديقة والمقهى المختص';
+    final gateway = _PageWheelGateway(
+      initialOptions: [
+        longName,
+        for (var index = 1; index < 15; index++) 'Option $index',
+      ],
     );
-    await tester.pumpAndSettle();
+    await _prepareSpin(tester, gateway);
+    final wheel = tester.widget<DynamicWheel>(find.byType(DynamicWheel));
+    expect(DynamicWheel.usesNumbers(wheel.options.length, wheel.size), isTrue);
+    await _openOptions(tester);
+    expect(find.text(longName), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
-    final burgerChip = find.byKey(const ValueKey('wheel-option-100'));
-    await tester.tap(
-      find.descendant(
-        of: burgerChip,
-        matching: find.byIcon(Icons.close_rounded),
-      ),
+  testWidgets(
+    'removes existing and newly added options and reloads saved changes',
+    (tester) async {
+      final auth = _authController();
+      addTearDown(auth.dispose);
+      await auth.loginWithPhone('+966500000000');
+      final gateway = _PageWheelGateway(
+        initialOptions: const ['Put this on the wheel', 'Keep this'],
+      );
+      Widget app() => _pageApp(auth, gateway, locale: const Locale('en'));
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      await _openOptions(tester);
+      final input = find.byKey(const ValueKey('wheel-option-input'));
+      final add = find.byKey(const ValueKey('wheel-add-option'));
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(find.text('Enter an option name'), findsOneWidget);
+      await tester.enterText(input, ' KEEP THIS ');
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(find.text('This option already exists'), findsOneWidget);
+      await tester.enterText(input, 'A long custom option for dinner tonight');
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('A long custom option for dinner tonight'),
+        findsOneWidget,
+      );
+
+      for (final id in [100, 102]) {
+        final row = find.byKey(ValueKey('wheel-option-$id'));
+        final remove = find.descendant(
+          of: row,
+          matching: find.byIcon(Icons.delete_outline_rounded),
+        );
+        await tester.ensureVisible(remove);
+        await tester.tap(remove);
+        await tester.pumpAndSettle();
+        expect(gateway.removeCalls, id == 100 ? 0 : 1);
+        await tester.tap(find.byKey(const ValueKey('wheel-confirm-remove')));
+        await tester.pumpAndSettle();
+        expect(row, findsNothing);
+      }
+      expect(gateway.removeCalls, 2);
+      await _closeOptions(tester);
+      expect(
+        find.byKey(const ValueKey('wheel-option-count-1')),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      await _openOptions(tester);
+      expect(find.text('Keep this'), findsOneWidget);
+      expect(find.byKey(const ValueKey('wheel-option-100')), findsNothing);
+      expect(find.byKey(const ValueKey('wheel-option-102')), findsNothing);
+      expect(gateway.createCalls, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'uses the refreshed segment count for a newly discovered winner',
+    (tester) async {
+      final gateway = _PageWheelGateway(initialOptions: const ['A', 'B'])
+        ..spinCompleter = Completer();
+      await _prepareSpin(tester, gateway, reducedMotion: true);
+      await tester.tap(find.byKey(const ValueKey('wheel-spin-button')));
+      final added = await gateway.addOption(20, 'C');
+      gateway.spinCompleter!.complete(gateway.resultFor(added));
+      await tester.pumpAndSettle();
+      final wheel = tester.widget<DynamicWheel>(find.byType(DynamicWheel));
+      expect(wheel.options, ['A', 'B', 'C']);
+      expect(wheel.rotation, closeTo(math.pi / 3, .0001));
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('wheel-result-value')))
+            .data,
+        'C',
+      );
+      expect(find.byKey(const ValueKey('wheel-reveal-logo')), findsNothing);
+    },
+  );
+
+  testWidgets('failed removal keeps the option available for retry', (
+    tester,
+  ) async {
+    final gateway = _PageWheelGateway(initialOptions: const ['First', 'Second'])
+      ..removeError = const ApiException('Unavailable', statusCode: 500);
+    await _prepareSpin(tester, gateway);
+    await _openOptions(tester);
+    final row = find.byKey(const ValueKey('wheel-option-100'));
+    final remove = find.descendant(
+      of: row,
+      matching: find.byIcon(Icons.delete_outline_rounded),
     );
-    await tester.pumpAndSettle();
+    Future<void> confirm() async {
+      await tester.ensureVisible(remove);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('wheel-confirm-remove')));
+      await tester.pumpAndSettle();
+    }
 
-    expect(gateway.removeCalls, 1);
+    await confirm();
+    expect(row, findsOneWidget);
+    expect(gateway.options.first.isActive, isTrue);
+    gateway.removeError = null;
+    await confirm();
+    expect(row, findsNothing);
     expect(gateway.options.first.isActive, isFalse);
-    expect(find.byKey(const ValueKey('wheel-option-count-1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('wheel-option-100')), findsNothing);
   });
 
   testWidgets('shows a localized backend error and keeps wheel options', (
@@ -179,51 +308,39 @@ void main() {
     expect(find.byKey(const ValueKey('wheel-result')), findsNothing);
   });
 
-  testWidgets(
-    'reveals only after confirmation and the unchanged spin duration',
-    (tester) async {
-      final gateway = _PageWheelGateway(initialOptions: const ['مطعم', 'مقهى'])
-        ..spinCompleter = Completer();
-      await _prepareSpin(tester, gateway);
-      await tester.tap(find.byKey(const ValueKey('wheel-spin-button')));
-      await tester.pump(const Duration(seconds: 5));
-      expect(find.byType(WheelResultReveal), findsNothing);
-      expect(gateway.spinCalls, 1);
+  testWidgets('reveals only after confirmation and the spin has landed', (
+    tester,
+  ) async {
+    final gateway = _PageWheelGateway(initialOptions: const ['مطعم', 'مقهى'])
+      ..spinCompleter = Completer();
+    await _prepareSpin(tester, gateway);
+    await tester.tap(find.byKey(const ValueKey('wheel-spin-button')));
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.byType(WheelResultReveal), findsNothing);
+    expect(gateway.spinCalls, 1);
 
-      gateway.spinCompleter!.complete(gateway.resultFor(gateway.options[1]));
-      await tester.pump();
-      await tester.pump();
-      final spin =
-          tester
-                  .widget<AnimatedBuilder>(
-                    find
-                        .ancestor(
-                          of: find.byType(DynamicWheel),
-                          matching: find.byType(AnimatedBuilder),
-                        )
-                        .first,
-                  )
-                  .animation
-              as AnimationController;
-      expect(spin.duration, const Duration(milliseconds: 3600));
-      await tester.pump(const Duration(milliseconds: 3599));
-      expect(find.byType(WheelResultReveal), findsNothing);
-      await tester.pump(const Duration(milliseconds: 1));
-      // Render the route on the next display frame after the spin completes.
-      await tester.pump(const Duration(milliseconds: 16));
-      expect(find.byType(WheelResultReveal), findsOneWidget);
-      expect(
-        tester.widget<WheelResultReveal>(find.byType(WheelResultReveal)).result,
-        'مقهى',
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('wheel-result-dismiss')));
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(seconds: 5));
-      expect(find.byType(WheelResultReveal), findsNothing);
-      expect(gateway.spinCalls, 1);
-    },
-  );
+    gateway.spinCompleter!.complete(gateway.resultFor(gateway.options[1]));
+    await tester.pump();
+    await tester.pump();
+    final wheel = tester.widget<DynamicWheel>(find.byType(DynamicWheel));
+    expect(wheel.rotationAnimation, isNotNull);
+    await tester.pump(const Duration(milliseconds: 3399));
+    expect(find.byType(WheelResultReveal), findsNothing);
+    await tester.pump(const Duration(milliseconds: 1));
+    // Render the route on the next display frame after the spin completes.
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(find.byType(WheelResultReveal), findsOneWidget);
+    expect(
+      tester.widget<WheelResultReveal>(find.byType(WheelResultReveal)).result,
+      'مقهى',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('wheel-result-dismiss')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.byType(WheelResultReveal), findsNothing);
+    expect(gateway.spinCalls, 1);
+  });
 
   testWidgets(
     'spin again requests one new winner and replays even for the same result',
@@ -238,7 +355,7 @@ void main() {
       await tester.pump();
       expect(gateway.spinCalls, 2);
       expect(find.byType(WheelResultReveal), findsNothing);
-      await tester.pump(const Duration(milliseconds: 3600));
+      await tester.pump(const Duration(milliseconds: 3400));
       await tester.pump(const Duration(milliseconds: 16));
       await tester.pump(const Duration(milliseconds: 225));
       expect(find.byKey(const ValueKey('wheel-reveal-logo')), findsOneWidget);
@@ -266,10 +383,21 @@ void main() {
   );
 }
 
+Future<void> _openOptions(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('wheel-manage-options')));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _closeOptions(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.close_rounded));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _prepareSpin(
   WidgetTester tester,
-  _PageWheelGateway gateway,
-) async {
+  _PageWheelGateway gateway, {
+  bool reducedMotion = false,
+}) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -277,7 +405,14 @@ Future<void> _prepareSpin(
   final auth = _authController();
   addTearDown(auth.dispose);
   await auth.loginWithPhone('+966500000000');
-  await tester.pumpWidget(_pageApp(auth, gateway, locale: const Locale('ar')));
+  await tester.pumpWidget(
+    _pageApp(
+      auth,
+      gateway,
+      locale: const Locale('ar'),
+      reducedMotion: reducedMotion,
+    ),
+  );
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.byKey(const ValueKey('wheel-spin-button')));
   await tester.pumpAndSettle();
@@ -313,11 +448,16 @@ Widget _pageApp(
   AuthSessionController auth,
   _PageWheelGateway gateway, {
   required Locale locale,
+  bool reducedMotion = false,
 }) {
   return AuthScope(
     controller: auth,
     child: MaterialApp(
       locale: locale,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: reducedMotion),
+        child: child!,
+      ),
       theme: AppTheme.light,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: _delegates,
@@ -349,6 +489,7 @@ class _PageWheelGateway implements WheelGateway {
   int nextId = 100;
   Completer<WheelSpinResultDto>? spinCompleter;
   ApiException? spinError;
+  ApiException? removeError;
   final List<WheelOptionDto> options = [];
 
   @override
@@ -379,6 +520,7 @@ class _PageWheelGateway implements WheelGateway {
   @override
   Future<WheelOptionDto> removeOption(int wheelSessionId, int optionId) async {
     removeCalls++;
+    if (removeError case final error?) throw error;
     final index = options.indexWhere((option) => option.id == optionId);
     final removed = WheelOptionDto(
       id: options[index].id,

@@ -9,6 +9,84 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get discoveryClearQuery => 'مسح البحث';
+
+  @override
+  String get discoveryRecent => 'عمليات البحث الأخيرة';
+
+  @override
+  String get discoveryRemoveRecent => 'إزالة عملية البحث';
+
+  @override
+  String get discoveryExplore => 'اكتشف أماكن جديدة';
+
+  @override
+  String get discoveryHighlyRated => 'الأعلى تقييمًا';
+
+  @override
+  String get discoveryBrowseArea => 'استكشف هذه المنطقة';
+
+  @override
+  String get discoveryCuisines => 'استكشف حسب المطبخ';
+
+  @override
+  String get discoveryCurrentArea => 'المنطقة المحددة على الخريطة';
+
+  @override
+  String discoveryCityScope(String city) {
+    return 'في أنحاء $city';
+  }
+
+  @override
+  String discoveryCityAction(String city) {
+    return 'ابحث في كل $city';
+  }
+
+  @override
+  String get discoverySearchArea => 'ابحث في هذه المنطقة';
+
+  @override
+  String get discoveryMorePins => 'عرض المزيد على الخريطة';
+
+  @override
+  String get discoveryLoadMore => 'عرض المزيد من النتائج';
+
+  @override
+  String get discoveryMoreError => 'تعذّر تحميل المزيد من النتائج.';
+
+  @override
+  String get discoveryError => 'تعذّر تحميل نتائج البحث. حاول مرة أخرى.';
+
+  @override
+  String get discoveryNoResults => 'لا توجد مطاعم تطابق بحثك.';
+
+  @override
+  String get discoveryNoFilteredResults => 'لا توجد مطاعم تطابق عوامل التصفية.';
+
+  @override
+  String get discoveryResetFilters => 'مسح عوامل التصفية';
+
+  @override
+  String get discoveryBroadenArea => 'ابحث في المدينة كلها';
+
+  @override
+  String get discoveryLoading => 'جارٍ البحث عن المطاعم';
+
+  @override
+  String discoveryLoadedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم تحميل $count نتيجة',
+      few: 'تم تحميل $count نتائج',
+      two: 'تم تحميل نتيجتين',
+      one: 'تم تحميل نتيجة واحدة',
+      zero: 'لم تُحمّل نتائج بعد',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get appTitle => 'ثريا';
 
   @override
@@ -140,6 +218,55 @@ class AppLocalizationsAr extends AppLocalizations {
   String get overviewTab => 'نظرة عامة';
 
   @override
+  String get detailsThurayaTab => 'ثريا';
+
+  @override
+  String get detailsNoThurayaEvaluation => 'لم تقيّم ثريا هذا المطعم بعد.';
+
+  @override
+  String get detailsAwardExplanation => 'وسام تمنحه ثريا لمطاعم مختارة.';
+
+  @override
+  String get detailsOptionalComment => 'تعليقك (اختياري)';
+
+  @override
+  String get detailsPreviousPhoto => 'الصورة السابقة';
+
+  @override
+  String get detailsNextPhoto => 'الصورة التالية';
+
+  @override
+  String detailsRatingValue(String rating) {
+    return '$rating من ٥';
+  }
+
+  @override
+  String get detailsEmptyOverview => 'ستظهر المزيد من التفاصيل هنا عند توفرها.';
+
+  @override
+  String get detailsRatingBreakdown => 'توزيع التقييمات';
+
+  @override
+  String detailsReviewCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تقييم',
+      many: '$count تقييمًا',
+      few: '$count تقييمات',
+      two: 'تقييمان',
+      one: 'تقييم واحد',
+      zero: 'لا تقييمات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String detailsRatingBreakdownValue(int rating, int count) {
+    return 'التقييم $rating من ٥، عدد التقييمات $count';
+  }
+
+  @override
   String get communityRating => 'تقييم المجتمع';
 
   @override
@@ -211,6 +338,73 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reviewsLoadError => 'تعذر تحميل التقييمات.';
 
   @override
+  String get homeSearchHint => 'ابحث عن مطعم أو مقهى';
+
+  @override
+  String get homeAwardOnly => 'الحاصلون على نجمة ثريا فقط';
+
+  @override
+  String get homeAwardHint => 'تكريم تمنحه ثريا';
+
+  @override
+  String homeShowResultsCount(int count) {
+    return 'عرض النتائج ($count)';
+  }
+
+  @override
+  String get homeCategoryChinese => 'صيني';
+
+  @override
+  String get homeCategoryAsian => 'آسيوي';
+
+  @override
+  String get homeCategorySaudi => 'سعودي';
+
+  @override
+  String get homeCategoryGulf => 'خليجي';
+
+  @override
+  String get homeCategoryAmerican => 'أمريكي';
+
+  @override
+  String get homeCategoryItalian => 'إيطالي';
+
+  @override
+  String get homeCategoryIndian => 'هندي';
+
+  @override
+  String get homeCategoryJapanese => 'ياباني';
+
+  @override
+  String get homeCategoryCafe => 'مقهى';
+
+  @override
+  String get homeCategoryOther => 'أخرى';
+
+  @override
+  String get homePriceBudget => 'اقتصادي';
+
+  @override
+  String get homePriceModerate => 'متوسط';
+
+  @override
+  String get homePriceUpscale => 'مرتفع';
+
+  @override
+  String get homePricePremium => 'فاخر';
+
+  @override
+  String get homeViewDetails => 'عرض التفاصيل';
+
+  @override
+  String get homeRestaurantType => 'مطعم';
+
+  @override
+  String homeMinimumRatingOption(int rating) {
+    return '$rating من ٥ على الأقل';
+  }
+
+  @override
   String get searchRestaurant => 'ابحث عن مطعم...';
 
   @override
@@ -220,22 +414,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get filterRestaurants => 'تصفية المطاعم';
 
   @override
-  String get searchFiltersTitle => 'بحث وفلاتر';
+  String get searchFiltersTitle => 'الفلاتر';
 
   @override
-  String get priceFilter => 'السعر';
+  String get homeFilterReset => 'إعادة ضبط';
 
   @override
-  String get categoryFilter => 'التصنيف';
+  String get priceFilter => 'نطاق السعر';
 
   @override
-  String get ratingFilter => 'تقييم المستخدمين';
+  String get categoryFilter => 'المطابخ والتصنيفات';
+
+  @override
+  String get ratingFilter => 'الحد الأدنى لتقييم المستخدمين';
 
   @override
   String get minimumRatingHint => 'الحد الأدنى للتقييم';
 
   @override
-  String get hasThurayaRatingFilter => 'بتقييم ثريا';
+  String get hasThurayaRatingFilter => 'تقييمات ثريا';
 
   @override
   String get showResults => 'عرض النتائج';
@@ -251,7 +448,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String restaurantResultsCount(int count) {
-    return '$count مطعم';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مطعمًا',
+      few: '$count مطاعم',
+      two: 'مطعمان',
+      one: 'مطعم واحد',
+      zero: 'لا مطاعم',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -841,4 +1047,164 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get saving => 'جارٍ الحفظ...';
+
+  @override
+  String get phase4WheelTitle => 'خلّ العجلة تختار';
+
+  @override
+  String get phase4WheelSubtitle => 'أضف أماكنك المفضلة إلى العجلة.';
+
+  @override
+  String get phase4ManageOptions => 'إدارة الخيارات';
+
+  @override
+  String get phase4WheelLoading => 'جارٍ تحميل الخيارات المحفوظة';
+
+  @override
+  String get phase4WheelSpinning => 'العجلة تدور…';
+
+  @override
+  String get phase4WheelEmpty => 'أضف خيارين لتبدأ أول دورة.';
+
+  @override
+  String get phase4WheelNumbered => 'تجد الأسماء كاملة في إدارة الخيارات.';
+
+  @override
+  String get phase4WheelManyOptions =>
+      'افتح إدارة الخيارات لعرض القائمة كاملة.';
+
+  @override
+  String get phase4RemoveTitle => 'هل تريد إزالة هذا الخيار؟';
+
+  @override
+  String get phase4OptionName => 'اسم الخيار';
+
+  @override
+  String get phase4SavedOptions => 'الخيارات المحفوظة';
+
+  @override
+  String get phase4PickerLoading => 'جارٍ تحميل التفضيلات';
+
+  @override
+  String get phase4PickerIntro =>
+      'اختر ما يناسبك من التفضيلات، أو اترك الاختيار لنا.';
+
+  @override
+  String get phase4PickerSelecting => 'جارٍ اختيار مطعم…';
+
+  @override
+  String get phase4ResetPreferences => 'إعادة ضبط التفضيلات';
+
+  @override
+  String get phase4Neighborhoods => 'الأحياء';
+
+  @override
+  String get phase4ViewDetails => 'عرض تفاصيل المطعم';
+
+  @override
+  String get phase4ChooseAgain => 'اختر مرة أخرى';
+
+  @override
+  String get accountLanguage => 'اللغة';
+
+  @override
+  String get accountLanguageEnglish => 'الإنجليزية';
+
+  @override
+  String get accountLanguageArabic => 'العربية';
+
+  @override
+  String get languageSaveError =>
+      'تم تغيير اللغة لهذه الزيارة. اضغط مرة أخرى لحفظها على هذا الجهاز.';
+
+  @override
+  String get accountEditProfile => 'تعديل الملف الشخصي';
+
+  @override
+  String get accountEmailVerified => 'البريد الإلكتروني موثّق';
+
+  @override
+  String get accountEmailUnverified => 'البريد الإلكتروني بانتظار التوثيق';
+
+  @override
+  String get accountLogoutTitle => 'هل تريد تسجيل الخروج من ثريا؟';
+
+  @override
+  String get accountLogoutBody =>
+      'ستجد مطاعمك المحفوظة ومراجعاتك عند تسجيل الدخول مجددًا.';
+
+  @override
+  String get profileContactsTitle => 'معلومات التواصل';
+
+  @override
+  String get profileEmailSheetTitle => 'تحقّق من بريدك الإلكتروني';
+
+  @override
+  String get profileEmailSheetHint =>
+      'افتح رابط التوثيق المرسل إلى هذا العنوان. يظل بريدك الحالي نشطًا إلى أن تؤكّد البريد الجديد.';
+
+  @override
+  String get profileCheckEmail => 'التحقّق من حالة التوثيق';
+
+  @override
+  String get profileEmailNotConfirmed =>
+      'لم يصل تأكيد التوثيق بعد. إذا انتهت صلاحية الرابط أو استُخدم، اطلب رابطًا جديدًا.';
+
+  @override
+  String get profileEmailLinkExpired =>
+      'انتهت صلاحية الرابط. اطلب رابطًا جديدًا للمتابعة.';
+
+  @override
+  String get profileSendEmailLink => 'إرسال رابط التوثيق';
+
+  @override
+  String get profileSendPhoneCode => 'إرسال الرمز';
+
+  @override
+  String get profilePhoneSheetTitle => 'وثّق رقم جوالك الجديد';
+
+  @override
+  String get profilePhoneSheetHint =>
+      'أدخل الرمز المرسل إلى هذا الرقم. يظل رقمك الحالي نشطًا إلى أن يكتمل التوثيق.';
+
+  @override
+  String get profilePhoneCodeInvalid =>
+      'الرمز غير صحيح. تحقّق منه وحاول مجددًا.';
+
+  @override
+  String get profilePhoneCodeExpired =>
+      'انتهت صلاحية الرمز. اطلب رمزًا جديدًا.';
+
+  @override
+  String get profileContactUnavailable =>
+      'تعذّر بدء التوثيق. تحقّق من بيانات التواصل وحاول مجددًا.';
+
+  @override
+  String get profileContactInUse => 'بيانات التواصل هذه مستخدمة بالفعل.';
+
+  @override
+  String get profileSaving => 'جارٍ الحفظ…';
+
+  @override
+  String get profileVerifiedStatus => 'موثّق';
+
+  @override
+  String get profileNeedsVerification => 'بحاجة إلى توثيق';
+
+  @override
+  String get profileFavoriteRemoveTitle => 'هل تريد إزالة المطعم المحفوظ؟';
+
+  @override
+  String get profileRemoveFavorite => 'إزالة من المفضلة';
+
+  @override
+  String profilePhoneResendIn(int seconds) {
+    return 'إعادة إرسال الرمز بعد $seconds ث';
+  }
+
+  @override
+  String get profileEditReview => 'تعديل المراجعة';
+
+  @override
+  String get profileReviewUpdated => 'تم تحديث مراجعتك.';
 }

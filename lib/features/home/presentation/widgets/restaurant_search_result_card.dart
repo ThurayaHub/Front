@@ -1,128 +1,155 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:thuraya/core/constants/app_assets.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/core/widgets/thuraya_star_badge.dart';
-import 'package:thuraya/features/choose_restaurant/presentation/choose_restaurant_arabic_labels.dart';
 import 'package:thuraya/features/home/models/restaurant_map_marker.dart';
+import 'package:thuraya/features/home/presentation/widgets/home_design.dart';
+import 'package:thuraya/features/home/presentation/widgets/home_venue_metadata.dart';
+import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 class RestaurantSearchResultCard extends StatelessWidget {
   const RestaurantSearchResultCard({
     super.key,
     required this.restaurant,
     required this.onTap,
+    this.query = '',
   });
 
   final RestaurantMapMarker restaurant;
   final VoidCallback onTap;
+  final String query;
 
   @override
   Widget build(BuildContext context) {
-    final languageCode = Localizations.localeOf(context).languageCode;
-    final categoryName = restaurant.primaryCategoryName?.trim();
-    final neighborhood = restaurant.localizedNeighborhood(languageCode);
-    final priceName = restaurant.priceLevelName?.trim();
-    final metadata = <String>[
-      if (categoryName != null && categoryName.isNotEmpty)
-        ChooseRestaurantArabicLabels.categoryName(categoryName),
-      if (neighborhood.isNotEmpty) neighborhood,
-      if (priceName != null && priceName.isNotEmpty)
-        ChooseRestaurantArabicLabels.priceSymbol(priceName),
-    ];
-    final thurayaRating =
-        restaurant.adminRatingAverage == null ||
-            restaurant.adminRatingCount <= 0
-        ? null
-        : restaurant.adminRatingAverage!.clamp(0, 5).toDouble();
-    final userRating =
-        restaurant.userRatingAverage == null || restaurant.reviewCount <= 0
-        ? null
-        : restaurant.userRatingAverage!.clamp(0, 5).toDouble();
+    final l10n = AppLocalizations.of(context);
+    final language = Localizations.localeOf(context).languageCode;
+    final category = restaurant.primaryCategoryName?.trim();
+    final neighborhood = restaurant.localizedNeighborhood(language);
+    final priceId = restaurant.priceLevelId;
+    final priceName = restaurant.priceLevelName?.trim() ?? '';
+    final price = priceId != null && priceId >= 1 && priceId <= 4
+        ? List.filled(priceId, r'$').join()
+        : priceName.isEmpty
+        ? ''
+        : HomeDesign.priceSymbol(priceName);
+    final thuraya = restaurant.adminRatingCount > 0
+        ? restaurant.adminRatingAverage?.clamp(0, 5).toDouble()
+        : null;
+    final community = restaurant.reviewCount > 0
+        ? restaurant.userRatingAverage?.clamp(0, 5).toDouble()
+        : null;
+    final editorial = restaurant.thurayaReviewCount > 0
+        ? restaurant.thurayaRatingAverage
+        : null;
+    final name = restaurant.localizedName(language);
+    final venueType = category != null && category.isNotEmpty
+        ? HomeDesign.categoryLabel(l10n, category)
+        : (restaurant.placeType == RestaurantMapPlaceType.cafe
+              ? l10n.homeCategoryCafe
+              : l10n.homeRestaurantType);
 
-    return Semantics(
-      button: true,
-      label: restaurant.localizedName(languageCode),
-      child: Material(
-        key: ValueKey('restaurant-result-${restaurant.id}'),
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: SizedBox(
-                    width: 108,
-                    height: 108,
-                    child: _ResultImage(source: restaurant.mainPhotoUrl),
+    return Material(
+      key: ValueKey('restaurant-result-${restaurant.id}'),
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final size = constraints.maxWidth < 300 ? 72.0 : 88.0;
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      width: size,
+                      height: size + 3,
+                      child: HomeVenuePhoto(
+                        source: restaurant.mainPhotoUrl,
+                        placeholderIcon: HomeDesign.placeIcon(
+                          restaurant.placeType,
+                        ),
+                        cacheWidth:
+                            (size * MediaQuery.devicePixelRatioOf(context))
+                                .round(),
+                        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.only(top: 3, end: 2),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Text(
-                                restaurant.localizedName(languageCode),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.homeCardTitle,
-                              ),
-                            ),
+                            Expanded(child: _MatchedName(name, query: query)),
                             if (restaurant.hasThurayaStar) ...[
-                              const SizedBox(width: AppSpacing.xs),
+                              const SizedBox(width: AppSpacing.xxs),
                               ThurayaStarBadge(
                                 key: ValueKey(
                                   'restaurant-result-thuraya-star-${restaurant.id}',
                                 ),
                                 hasThurayaStar: true,
-                                size: 23,
-                                showLabel: false,
+                                size: 21,
                                 variant: ThurayaStarBadgeVariant.iconOnly,
                               ),
                             ],
                           ],
                         ),
-                        if (metadata.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.xxs),
+                        Wrap(
+                          spacing: AppSpacing.xs,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(venueType, style: AppTextStyles.homeCategory),
+                            if (neighborhood.isNotEmpty)
+                              Text(
+                                neighborhood,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.homeCategory,
+                              ),
+                            if (price.isNotEmpty)
+                              Text(
+                                price,
+                                textDirection: TextDirection.ltr,
+                                style: AppTextStyles.homeCategory,
+                              ),
+                          ],
+                        ),
+                        if (thuraya != null ||
+                            community != null ||
+                            editorial != null) ...[
                           const SizedBox(height: AppSpacing.xxs),
-                          Text(
-                            metadata.join('  •  '),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.homeCategory,
-                          ),
-                        ],
-                        if (thurayaRating != null || userRating != null) ...[
-                          const SizedBox(height: AppSpacing.sm),
                           Wrap(
-                            spacing: AppSpacing.md,
+                            spacing: AppSpacing.sm,
                             runSpacing: AppSpacing.xxs,
                             children: [
-                              if (thurayaRating != null)
-                                _SummaryRating(
-                                  icon: AppAssets.homeThurayaRatingStar,
-                                  value: thurayaRating,
-                                  color: AppColors.primary,
-                                ),
-                              if (userRating != null)
-                                _SummaryRating(
-                                  icon: AppAssets.homeRatingStar,
-                                  value: userRating,
+                              if (community != null)
+                                HomeVenueRating(
+                                  rating: community,
+                                  isThuraya: false,
                                   count: restaurant.reviewCount,
-                                  color: AppColors.textPrimary,
+                                ),
+                              if (thuraya != null)
+                                HomeVenueRating(
+                                  rating: thuraya,
+                                  isThuraya: true,
+                                ),
+                              if (thuraya == null && editorial != null)
+                                Text(
+                                  '${l10n.thurayaRatingLabel} ${editorial.toStringAsFixed(1)} ${l10n.outOfTen}',
+                                  style: AppTextStyles.detailsCaption.copyWith(
+                                    color: AppColors.primary,
+                                  ),
                                 ),
                             ],
                           ),
@@ -130,17 +157,23 @@ class RestaurantSearchResultCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                ),
-                const Padding(
-                  padding: EdgeInsetsDirectional.only(top: 42),
-                  child: Icon(
-                    Icons.chevron_left_rounded,
-                    size: 22,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
-            ),
+                  if (constraints.maxWidth >= 300)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        top: 4,
+                        start: 3,
+                      ),
+                      child: Icon(
+                        Directionality.of(context) == TextDirection.rtl
+                            ? Icons.chevron_left_rounded
+                            : Icons.chevron_right_rounded,
+                        size: 19,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -148,64 +181,51 @@ class RestaurantSearchResultCard extends StatelessWidget {
   }
 }
 
-class _ResultImage extends StatelessWidget {
-  const _ResultImage({required this.source});
+class _MatchedName extends StatelessWidget {
+  const _MatchedName(this.name, {required this.query});
 
-  final String? source;
+  final String name;
+  final String query;
 
-  @override
-  Widget build(BuildContext context) {
-    final fallback = Image.asset(
-      AppAssets.restaurantDetailsCover,
-      fit: BoxFit.cover,
-    );
-    final url = source?.trim();
-    if (url == null || url.isEmpty) return fallback;
-    return Image.network(
-      url,
-      fit: BoxFit.cover,
-      loadingBuilder: (context, child, progress) =>
-          progress == null ? child : fallback,
-      errorBuilder: (_, _, _) => fallback,
-    );
-  }
-}
-
-class _SummaryRating extends StatelessWidget {
-  const _SummaryRating({
-    required this.icon,
-    required this.value,
-    required this.color,
-    this.count,
-  });
-
-  final String icon;
-  final double value;
-  final Color color;
-  final int? count;
+  static String _fold(String text) => text
+      .toLowerCase()
+      .replaceAll(RegExp('[أإآ]'), 'ا')
+      .replaceAll(RegExp('[ىئ]'), 'ي')
+      .replaceAll('ؤ', 'و');
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    final needle = _fold(query.trim());
+    final haystack = _fold(name);
+    final start = needle.isEmpty || haystack.length != name.length
+        ? -1
+        : haystack.indexOf(needle);
+    final style = AppTextStyles.homeCardTitle.copyWith(height: 1.16);
+    if (start < 0) {
+      return Text(
+        name,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      );
+    }
+    return Text.rich(
+      TextSpan(
         children: [
-          SvgPicture.asset(icon, width: 16, height: 16),
-          const SizedBox(width: AppSpacing.xxs),
-          Text(
-            value.toStringAsFixed(1),
-            style: AppTextStyles.rating.copyWith(
-              color: color,
-              fontWeight: FontWeight.w700,
+          TextSpan(text: name.substring(0, start)),
+          TextSpan(
+            text: name.substring(start, start + needle.length),
+            style: const TextStyle(
+              color: AppColors.primary,
+              backgroundColor: HomeDesign.selection,
             ),
           ),
-          if (count != null) ...[
-            const SizedBox(width: 3),
-            Text('($count)', style: AppTextStyles.cardMetadata),
-          ],
+          TextSpan(text: name.substring(start + needle.length)),
         ],
       ),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: style,
     );
   }
 }

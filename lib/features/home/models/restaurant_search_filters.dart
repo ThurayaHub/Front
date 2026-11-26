@@ -7,6 +7,7 @@ class RestaurantSearchFilters {
     Set<int> categoryIds = const {},
     this.minimumUserRating,
     this.hasThurayaRating = false,
+    this.hasThurayaStar = false,
   }) : priceLevelIds = Set.unmodifiable(priceLevelIds),
        categoryIds = Set.unmodifiable(categoryIds);
 
@@ -15,14 +16,19 @@ class RestaurantSearchFilters {
   final Set<int> categoryIds;
   final int? minimumUserRating;
   final bool hasThurayaRating;
+  final bool hasThurayaStar;
 
   bool get hasSearchText => searchText.trim().isNotEmpty;
 
-  bool get hasFilters =>
+  bool get _hasServerFilters =>
       priceLevelIds.isNotEmpty ||
       categoryIds.isNotEmpty ||
       minimumUserRating != null ||
       hasThurayaRating;
+
+  bool get hasFilters => _hasServerFilters || hasThurayaStar;
+
+  bool get hasServerCriteria => hasSearchText || _hasServerFilters;
 
   bool get isActive => hasSearchText || hasFilters;
 
@@ -35,6 +41,7 @@ class RestaurantSearchFilters {
       categories.join(','),
       minimumUserRating?.toString() ?? '-',
       hasThurayaRating ? '1' : '0',
+      hasThurayaStar ? '1' : '0',
     ].join('|');
   }
 
@@ -42,7 +49,8 @@ class RestaurantSearchFilters {
       priceLevelIds.length +
       categoryIds.length +
       (minimumUserRating == null ? 0 : 1) +
-      (hasThurayaRating ? 1 : 0);
+      (hasThurayaRating ? 1 : 0) +
+      (hasThurayaStar ? 1 : 0);
 
   RestaurantSearchFilters copyWith({
     String? searchText,
@@ -50,6 +58,7 @@ class RestaurantSearchFilters {
     Set<int>? categoryIds,
     Object? minimumUserRating = _unchanged,
     bool? hasThurayaRating,
+    bool? hasThurayaStar,
   }) {
     return RestaurantSearchFilters(
       searchText: searchText ?? this.searchText,
@@ -59,6 +68,7 @@ class RestaurantSearchFilters {
           ? this.minimumUserRating
           : minimumUserRating as int?,
       hasThurayaRating: hasThurayaRating ?? this.hasThurayaRating,
+      hasThurayaStar: hasThurayaStar ?? this.hasThurayaStar,
     );
   }
 
@@ -86,7 +96,8 @@ class RestaurantSearchFilters {
         _setEquals(other.priceLevelIds, priceLevelIds) &&
         _setEquals(other.categoryIds, categoryIds) &&
         other.minimumUserRating == minimumUserRating &&
-        other.hasThurayaRating == hasThurayaRating;
+        other.hasThurayaRating == hasThurayaRating &&
+        other.hasThurayaStar == hasThurayaStar;
   }
 
   @override
@@ -96,6 +107,7 @@ class RestaurantSearchFilters {
     Object.hashAll(categoryIds.toList()..sort()),
     minimumUserRating,
     hasThurayaRating,
+    hasThurayaStar,
   );
 }
 

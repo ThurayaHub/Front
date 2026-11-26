@@ -98,6 +98,132 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
+  /// No description provided for @discoveryClearQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get discoveryClearQuery;
+
+  /// No description provided for @discoveryRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent searches'**
+  String get discoveryRecent;
+
+  /// No description provided for @discoveryRemoveRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove recent search'**
+  String get discoveryRemoveRecent;
+
+  /// No description provided for @discoveryExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Find somewhere new'**
+  String get discoveryExplore;
+
+  /// No description provided for @discoveryHighlyRated.
+  ///
+  /// In en, this message translates to:
+  /// **'Highly rated'**
+  String get discoveryHighlyRated;
+
+  /// No description provided for @discoveryBrowseArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore this map area'**
+  String get discoveryBrowseArea;
+
+  /// No description provided for @discoveryCuisines.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore by cuisine'**
+  String get discoveryCuisines;
+
+  /// No description provided for @discoveryCurrentArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected map area'**
+  String get discoveryCurrentArea;
+
+  /// No description provided for @discoveryCityScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Across {city}'**
+  String discoveryCityScope(String city);
+
+  /// No description provided for @discoveryCityAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Search all of {city}'**
+  String discoveryCityAction(String city);
+
+  /// No description provided for @discoverySearchArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Search this area'**
+  String get discoverySearchArea;
+
+  /// No description provided for @discoveryMorePins.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more pins'**
+  String get discoveryMorePins;
+
+  /// No description provided for @discoveryLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more results'**
+  String get discoveryLoadMore;
+
+  /// No description provided for @discoveryMoreError.
+  ///
+  /// In en, this message translates to:
+  /// **'More matches couldn’t be loaded.'**
+  String get discoveryMoreError;
+
+  /// No description provided for @discoveryError.
+  ///
+  /// In en, this message translates to:
+  /// **'Search couldn’t load. Please try again.'**
+  String get discoveryError;
+
+  /// No description provided for @discoveryNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No restaurants match this search.'**
+  String get discoveryNoResults;
+
+  /// No description provided for @discoveryNoFilteredResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No restaurants match these filters.'**
+  String get discoveryNoFilteredResults;
+
+  /// No description provided for @discoveryResetFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get discoveryResetFilters;
+
+  /// No description provided for @discoveryBroadenArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the whole city'**
+  String get discoveryBroadenArea;
+
+  /// No description provided for @discoveryLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding restaurants'**
+  String get discoveryLoading;
+
+  /// No description provided for @discoveryLoadedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 result loaded} other{{count} results loaded}}'**
+  String discoveryLoadedCount(int count);
+
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
@@ -338,6 +464,72 @@ abstract class AppLocalizations {
   /// **'Overview'**
   String get overviewTab;
 
+  /// No description provided for @detailsThurayaTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Thuraya'**
+  String get detailsThurayaTab;
+
+  /// No description provided for @detailsNoThurayaEvaluation.
+  ///
+  /// In en, this message translates to:
+  /// **'Thuraya hasn’t reviewed this restaurant yet.'**
+  String get detailsNoThurayaEvaluation;
+
+  /// No description provided for @detailsAwardExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'A distinction awarded by Thuraya to selected restaurants.'**
+  String get detailsAwardExplanation;
+
+  /// No description provided for @detailsOptionalComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Your comment (optional)'**
+  String get detailsOptionalComment;
+
+  /// No description provided for @detailsPreviousPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous photo'**
+  String get detailsPreviousPhoto;
+
+  /// No description provided for @detailsNextPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Next photo'**
+  String get detailsNextPhoto;
+
+  /// No description provided for @detailsRatingValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating} out of 5'**
+  String detailsRatingValue(String rating);
+
+  /// No description provided for @detailsEmptyOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'More details will appear here as they become available.'**
+  String get detailsEmptyOverview;
+
+  /// No description provided for @detailsRatingBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating breakdown'**
+  String get detailsRatingBreakdown;
+
+  /// No description provided for @detailsReviewCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 review} other{{count} reviews}}'**
+  String detailsReviewCount(int count);
+
+  /// No description provided for @detailsRatingBreakdownValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating {rating} out of 5, {count, plural, one{1 review} other{{count} reviews}}'**
+  String detailsRatingBreakdownValue(int rating, int count);
+
   /// No description provided for @communityRating.
   ///
   /// In en, this message translates to:
@@ -470,6 +662,132 @@ abstract class AppLocalizations {
   /// **'Reviews could not be loaded.'**
   String get reviewsLoadError;
 
+  /// No description provided for @homeSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a restaurant or café'**
+  String get homeSearchHint;
+
+  /// No description provided for @homeAwardOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Thuraya Star only'**
+  String get homeAwardOnly;
+
+  /// No description provided for @homeAwardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Awarded by Thuraya'**
+  String get homeAwardHint;
+
+  /// No description provided for @homeShowResultsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Show results ({count})'**
+  String homeShowResultsCount(int count);
+
+  /// No description provided for @homeCategoryChinese.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese'**
+  String get homeCategoryChinese;
+
+  /// No description provided for @homeCategoryAsian.
+  ///
+  /// In en, this message translates to:
+  /// **'Asian'**
+  String get homeCategoryAsian;
+
+  /// No description provided for @homeCategorySaudi.
+  ///
+  /// In en, this message translates to:
+  /// **'Saudi'**
+  String get homeCategorySaudi;
+
+  /// No description provided for @homeCategoryGulf.
+  ///
+  /// In en, this message translates to:
+  /// **'Gulf'**
+  String get homeCategoryGulf;
+
+  /// No description provided for @homeCategoryAmerican.
+  ///
+  /// In en, this message translates to:
+  /// **'American'**
+  String get homeCategoryAmerican;
+
+  /// No description provided for @homeCategoryItalian.
+  ///
+  /// In en, this message translates to:
+  /// **'Italian'**
+  String get homeCategoryItalian;
+
+  /// No description provided for @homeCategoryIndian.
+  ///
+  /// In en, this message translates to:
+  /// **'Indian'**
+  String get homeCategoryIndian;
+
+  /// No description provided for @homeCategoryJapanese.
+  ///
+  /// In en, this message translates to:
+  /// **'Japanese'**
+  String get homeCategoryJapanese;
+
+  /// No description provided for @homeCategoryCafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Café'**
+  String get homeCategoryCafe;
+
+  /// No description provided for @homeCategoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get homeCategoryOther;
+
+  /// No description provided for @homePriceBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get homePriceBudget;
+
+  /// No description provided for @homePriceModerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate'**
+  String get homePriceModerate;
+
+  /// No description provided for @homePriceUpscale.
+  ///
+  /// In en, this message translates to:
+  /// **'Upscale'**
+  String get homePriceUpscale;
+
+  /// No description provided for @homePricePremium.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get homePricePremium;
+
+  /// No description provided for @homeViewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'View details'**
+  String get homeViewDetails;
+
+  /// No description provided for @homeRestaurantType.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant'**
+  String get homeRestaurantType;
+
+  /// No description provided for @homeMinimumRatingOption.
+  ///
+  /// In en, this message translates to:
+  /// **'At least {rating} out of 5'**
+  String homeMinimumRatingOption(int rating);
+
   /// No description provided for @searchRestaurant.
   ///
   /// In en, this message translates to:
@@ -491,25 +809,31 @@ abstract class AppLocalizations {
   /// No description provided for @searchFiltersTitle.
   ///
   /// In en, this message translates to:
-  /// **'Search and filters'**
+  /// **'Filters'**
   String get searchFiltersTitle;
+
+  /// No description provided for @homeFilterReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get homeFilterReset;
 
   /// No description provided for @priceFilter.
   ///
   /// In en, this message translates to:
-  /// **'Price'**
+  /// **'Price range'**
   String get priceFilter;
 
   /// No description provided for @categoryFilter.
   ///
   /// In en, this message translates to:
-  /// **'Category'**
+  /// **'Cuisine and categories'**
   String get categoryFilter;
 
   /// No description provided for @ratingFilter.
   ///
   /// In en, this message translates to:
-  /// **'User rating'**
+  /// **'Minimum user rating'**
   String get ratingFilter;
 
   /// No description provided for @minimumRatingHint.
@@ -521,7 +845,7 @@ abstract class AppLocalizations {
   /// No description provided for @hasThurayaRatingFilter.
   ///
   /// In en, this message translates to:
-  /// **'Thuraya rated'**
+  /// **'Thuraya evaluations'**
   String get hasThurayaRatingFilter;
 
   /// No description provided for @showResults.
@@ -551,7 +875,7 @@ abstract class AppLocalizations {
   /// No description provided for @restaurantResultsCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} restaurants'**
+  /// **'{count, plural, one{1 restaurant} other{{count} restaurants}}'**
   String restaurantResultsCount(int count);
 
   /// No description provided for @noSearchResultsTitle.
@@ -821,7 +1145,7 @@ abstract class AppLocalizations {
   /// No description provided for @chooseRestaurantNavigation.
   ///
   /// In en, this message translates to:
-  /// **'Choose for me'**
+  /// **'Pick for me'**
   String get chooseRestaurantNavigation;
 
   /// No description provided for @account.
@@ -1645,6 +1969,300 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saving...'**
   String get saving;
+
+  /// No description provided for @phase4WheelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Decide with a spin'**
+  String get phase4WheelTitle;
+
+  /// No description provided for @phase4WheelSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Put your favorites on the wheel.'**
+  String get phase4WheelSubtitle;
+
+  /// No description provided for @phase4ManageOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage options'**
+  String get phase4ManageOptions;
+
+  /// No description provided for @phase4WheelLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading saved options'**
+  String get phase4WheelLoading;
+
+  /// No description provided for @phase4WheelSpinning.
+  ///
+  /// In en, this message translates to:
+  /// **'Spinning…'**
+  String get phase4WheelSpinning;
+
+  /// No description provided for @phase4WheelEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add two options to take your first spin.'**
+  String get phase4WheelEmpty;
+
+  /// No description provided for @phase4WheelNumbered.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the full names in Manage options.'**
+  String get phase4WheelNumbered;
+
+  /// No description provided for @phase4WheelManyOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Manage options to see the full list.'**
+  String get phase4WheelManyOptions;
+
+  /// No description provided for @phase4RemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this option?'**
+  String get phase4RemoveTitle;
+
+  /// No description provided for @phase4OptionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Option name'**
+  String get phase4OptionName;
+
+  /// No description provided for @phase4SavedOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved options'**
+  String get phase4SavedOptions;
+
+  /// No description provided for @phase4PickerLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading preferences'**
+  String get phase4PickerLoading;
+
+  /// No description provided for @phase4PickerIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick any preferences, or leave it open and we’ll choose for you.'**
+  String get phase4PickerIntro;
+
+  /// No description provided for @phase4PickerSelecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding a restaurant…'**
+  String get phase4PickerSelecting;
+
+  /// No description provided for @phase4ResetPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset preferences'**
+  String get phase4ResetPreferences;
+
+  /// No description provided for @phase4Neighborhoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighborhoods'**
+  String get phase4Neighborhoods;
+
+  /// No description provided for @phase4ViewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'View restaurant details'**
+  String get phase4ViewDetails;
+
+  /// No description provided for @phase4ChooseAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose again'**
+  String get phase4ChooseAgain;
+
+  /// No description provided for @accountLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get accountLanguage;
+
+  /// No description provided for @accountLanguageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get accountLanguageEnglish;
+
+  /// No description provided for @accountLanguageArabic.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic'**
+  String get accountLanguageArabic;
+
+  /// No description provided for @languageSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Language changed for this visit. Tap again to save it on this device.'**
+  String get languageSaveError;
+
+  /// No description provided for @accountEditProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get accountEditProfile;
+
+  /// No description provided for @accountEmailVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Email verified'**
+  String get accountEmailVerified;
+
+  /// No description provided for @accountEmailUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Email awaiting verification'**
+  String get accountEmailUnverified;
+
+  /// No description provided for @accountLogoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out of Thuraya?'**
+  String get accountLogoutTitle;
+
+  /// No description provided for @accountLogoutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved restaurants and reviews will be here when you sign back in.'**
+  String get accountLogoutBody;
+
+  /// No description provided for @profileContactsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact information'**
+  String get profileContactsTitle;
+
+  /// No description provided for @profileEmailSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your inbox'**
+  String get profileEmailSheetTitle;
+
+  /// No description provided for @profileEmailSheetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the verification link sent to this address. Your current email stays active until you confirm the new one.'**
+  String get profileEmailSheetHint;
+
+  /// No description provided for @profileCheckEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Check verification'**
+  String get profileCheckEmail;
+
+  /// No description provided for @profileEmailNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'We haven’t received confirmation yet. If the link expired or was used, request a new link.'**
+  String get profileEmailNotConfirmed;
+
+  /// No description provided for @profileEmailLinkExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This link has expired. Request a new one to continue.'**
+  String get profileEmailLinkExpired;
+
+  /// No description provided for @profileSendEmailLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Send verification link'**
+  String get profileSendEmailLink;
+
+  /// No description provided for @profileSendPhoneCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get profileSendPhoneCode;
+
+  /// No description provided for @profilePhoneSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your new mobile number'**
+  String get profilePhoneSheetTitle;
+
+  /// No description provided for @profilePhoneSheetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code sent to this number. Your current number stays active until verification succeeds.'**
+  String get profilePhoneSheetHint;
+
+  /// No description provided for @profilePhoneCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is incorrect. Check it and try again.'**
+  String get profilePhoneCodeInvalid;
+
+  /// No description provided for @profilePhoneCodeExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This code has expired. Request a new code.'**
+  String get profilePhoneCodeExpired;
+
+  /// No description provided for @profileContactUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t start verification. Check the contact details and try again.'**
+  String get profileContactUnavailable;
+
+  /// No description provided for @profileContactInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'That contact detail is already in use.'**
+  String get profileContactInUse;
+
+  /// No description provided for @profileSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get profileSaving;
+
+  /// No description provided for @profileVerifiedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get profileVerifiedStatus;
+
+  /// No description provided for @profileNeedsVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs verification'**
+  String get profileNeedsVerification;
+
+  /// No description provided for @profileFavoriteRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove saved restaurant?'**
+  String get profileFavoriteRemoveTitle;
+
+  /// No description provided for @profileRemoveFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from saved'**
+  String get profileRemoveFavorite;
+
+  /// No description provided for @profilePhoneResendIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code in {seconds}s'**
+  String profilePhoneResendIn(int seconds);
+
+  /// No description provided for @profileEditReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit review'**
+  String get profileEditReview;
+
+  /// No description provided for @profileReviewUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review was updated.'**
+  String get profileReviewUpdated;
 }
 
 class _AppLocalizationsDelegate

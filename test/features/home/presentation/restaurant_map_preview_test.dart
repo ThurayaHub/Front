@@ -33,7 +33,7 @@ void main() {
       find.byKey(const ValueKey('restaurant-preview-loading')),
       findsOneWidget,
     );
-    expect(find.text('مائدة الرياض'), findsNothing);
+    expect(find.byKey(const ValueKey('restaurant-preview-card')), findsNothing);
 
     await tester.pumpAndSettle();
 

@@ -59,8 +59,12 @@ void main() {
 
       await tester.pumpWidget(_TestApp(controller: controller));
       await tester.pumpAndSettle();
-      expect(find.text('1 مطعم'), findsOneWidget);
+      expect(find.text('مطعم واحد'), findsOneWidget);
 
+      await tester.enterText(
+        find.byKey(const ValueKey('home-search-input')),
+        'برجر',
+      );
       await tester.tap(find.byKey(const ValueKey('home-filter')));
       await tester.pumpAndSettle();
       expect(
@@ -68,15 +72,29 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.enterText(
-        find.byKey(const ValueKey('filter-search-input')),
-        'برجر',
+      expect(find.text('الفلاتر'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('restaurant-filter-sheet')),
+          matching: find.byType(TextField),
+        ),
+        findsNothing,
       );
       await tester.tap(find.byKey(const ValueKey('filter-price-2')));
       await tester.tap(find.byKey(const ValueKey('filter-price-3')));
       await tester.tap(find.byKey(const ValueKey('filter-category-6')));
       await tester.tap(find.byKey(const ValueKey('filter-category-8')));
       await tester.tap(find.byKey(const ValueKey('filter-rating-4')));
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('filter-thuraya-rating')),
+        120,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const ValueKey('restaurant-filter-scroll')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tester.tap(find.byKey(const ValueKey('filter-thuraya-rating')));
       await tester.tap(find.byKey(const ValueKey('filter-show-results')));
       await tester.pumpAndSettle();
@@ -89,47 +107,48 @@ void main() {
       expect(filters.hasThurayaRating, isTrue);
       expect(find.text('6'), findsOneWidget);
 
-      final map = tester.widget<ThurayaMap>(
-        find.ancestor(
-          of: find.byKey(const ValueKey('home-map')),
-          matching: find.byType(ThurayaMap),
-        ),
-      );
-      expect(map.restaurants, const [_restaurant]);
-
-      await tester.tap(find.byKey(const ValueKey('results-list-view')));
-      await tester.pumpAndSettle();
+      expect(controller.resultsView, RestaurantResultsView.list);
       expect(find.byKey(const ValueKey('restaurant-result-9')), findsOneWidget);
-      expect(find.text('بيت البرجر'), findsOneWidget);
       expect(find.text('4.5'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('restaurant-result-9')));
       await tester.pumpAndSettle();
-      expect(controller.resultsView, RestaurantResultsView.map);
-      expect(_selectedMapRestaurant(tester)?.id, 9);
-      expect(
-        find.byKey(const ValueKey('restaurant-preview-9')),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const ValueKey('restaurant-preview-close')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('results-list-view')));
+      expect(find.text('details-9'), findsOneWidget);
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('restaurant-result-9')), findsOneWidget);
       expect(controller.resultsView, RestaurantResultsView.list);
+      expect(controller.filters, filters);
 
       await tester.tap(find.byKey(const ValueKey('results-map-view')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('home-map')), findsOneWidget);
       expect(controller.filters, filters);
 
+      final priceChip = find.byKey(const ValueKey('active-price-2'));
+      await tester.tap(
+        find.descendant(
+          of: priceChip,
+          matching: find.byIcon(Icons.close_rounded),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.filters.priceLevelIds, {3});
+      expect(controller.filters.searchText, 'برجر');
+      expect(search.requests.last.priceLevelIds, {3});
+
       await tester.tap(find.byKey(const ValueKey('home-filter')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('filter-clear-all')));
       await tester.tap(find.byKey(const ValueKey('filter-show-results')));
       await tester.pumpAndSettle();
-      expect(controller.filters.isActive, isFalse);
+      expect(controller.filters.hasFilters, isFalse);
+      expect(controller.filters.searchText, 'برجر');
       expect(find.byKey(const ValueKey('home-filter-badge')), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('home-search-clear')));
+      await tester.pumpAndSettle();
+      expect(controller.filters.isActive, isFalse);
     },
   );
 
@@ -165,13 +184,15 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('home-search-submit')));
     await tester.pumpAndSettle();
-    expect(find.text('ما لقينا مطاعم تطابق بحثك'), findsOneWidget);
-    expect(find.text('جرّب تغيير البحث أو إزالة بعض الفلاتر'), findsOneWidget);
-    expect(find.text('مسح الفلاتر'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('restaurant-search-empty')),
+      findsOneWidget,
+    );
+    expect(find.text('لا توجد مطاعم تطابق بحثك.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('filter uses a topmost opaque hit target and opens in one tap', (
+  testWidgets('filter has a 48-pixel usable target and opens in one tap', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -191,9 +212,7 @@ void main() {
     final filter = find.byKey(const ValueKey('home-filter'));
     expect(filter, findsOneWidget);
     expect(tester.getSize(filter), const Size.square(48));
-    final hitTarget = tester.widget<GestureDetector>(filter);
-    expect(hitTarget.behavior, HitTestBehavior.opaque);
-    expect(hitTarget.onTap, isNotNull);
+    expect(tester.widget<IconButton>(filter).onPressed, isNotNull);
 
     await tester.tap(filter);
     await tester.pumpAndSettle();
@@ -202,6 +221,35 @@ void main() {
       find.byKey(const ValueKey('restaurant-filter-sheet')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('retries a first-page error without clearing the search', (
+    tester,
+  ) async {
+    final search = _PageSearchGateway()..failNextPage = true;
+    final controller = RestaurantSearchController(
+      searchGateway: search,
+      lookupGateway: const _PageLookupGateway(),
+    );
+    addTearDown(controller.dispose);
+    await controller.loadViewport(_viewport);
+    await tester.pumpWidget(_TestApp(controller: controller));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('home-search-input')),
+      'burger',
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    final error = find.byKey(const ValueKey('restaurant-search-error'));
+    expect(error, findsOneWidget);
+    await tester.tap(
+      find.descendant(of: error, matching: find.byType(TextButton)),
+    );
+    await tester.pumpAndSettle();
+    expect(error, findsNothing);
+    expect(controller.filters.searchText, 'burger');
+    expect(find.byKey(const ValueKey('restaurant-result-9')), findsOneWidget);
   });
 
   testWidgets('search button submits once and shows region-wide matches', (
@@ -229,9 +277,7 @@ void main() {
     final searchButton = find.byKey(const ValueKey('home-search-submit'));
     expect(searchButton, findsOneWidget);
     expect(tester.getSize(searchButton), const Size.square(48));
-    final hitTarget = tester.widget<GestureDetector>(searchButton);
-    expect(hitTarget.behavior, HitTestBehavior.opaque);
-    expect(hitTarget.onTap, isNotNull);
+    expect(tester.widget<IconButton>(searchButton).onPressed, isNotNull);
 
     final requestsBeforeTap = search.requests.length;
     await tester.tap(searchButton);
@@ -257,6 +303,8 @@ void main() {
       SupportedMapRegions.riyadh.bounds.northeastLongitude,
     );
 
+    await tester.tap(find.byKey(const ValueKey('results-map-view')));
+    await tester.pumpAndSettle();
     final map = tester.widget<ThurayaMap>(
       find.ancestor(
         of: find.byKey(const ValueKey('home-map')),
@@ -267,14 +315,82 @@ void main() {
     expect(map.fitRestaurants, isTrue);
   });
 
-  testWidgets('shows and updates restaurant suggestions while typing', (
+  testWidgets(
+    'debounces typing and keeps a paginated list through keyboard dismissal and details',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 650);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      final search = _PageSearchGateway();
+      final controller = RestaurantSearchController(
+        searchGateway: search,
+        lookupGateway: const _PageLookupGateway(),
+      );
+      addTearDown(controller.dispose);
+      await controller.loadViewport(_viewport);
+      await tester.pumpWidget(_TestApp(controller: controller));
+      await tester.pumpAndSettle();
+
+      final input = find.byKey(const ValueKey('home-search-input'));
+      await tester.tap(input);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 230);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('discovery-thuraya-star')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('thuraya-bottom-navigation')),
+        findsNothing,
+      );
+      await tester.enterText(input, 'ma');
+      await tester.pump(const Duration(milliseconds: 160));
+      await tester.enterText(input, 'many');
+      await tester.pump(const Duration(milliseconds: 280));
+      expect(search.pageCursors, isEmpty);
+      await tester.pumpAndSettle();
+      expect(search.pageCursors, [null]);
+      expect(find.text(r'$'), findsNothing);
+
+      final list = find.byKey(const PageStorageKey('restaurant-results-list'));
+      await tester.drag(list, const Offset(0, -400));
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(controller.isDiscovering, isTrue);
+      expect(tester.widget<TextField>(input).controller!.text, 'many');
+
+      final last = find.byKey(const ValueKey('restaurant-result-114'));
+      final scrollable = find.descendant(
+        of: list,
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(last, 240, scrollable: scrollable);
+      await tester.pumpAndSettle();
+      expect(search.pageCursors, [null, 107]);
+      expect(controller.results, hasLength(16));
+      final offset = tester.state<ScrollableState>(scrollable).position.pixels;
+      await tester.tap(last);
+      await tester.pumpAndSettle();
+      expect(find.text('details-114'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(controller.isDiscovering, isTrue);
+      expect(controller.filters.searchText, 'many');
+      expect(controller.results, hasLength(16));
+      expect(
+        tester.state<ScrollableState>(scrollable).position.pixels,
+        closeTo(offset, 1),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('only searches the map bounds after an explicit area action', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
     final search = _PageSearchGateway();
     final controller = RestaurantSearchController(
       searchGateway: search,
@@ -285,78 +401,49 @@ void main() {
     await tester.pumpWidget(_TestApp(controller: controller));
     await tester.pumpAndSettle();
 
-    final searchInput = find.byKey(const ValueKey('home-search-input'));
-    await tester.enterText(searchInput, 'ث');
-    await tester.pump(const Duration(milliseconds: 299));
-    expect(search.suggestionRequests, isEmpty);
-    await tester.pump(const Duration(milliseconds: 1));
+    final input = find.byKey(const ValueKey('home-search-input'));
+    await tester.enterText(input, 'burger');
+    await tester.tap(find.byKey(const ValueKey('home-search-submit')));
     await tester.pumpAndSettle();
-
-    expect(search.suggestionRequests.last.searchText, 'ث');
     expect(
-      find.byKey(const ValueKey('restaurant-suggestion-dropdown')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('restaurant-suggestion-10')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('restaurant-suggestion-11')),
-      findsOneWidget,
+      search.requestedBounds.last,
+      same(SupportedMapRegions.riyadh.bounds),
     );
 
-    await tester.enterText(searchInput, 'ثري');
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const ValueKey('results-map-view')));
     await tester.pumpAndSettle();
-
-    expect(search.suggestionRequests.last.searchText, 'ثري');
-    expect(
-      find.byKey(const ValueKey('restaurant-suggestion-10')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('restaurant-suggestion-11')),
-      findsNothing,
-    );
-    expect(controller.filters.searchText, isEmpty);
-
-    await tester.tap(find.byKey(const ValueKey('restaurant-suggestion-10')));
+    final before = search.requests.length;
+    final moved = _viewport.expandedBy(.25);
+    await controller.loadViewport(moved);
     await tester.pumpAndSettle();
+    expect(search.requests.length, before);
 
-    expect(_selectedMapRestaurant(tester)?.id, 10);
-    expect(find.byKey(const ValueKey('restaurant-preview-10')), findsOneWidget);
-    expect(controller.filters.searchText, isEmpty);
-    expect(
-      tester
-          .widget<TextField>(
-            find.byKey(
-              const ValueKey('home-search-input'),
-              skipOffstage: false,
-            ),
-          )
-          .controller!
-          .text,
-      'ثري',
-    );
-
-    await tester.tap(find.byKey(const ValueKey('restaurant-preview-close')));
+    await tester.tap(find.byKey(const ValueKey('search-this-area')));
     await tester.pumpAndSettle();
+    expect(controller.isAreaSearch, isTrue);
+    expect(search.requestedBounds.last, same(moved));
+    expect(controller.filters.searchText, 'burger');
+    expect(find.byKey(const ValueKey('search-this-area')), findsNothing);
 
+    await tester.tap(find.byKey(const ValueKey('search-city-scope')));
+    await tester.pumpAndSettle();
+    expect(controller.isAreaSearch, isFalse);
     expect(
-      find.byKey(const ValueKey('restaurant-suggestion-dropdown')),
-      findsOneWidget,
+      search.requestedBounds.last,
+      same(SupportedMapRegions.riyadh.bounds),
     );
-    expect(tester.widget<TextField>(searchInput).controller!.text, 'ثري');
   });
 
   testWidgets(
-    'scrolling and hiding the keyboard keep search results and position',
+    'compact filter sheet keeps the award and editorial filters independent',
     (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
+      tester.view.physicalSize = const Size(320, 650);
       tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
       final controller = RestaurantSearchController(
         searchGateway: _PageSearchGateway(),
@@ -367,104 +454,88 @@ void main() {
       await tester.pumpWidget(_TestApp(controller: controller));
       await tester.pumpAndSettle();
 
+      await tester.enterText(
+        find.byKey(const ValueKey('home-search-input')),
+        'mixed',
+      );
+      await tester.tap(find.byKey(const ValueKey('home-filter')));
+      await tester.pumpAndSettle();
+      final apply = find.byKey(const ValueKey('filter-show-results'));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 230);
+      await tester.pumpAndSettle();
+      expect(tester.getBottomLeft(apply).dy, lessThanOrEqualTo(420));
+      expect(tester.takeException(), isNull);
+      tester.view.resetViewInsets();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+
+      final award = find.byKey(const ValueKey('filter-thuraya-star'));
+      final filterScroll = find.byKey(
+        const ValueKey('restaurant-filter-scroll'),
+      );
+      for (
+        var attempt = 0;
+        attempt < 6 && award.hitTestable().evaluate().isEmpty;
+        attempt++
+      ) {
+        await tester.drag(filterScroll, const Offset(0, -230));
+        await tester.pumpAndSettle();
+      }
+      expect(award.hitTestable(), findsOneWidget);
+      await tester.tap(award);
+      await tester.tap(apply);
+      await tester.pumpAndSettle();
+
+      expect(controller.filters.hasThurayaStar, isTrue);
+      expect(controller.filters.hasThurayaRating, isFalse);
+      expect(controller.results.map((venue) => venue.id), [10]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'explicit close exits and submitted queries can be reused or removed',
+    (tester) async {
+      final controller = RestaurantSearchController(
+        searchGateway: _PageSearchGateway(),
+        lookupGateway: const _PageLookupGateway(),
+      );
+      addTearDown(controller.dispose);
+      await controller.loadViewport(_viewport);
+      await tester.pumpWidget(_TestApp(controller: controller));
+      await tester.pumpAndSettle();
+
       final input = find.byKey(const ValueKey('home-search-input'));
-      await tester.enterText(input, 'many');
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.enterText(input, 'burger');
+      await tester.tap(find.byKey(const ValueKey('home-search-submit')));
       await tester.pumpAndSettle();
-
-      final list = find.byKey(const ValueKey('restaurant-suggestion-list'));
-      expect(list, findsOneWidget);
-      await tester.drag(list, const Offset(0, -180));
+      await tester.tap(find.byKey(const ValueKey('home-search-clear')));
       await tester.pumpAndSettle();
-      final scrollable = tester.state<ScrollableState>(
-        find.descendant(of: list, matching: find.byType(Scrollable)),
+      expect(controller.isDiscovering, isTrue);
+      final recent = find.byKey(const ValueKey(('discovery-recent', 'burger')));
+      expect(recent, findsOneWidget);
+      await tester.tap(
+        find.descendant(of: recent, matching: find.text('burger')),
       );
-      final offsetBeforeDetails = scrollable.position.pixels;
-
-      expect(offsetBeforeDetails, greaterThan(0));
-      expect(find.byKey(const ValueKey('home-search-close')), findsOneWidget);
-      expect(tester.widget<TextField>(input).controller!.text, 'many');
+      await tester.pumpAndSettle();
+      expect(controller.filters.searchText, 'burger');
+      await tester.tap(find.byKey(const ValueKey('home-search-clear')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: recent, matching: find.byType(IconButton)),
+      );
+      await tester.pumpAndSettle();
+      expect(recent, findsNothing);
+      await tester.tap(find.byKey(const ValueKey('home-search-close')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+      expect(controller.isDiscovering, isFalse);
       expect(
-        find.byKey(const ValueKey('restaurant-suggestion-dropdown')),
-        findsOneWidget,
-      );
-
-      tester.testTextInput.hide();
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('restaurant-suggestion-dropdown')),
-        findsOneWidget,
-      );
-
-      await tester.tap(find.byKey(const ValueKey('restaurant-suggestion-105')));
-      await tester.pumpAndSettle();
-      expect(_selectedMapRestaurant(tester)?.id, 105);
-      expect(
-        find.byKey(const ValueKey('restaurant-preview-105')),
-        findsOneWidget,
-      );
-
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      final restoredScrollable = tester.state<ScrollableState>(
-        find.descendant(of: list, matching: find.byType(Scrollable)),
-      );
-      expect(restoredScrollable.position.pixels, offsetBeforeDetails);
-      expect(tester.widget<TextField>(input).controller!.text, 'many');
-      expect(
-        find.byKey(const ValueKey('restaurant-suggestion-dropdown')),
+        find.byKey(const ValueKey('thuraya-bottom-navigation')),
         findsOneWidget,
       );
     },
   );
-
-  testWidgets('explicit close and back are the only search exit paths', (
-    tester,
-  ) async {
-    final controller = RestaurantSearchController(
-      searchGateway: _PageSearchGateway(),
-      lookupGateway: const _PageLookupGateway(),
-    );
-    addTearDown(controller.dispose);
-    await controller.loadViewport(_viewport);
-    await tester.pumpWidget(_TestApp(controller: controller));
-    await tester.pumpAndSettle();
-
-    final input = find.byKey(const ValueKey('home-search-input'));
-    await tester.enterText(input, 'ثري');
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('restaurant-suggestion-10')));
-    await tester.pumpAndSettle();
-
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('restaurant-suggestion-dropdown')),
-      findsOneWidget,
-    );
-
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('restaurant-suggestion-dropdown')),
-      findsNothing,
-    );
-    expect(tester.widget<TextField>(input).controller!.text, isEmpty);
-
-    await tester.tap(input);
-    await tester.enterText(input, 'ثري');
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('home-search-close')));
-    await tester.pumpAndSettle();
-
-    expect(tester.widget<TextField>(input).controller!.text, isEmpty);
-    expect(
-      find.byKey(const ValueKey('restaurant-suggestion-dropdown')),
-      findsNothing,
-    );
-  });
 }
 
 class _TestApp extends StatelessWidget {
@@ -504,17 +575,6 @@ class _TestApp extends StatelessWidget {
   }
 }
 
-RestaurantMapMarker? _selectedMapRestaurant(WidgetTester tester) {
-  return tester
-      .widget<ThurayaMap>(
-        find.ancestor(
-          of: find.byKey(const ValueKey('home-map')),
-          matching: find.byType(ThurayaMap),
-        ),
-      )
-      .selectedRestaurant;
-}
-
 class _SearchPreviewDetailsService extends RestaurantDetailsService {
   @override
   Future<RestaurantDetailsDto> getDetails(int restaurantId) async {
@@ -525,10 +585,12 @@ class _SearchPreviewDetailsService extends RestaurantDetailsService {
   }
 }
 
-class _PageSearchGateway implements RestaurantSearchGateway {
+class _PageSearchGateway
+    implements RestaurantSearchGateway, RestaurantPagedSearchGateway {
   final List<RestaurantSearchFilters> requests = [];
   final List<SupportedMapBounds> requestedBounds = [];
-  final List<RestaurantSearchFilters> suggestionRequests = [];
+  final List<int?> pageCursors = [];
+  bool failNextPage = false;
 
   @override
   Future<List<RestaurantMapMarker>> loadViewport(
@@ -541,33 +603,47 @@ class _PageSearchGateway implements RestaurantSearchGateway {
     requestedBounds.add(bounds);
     return switch (filters.searchText) {
       '__empty__' => const [],
+      'mixed' => const [_restaurant, _thurayaRestaurant],
       'ثريا' || 'ثريا الرياض' => const [_thurayaRestaurant],
       _ => const [_restaurant],
     };
   }
 
   @override
-  Future<List<RestaurantMapMarker>> loadSuggestions(
+  Future<RestaurantSearchPage> loadSearchPage(
     RestaurantSearchFilters filters,
     SupportedMapBounds bounds, {
-    int limit = 6,
+    int? afterId,
   }) async {
-    suggestionRequests.add(filters);
-    return switch (filters.searchText) {
-      'many' => List.generate(
-        12,
+    pageCursors.add(afterId);
+    if (failNextPage) {
+      failNextPage = false;
+      throw StateError('Offline');
+    }
+    final base = await loadViewport(
+      filters,
+      bounds,
+      cacheExtent: bounds,
+      includeListMetadata: true,
+    );
+    if (filters.searchText != 'many') {
+      return RestaurantSearchPage(items: base, nextAfterId: null);
+    }
+    final start = afterId == null ? 100 : afterId + 1;
+    return RestaurantSearchPage(
+      items: List.generate(
+        8,
         (index) => RestaurantMapMarker(
-          id: 100 + index,
-          name: 'Restaurant $index',
-          nameArabic: 'مطعم $index',
-          latitude: 24.70 + index * 0.001,
-          longitude: 46.60 + index * 0.001,
+          id: start + index,
+          name: 'Restaurant ${start + index}',
+          nameArabic: 'مطعم ${start + index}',
+          latitude: 24.71,
+          longitude: 46.67,
           hasThurayaStar: false,
         ),
       ),
-      'ثري' => const [_thurayaRestaurant],
-      _ => const [_thurayaRestaurant, _secondSuggestion],
-    };
+      nextAfterId: afterId == null ? 107 : null,
+    );
   }
 }
 
@@ -632,16 +708,4 @@ const _thurayaRestaurant = RestaurantMapMarker(
   hasThurayaStar: true,
   neighborhoodNameAr: 'العليا',
   neighborhoodNameEn: 'Al Olaya',
-);
-
-const _secondSuggestion = RestaurantMapMarker(
-  id: 11,
-  name: 'Thawb Cafe',
-  nameArabic: 'ثوب كافيه',
-  latitude: 24.73,
-  longitude: 46.69,
-  placeType: RestaurantMapPlaceType.cafe,
-  hasThurayaStar: false,
-  neighborhoodNameAr: 'الملقا',
-  neighborhoodNameEn: 'Al Malqa',
 );

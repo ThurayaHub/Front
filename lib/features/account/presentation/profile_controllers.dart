@@ -3,6 +3,7 @@ import 'package:thuraya/core/network/api_client.dart';
 import 'package:thuraya/features/account/models/profile_models.dart';
 import 'package:thuraya/features/account/services/profile_service.dart';
 import 'package:thuraya/features/restaurant_details/services/restaurant_details_service.dart';
+import 'package:thuraya/features/restaurant_reviews/services/restaurant_review_service.dart';
 
 enum ProfileLoadStatus { idle, loading, ready, error }
 
@@ -13,6 +14,8 @@ enum EmailVerificationRequestFailure { none, rateLimited, unavailable }
 enum ProfileMutationStatus { idle, saving, success, error }
 
 typedef FavoriteRemover = Future<void> Function(int restaurantId);
+typedef ReviewUpdater =
+    Future<void> Function(ProfileReviewDto review, int stars, String comment);
 
 class AccountSummaryController extends ChangeNotifier {
   AccountSummaryController({ProfileGateway? gateway}) {
@@ -45,6 +48,8 @@ class AccountSummaryController extends ChangeNotifier {
       summary = value;
       status = ProfileLoadStatus.ready;
     } on AuthenticationRequiredException {
+      status = ProfileLoadStatus.idle;
+      _notify();
       rethrow;
     } catch (_) {
       if (_disposed) return;
@@ -111,6 +116,8 @@ class ProfileDetailsController extends ChangeNotifier {
         verificationRequestStatus = EmailVerificationRequestStatus.idle;
       }
     } on AuthenticationRequiredException {
+      status = ProfileLoadStatus.idle;
+      _notify();
       rethrow;
     } catch (_) {
       if (_disposed) return;
@@ -149,6 +156,8 @@ class ProfileDetailsController extends ChangeNotifier {
       _notify();
       return true;
     } on AuthenticationRequiredException {
+      verificationRequestStatus = EmailVerificationRequestStatus.idle;
+      _notify();
       rethrow;
     } on ApiException catch (error) {
       if (_disposed) return false;
@@ -172,7 +181,15 @@ class ProfileDetailsController extends ChangeNotifier {
   }
 
   Future<bool> requestEmailChange(String email) {
-    return _mutateAndReload(() => _gateway.requestEmailChange(email));
+    return _mutate(() async {
+      final current = profile;
+      if (current == null) throw const ApiException('Profile is unavailable.');
+      final pending = await _gateway.requestEmailChange(email);
+      return current.withPendingContacts(
+        emailChange: pending,
+        phoneChange: current.pendingPhoneChange,
+      );
+    });
   }
 
   Future<bool> cancelEmailChange() {
@@ -180,7 +197,15 @@ class ProfileDetailsController extends ChangeNotifier {
   }
 
   Future<bool> requestPhoneChange(String phoneNumber) {
-    return _mutateAndReload(() => _gateway.requestPhoneChange(phoneNumber));
+    return _mutate(() async {
+      final current = profile;
+      if (current == null) throw const ApiException('Profile is unavailable.');
+      final pending = await _gateway.requestPhoneChange(phoneNumber);
+      return current.withPendingContacts(
+        emailChange: current.pendingEmailChange,
+        phoneChange: pending,
+      );
+    });
   }
 
   Future<bool> verifyPhoneChange(String otp) {
@@ -204,34 +229,8 @@ class ProfileDetailsController extends ChangeNotifier {
       _notify();
       return true;
     } on AuthenticationRequiredException {
-      rethrow;
-    } on ApiException catch (error) {
-      if (_disposed) return false;
-      mutationError = error;
-      mutationStatus = ProfileMutationStatus.error;
-    } catch (_) {
-      if (_disposed) return false;
-      mutationError = const ApiException('The profile update failed.');
-      mutationStatus = ProfileMutationStatus.error;
-    }
-    _notify();
-    return false;
-  }
-
-  Future<bool> _mutateAndReload(Future<Object?> Function() action) async {
-    if (mutationStatus == ProfileMutationStatus.saving) return false;
-    mutationStatus = ProfileMutationStatus.saving;
-    mutationError = null;
-    _notify();
-    try {
-      await action();
-      final value = await _gateway.getDetails();
-      if (_disposed) return false;
-      profile = value;
-      mutationStatus = ProfileMutationStatus.success;
+      mutationStatus = ProfileMutationStatus.idle;
       _notify();
-      return true;
-    } on AuthenticationRequiredException {
       rethrow;
     } on ApiException catch (error) {
       if (_disposed) return false;
@@ -305,6 +304,8 @@ class FavoritesController extends ChangeNotifier {
       favorites = value;
       status = ProfileLoadStatus.ready;
     } on AuthenticationRequiredException {
+      status = ProfileLoadStatus.idle;
+      _notify();
       rethrow;
     } catch (_) {
       if (_disposed) return;
@@ -355,7 +356,7 @@ class FavoritesController extends ChangeNotifier {
 }
 
 class ReviewsController extends ChangeNotifier {
-  ReviewsController({ProfileGateway? gateway}) {
+  ReviewsController({ProfileGateway? gateway, ReviewUpdater? reviewUpdater}) {
     if (gateway == null) {
       final service = ProfileService();
       _gateway = service;
@@ -363,14 +364,34 @@ class ReviewsController extends ChangeNotifier {
     } else {
       _gateway = gateway;
     }
+    if (reviewUpdater != null) {
+      _reviewUpdater = reviewUpdater;
+    } else {
+      final service = RestaurantReviewService();
+      _ownedReviewService = service;
+      _reviewUpdater = (review, stars, comment) => service.updateReview(
+        restaurantId: review.restaurantId,
+        reviewId: review.reviewId,
+        stars: stars,
+        comment: comment,
+      );
+    }
   }
 
   late final ProfileGateway _gateway;
+  late final ReviewUpdater _reviewUpdater;
   ProfileService? _ownedService;
+  RestaurantReviewService? _ownedReviewService;
   bool _disposed = false;
 
   ProfileLoadStatus status = ProfileLoadStatus.idle;
   List<ProfileReviewDto> reviews = const [];
+
+  Future<void> updateReview(
+    ProfileReviewDto review,
+    int stars,
+    String comment,
+  ) => _reviewUpdater(review, stars, comment);
 
   Future<void> load({bool refresh = false}) async {
     if (status == ProfileLoadStatus.loading ||
@@ -385,6 +406,8 @@ class ReviewsController extends ChangeNotifier {
       reviews = value;
       status = ProfileLoadStatus.ready;
     } on AuthenticationRequiredException {
+      status = ProfileLoadStatus.idle;
+      _notify();
       rethrow;
     } catch (_) {
       if (_disposed) return;
@@ -407,6 +430,7 @@ class ReviewsController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _ownedService?.close();
+    _ownedReviewService?.close();
     super.dispose();
   }
 }

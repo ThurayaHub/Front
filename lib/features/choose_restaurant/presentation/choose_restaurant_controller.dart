@@ -56,23 +56,15 @@ class ChooseRestaurantController extends ChangeNotifier {
 
   ChooseLookupStatus lookupStatus = ChooseLookupStatus.idle;
   RecommendationStatus recommendationStatus = RecommendationStatus.idle;
-  int step = 0;
   List<RestaurantLookupItemDto> priceLevels = const [];
   List<RestaurantLookupItemDto> categories = const [];
   List<NeighborhoodLookupDto> neighborhoods = const [];
   final Set<int> selectedPriceLevelIds = {};
   final Set<int> selectedCategoryIds = {};
   final Set<int> selectedNeighborhoodIds = {};
-  bool allCategoriesSelected = false;
   String neighborhoodQuery = '';
   ChooseRestaurantRecommendation? recommendation;
   ChooseRestaurantRequest? lastRequest;
-
-  bool get canContinue => switch (step) {
-    0 => selectedPriceLevelIds.isNotEmpty,
-    1 => allCategoriesSelected || selectedCategoryIds.isNotEmpty,
-    _ => true,
-  };
 
   List<NeighborhoodLookupDto> get filteredNeighborhoods {
     final query = neighborhoodQuery.trim();
@@ -112,15 +104,7 @@ class ChooseRestaurantController extends ChangeNotifier {
   }
 
   void toggleCategory(int id) {
-    allCategoriesSelected = false;
     _toggle(selectedCategoryIds, id);
-  }
-
-  void useAllCategories() {
-    if (allCategoriesSelected && selectedCategoryIds.isEmpty) return;
-    allCategoriesSelected = true;
-    selectedCategoryIds.clear();
-    _notify();
   }
 
   void toggleNeighborhood(int id) {
@@ -130,24 +114,11 @@ class ChooseRestaurantController extends ChangeNotifier {
   void useAllNeighborhoods() {
     if (selectedNeighborhoodIds.isEmpty) return;
     selectedNeighborhoodIds.clear();
-    _notify();
+    dismissRecommendation();
   }
 
   void updateNeighborhoodQuery(String value) {
     neighborhoodQuery = value;
-    _notify();
-  }
-
-  void nextStep() {
-    if (!canContinue || step >= 2) return;
-    step += 1;
-    recommendationStatus = RecommendationStatus.idle;
-    _notify();
-  }
-
-  void previousStep() {
-    if (step <= 0) return;
-    step -= 1;
     _notify();
   }
 
@@ -164,45 +135,62 @@ class ChooseRestaurantController extends ChangeNotifier {
     recommendationStatus = RecommendationStatus.loading;
     _notify();
 
+    final ChooseRestaurantResponseDto selection;
     try {
-      final selection = await _chooseGateway.choose(request);
-      if (_disposed || generation != _recommendationGeneration) return;
-      RestaurantDetailsDto? details;
-      try {
-        details = await _detailsLoader(selection.id);
-      } catch (_) {
-        // The choose response is sufficient to render the result. Full details
-        // are a best-effort enhancement for photos and Thuraya ratings.
+      selection = await _chooseGateway.choose(request);
+      if (selection.id <= 0 ||
+          (selection.name.trim().isEmpty &&
+              (selection.nameArabic ?? '').trim().isEmpty)) {
+        throw const FormatException('Invalid restaurant selection');
       }
-      if (_disposed || generation != _recommendationGeneration) return;
-      recommendation = ChooseRestaurantRecommendation(
-        selection: selection,
-        details: details,
-      );
-      recommendationStatus = RecommendationStatus.success;
     } on ApiException catch (error) {
       if (_disposed || generation != _recommendationGeneration) return;
       recommendationStatus = error.statusCode == 404
           ? RecommendationStatus.noMatch
           : RecommendationStatus.error;
+      _notify();
+      return;
     } catch (_) {
       if (_disposed || generation != _recommendationGeneration) return;
       recommendationStatus = RecommendationStatus.error;
+      _notify();
+      return;
     }
+    if (_disposed || generation != _recommendationGeneration) return;
+    recommendation = ChooseRestaurantRecommendation(selection: selection);
+    recommendationStatus = RecommendationStatus.success;
     _notify();
+    try {
+      final details = await _detailsLoader(selection.id);
+      if (_disposed || generation != _recommendationGeneration) return;
+      if (details.id != selection.id) return;
+      recommendation = ChooseRestaurantRecommendation(
+        selection: selection,
+        details: details,
+      );
+      _notify();
+    } catch (_) {
+      // The confirmed selection already contains enough to display the result.
+    }
   }
 
-  void changeSelections() {
+  void dismissRecommendation() {
     _recommendationGeneration++;
     recommendation = null;
     recommendationStatus = RecommendationStatus.idle;
-    step = 2;
     _notify();
+  }
+
+  void resetPreferences() {
+    selectedPriceLevelIds.clear();
+    selectedCategoryIds.clear();
+    selectedNeighborhoodIds.clear();
+    dismissRecommendation();
   }
 
   void _toggle(Set<int> selection, int id) {
     if (!selection.remove(id)) selection.add(id);
-    _notify();
+    dismissRecommendation();
   }
 
   List<int> _sorted(Set<int> values) => values.toList()..sort();

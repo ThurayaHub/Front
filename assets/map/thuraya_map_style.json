@@ -49,7 +49,7 @@
       "id": "background",
       "type": "background",
       "paint": {
-        "background-color": "#F7F8FA"
+        "background-color": "#F8F6F1"
       }
     },
     {
@@ -101,7 +101,7 @@
         false
       ],
       "paint": {
-        "fill-color": "#F3F5F6"
+        "fill-color": "#F6F2EC"
       }
     },
     {
@@ -119,7 +119,7 @@
         "suburb"
       ],
       "paint": {
-        "fill-color": "#F1F3F5"
+        "fill-color": "#F6F2EC"
       }
     },
     {
@@ -151,7 +151,7 @@
         ]
       ],
       "paint": {
-        "fill-color": "#F7F4F4"
+        "fill-color": "#F1EEE9"
       }
     },
     {
@@ -189,7 +189,7 @@
         ]
       ],
       "paint": {
-        "fill-color": "#F4F4F1"
+        "fill-color": "#F2EEE8"
       }
     },
     {
@@ -223,7 +223,7 @@
         "hospital"
       ],
       "paint": {
-        "fill-color": "#F8F3F4"
+        "fill-color": "#F0EDE7"
       }
     },
     {
@@ -240,7 +240,7 @@
         "school"
       ],
       "paint": {
-        "fill-color": "#F3F3F7"
+        "fill-color": "#F0EDE7"
       }
     },
     {
@@ -278,7 +278,7 @@
         false
       ],
       "paint": {
-        "fill-color": "#DCECDC",
+        "fill-color": "#DCE8D9",
         "fill-opacity": 0.78
       }
     },
@@ -305,9 +305,8 @@
           9,
           true
         ],
-        "fill-color": "#D7E8D8",
-        "fill-opacity": 0.62,
-        "fill-outline-color": "#CFDFD1"
+        "fill-color": "#DCE8D9",
+        "fill-opacity": 0.62
       }
     },
     {
@@ -324,7 +323,7 @@
         "grass"
       ],
       "paint": {
-        "fill-color": "#E4F0E1",
+        "fill-color": "#E3ECD9",
         "fill-opacity": 1
       }
     },
@@ -342,7 +341,7 @@
         "public_park"
       ],
       "paint": {
-        "fill-color": "#DDEDDC",
+        "fill-color": "#E3ECD9",
         "fill-opacity": 0.82
       }
     },
@@ -381,7 +380,7 @@
         "line-cap": "round"
       },
       "paint": {
-        "line-color": "#A8CFDF",
+        "line-color": "#C5DBE6",
         "line-dasharray": [
           2,
           4
@@ -436,7 +435,7 @@
         "line-cap": "round"
       },
       "paint": {
-        "line-color": "#A8CFDF",
+        "line-color": "#C5DBE6",
         "line-width": [
           "interpolate",
           [
@@ -487,7 +486,7 @@
         "line-cap": "round"
       },
       "paint": {
-        "line-color": "#A8CFDF",
+        "line-color": "#C5DBE6",
         "line-dasharray": [
           4,
           3
@@ -549,7 +548,7 @@
         "line-cap": "round"
       },
       "paint": {
-        "line-color": "#A8CFDF",
+        "line-color": "#C5DBE6",
         "line-width": [
           "interpolate",
           [
@@ -607,7 +606,7 @@
         "line-cap": "round"
       },
       "paint": {
-        "line-color": "#A8CFDF",
+        "line-color": "#C5DBE6",
         "line-dasharray": [
           4,
           3
@@ -664,7 +663,7 @@
         "line-cap": "round"
       },
       "paint": {
-        "line-color": "#A8CFDF",
+        "line-color": "#C5DBE6",
         "line-width": [
           "interpolate",
           [
@@ -717,7 +716,7 @@
         "line-cap": "round"
       },
       "paint": {
-        "line-color": "#A8CFDF",
+        "line-color": "#C5DBE6",
         "line-dasharray": [
           3,
           2.5
@@ -763,7 +762,7 @@
         ]
       ],
       "paint": {
-        "fill-color": "#BFDEEC"
+        "fill-color": "#C7E0EA"
       }
     },
     {
@@ -780,7 +779,7 @@
         1
       ],
       "paint": {
-        "fill-color": "#CFE7F1",
+        "fill-color": "#D9E9EE",
         "fill-opacity": 0.72
       }
     },
@@ -839,8 +838,24 @@
       "source-layer": "building",
       "paint": {
         "fill-antialias": true,
-        "fill-color": "#E8EAED"
-      }
+        "fill-color": "#E7E2DA",
+        "fill-opacity": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          15,
+          0.0,
+          17,
+          0.68,
+          19,
+          0.9
+        ]
+      },
+      "minzoom": 15
     },
     {
       "id": "building-top",
@@ -888,6 +903,9 @@
             ]
           ]
         ]
+      },
+      "layout": {
+        "visibility": "none"
       }
     },
     {
@@ -1035,7 +1053,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#D9DDE1",
+        "line-color": "#E2DDD4",
         "line-dasharray": [
           0.5,
           0.25
@@ -1071,7 +1089,8 @@
           20,
           15
         ]
-      }
+      },
+      "minzoom": 13.2
     },
     {
       "id": "tunnel-link-casing",
@@ -1384,7 +1403,8 @@
           20,
           4
         ]
-      }
+      },
+      "minzoom": 16.5
     },
     {
       "id": "tunnel-motorway-link",
@@ -1587,7 +1607,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#FFFFFF",
+        "line-color": "#FFFDF9",
         "line-opacity": 1,
         "line-width": [
           "interpolate",
@@ -1605,7 +1625,8 @@
           20,
           11.5
         ]
-      }
+      },
+      "minzoom": 13.2
     },
     {
       "id": "tunnel-secondary-tertiary",
@@ -1708,7 +1729,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#F6F0E2",
+        "line-color": "#EFE6D7",
         "line-width": [
           "interpolate",
           [
@@ -1763,7 +1784,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#F1E6CF",
+        "line-color": "#EBDFCB",
         "line-width": [
           "interpolate",
           [
@@ -1828,8 +1849,9 @@
           20,
           2
         ],
-        "line-opacity": 0.65
-      }
+        "line-opacity": 0.28
+      },
+      "minzoom": 15.5
     },
     {
       "id": "ferry",
@@ -2438,7 +2460,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#D9DDE1",
+        "line-color": "#E2DDD4",
         "line-opacity": [
           "interpolate",
           [
@@ -2456,21 +2478,22 @@
           "interpolate",
           [
             "exponential",
-            1.2
+            1.25
           ],
           [
             "zoom"
           ],
-          12,
-          0.5,
-          13,
-          1,
-          14,
-          4,
+          13.2,
+          0.45,
+          15,
+          1.9,
+          18,
+          5.0,
           20,
-          15
+          11.5
         ]
-      }
+      },
+      "minzoom": 13.2
     },
     {
       "id": "highway-secondary-tertiary-casing",
@@ -2519,7 +2542,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#DAD7D0",
+        "line-color": "#DFD8CC",
         "line-opacity": 1,
         "line-width": [
           "interpolate",
@@ -2839,7 +2862,8 @@
           20,
           4
         ]
-      }
+      },
+      "minzoom": 16.5
     },
     {
       "id": "highway-motorway-link",
@@ -3023,25 +3047,28 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#FFFFFF",
+        "line-color": "#FFFDF9",
         "line-opacity": 1,
         "line-width": [
           "interpolate",
           [
             "exponential",
-            1.2
+            1.25
           ],
           [
             "zoom"
           ],
-          13.5,
-          0,
-          14,
-          2.5,
+          13.2,
+          0.25,
+          15,
+          1.0,
+          18,
+          4.0,
           20,
-          11.5
+          9.5
         ]
-      }
+      },
+      "minzoom": 13.2
     },
     {
       "id": "highway-secondary-tertiary",
@@ -3090,7 +3117,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#FAF7F0",
+        "line-color": "#FFFDFA",
         "line-width": [
           "interpolate",
           [
@@ -3167,7 +3194,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#F6F0E2",
+        "line-color": "#EFE6D7",
         "line-width": [
           "interpolate",
           [
@@ -3244,7 +3271,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#F6F0E2",
+        "line-color": "#EBDFCB",
         "line-width": [
           "interpolate",
           [
@@ -3318,7 +3345,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#F1E6CF",
+        "line-color": "#EBDFCB",
         "line-width": [
           "interpolate",
           [
@@ -3393,8 +3420,9 @@
           20,
           1
         ],
-        "line-opacity": 0.65
-      }
+        "line-opacity": 0.28
+      },
+      "minzoom": 15.5
     },
     {
       "id": "railway-transit-hatching",
@@ -3458,8 +3486,9 @@
           20,
           6
         ],
-        "line-opacity": 0.45
-      }
+        "line-opacity": 0.28
+      },
+      "minzoom": 15.5
     },
     {
       "id": "railway-service",
@@ -3509,8 +3538,9 @@
           20,
           1
         ],
-        "line-opacity": 0.65
-      }
+        "line-opacity": 0.28
+      },
+      "minzoom": 15.5
     },
     {
       "id": "railway-service-hatching",
@@ -3566,8 +3596,9 @@
           20,
           6
         ],
-        "line-opacity": 0.45
-      }
+        "line-opacity": 0.28
+      },
+      "minzoom": 15.5
     },
     {
       "id": "railway",
@@ -3635,8 +3666,9 @@
           20,
           2
         ],
-        "line-opacity": 0.65
-      }
+        "line-opacity": 0.28
+      },
+      "minzoom": 15.5
     },
     {
       "id": "railway-hatching",
@@ -3708,8 +3740,9 @@
           20,
           8
         ],
-        "line-opacity": 0.45
-      }
+        "line-opacity": 0.28
+      },
+      "minzoom": 15.5
     },
     {
       "id": "bridge-motorway-link-casing",
@@ -4063,7 +4096,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#D9DDE1",
+        "line-color": "#E2DDD4",
         "line-opacity": [
           "interpolate",
           [
@@ -4095,7 +4128,8 @@
           20,
           24
         ]
-      }
+      },
+      "minzoom": 13.2
     },
     {
       "id": "bridge-path-casing",
@@ -4149,7 +4183,8 @@
           20,
           18
         ]
-      }
+      },
+      "minzoom": 16.5
     },
     {
       "id": "bridge-path",
@@ -4207,7 +4242,8 @@
           20,
           4
         ]
-      }
+      },
+      "minzoom": 16.5
     },
     {
       "id": "bridge-motorway-link",
@@ -4377,7 +4413,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#FFFFFF",
+        "line-color": "#FFFDF9",
         "line-opacity": 1,
         "line-width": [
           "interpolate",
@@ -4395,7 +4431,8 @@
           20,
           11.5
         ]
-      }
+      },
+      "minzoom": 13.2
     },
     {
       "id": "bridge-secondary-tertiary",
@@ -4498,7 +4535,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#F6F0E2",
+        "line-color": "#EFE6D7",
         "line-width": [
           "interpolate",
           [
@@ -4553,7 +4590,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#F1E6CF",
+        "line-color": "#EBDFCB",
         "line-width": [
           "interpolate",
           [
@@ -4614,8 +4651,9 @@
           20,
           2
         ],
-        "line-opacity": 0.65
-      }
+        "line-opacity": 0.28
+      },
+      "minzoom": 15.5
     },
     {
       "id": "bridge-railway-hatching",
@@ -4663,8 +4701,9 @@
           20,
           8
         ],
-        "line-opacity": 0.45
-      }
+        "line-opacity": 0.28
+      },
+      "minzoom": 15.5
     },
     {
       "id": "cablecar",
@@ -4935,7 +4974,7 @@
       "type": "symbol",
       "source": "openmaptiles",
       "source-layer": "transportation",
-      "minzoom": 15,
+      "minzoom": 17,
       "filter": [
         "all",
         [
@@ -4995,7 +5034,7 @@
       "type": "symbol",
       "source": "openmaptiles",
       "source-layer": "transportation",
-      "minzoom": 15,
+      "minzoom": 17,
       "filter": [
         "all",
         [
@@ -5593,7 +5632,7 @@
       "type": "symbol",
       "source": "openmaptiles",
       "source-layer": "transportation_name",
-      "minzoom": 15.5,
+      "minzoom": 17.5,
       "filter": [
         "==",
         [
@@ -5639,16 +5678,18 @@
           [
             "zoom"
           ],
-          13,
-          12,
-          14,
-          13
-        ]
+          17.5,
+          10,
+          19,
+          12
+        ],
+        "symbol-spacing": 330,
+        "text-padding": 5
       },
       "paint": {
-        "text-color": "#747A80",
-        "text-halo-color": "#FAFBFC",
-        "text-halo-width": 1.2
+        "text-color": "#65676C",
+        "text-halo-color": "#FFFDFA",
+        "text-halo-width": 1.25
       }
     },
     {
@@ -5656,7 +5697,7 @@
       "type": "symbol",
       "source": "openmaptiles",
       "source-layer": "transportation_name",
-      "minzoom": 15,
+      "minzoom": 15.6,
       "filter": [
         "all",
         [
@@ -5723,17 +5764,19 @@
           [
             "zoom"
           ],
-          13,
-          12,
-          14,
-          13
-        ]
+          15.6,
+          10,
+          19,
+          12
+        ],
+        "symbol-spacing": 330,
+        "text-padding": 5
       },
       "paint": {
-        "text-color": "#555B61",
+        "text-color": "#65676C",
         "text-halo-blur": 0.5,
-        "text-halo-width": 1.2,
-        "text-halo-color": "#FAFBFC"
+        "text-halo-width": 1.25,
+        "text-halo-color": "#FFFDFA"
       }
     },
     {
@@ -5741,7 +5784,7 @@
       "type": "symbol",
       "source": "openmaptiles",
       "source-layer": "transportation_name",
-      "minzoom": 12.2,
+      "minzoom": 12.7,
       "filter": [
         "match",
         [
@@ -5794,17 +5837,19 @@
           [
             "zoom"
           ],
-          13,
-          12,
-          14,
+          12.7,
+          11,
+          19,
           13
-        ]
+        ],
+        "symbol-spacing": 330,
+        "text-padding": 5
       },
       "paint": {
-        "text-color": "#4C535A",
+        "text-color": "#596068",
         "text-halo-blur": 0.5,
-        "text-halo-width": 1.2,
-        "text-halo-color": "#FAFBFC"
+        "text-halo-width": 1.25,
+        "text-halo-color": "#FFFDFA"
       }
     },
     {
@@ -6172,13 +6217,61 @@
           12,
           14
         ],
-        "text-transform": "none"
+        "text-transform": "none",
+        "text-padding": 5
       },
       "paint": {
-        "text-color": "#555C63",
+        "text-color": "#575C61",
         "text-halo-blur": 1,
-        "text-halo-color": "#FAFBFC",
+        "text-halo-color": "#FFFDFA",
         "text-halo-width": 1.2
+      }
+    },
+    {
+      "id": "thuraya-park-name",
+      "type": "symbol",
+      "source": "openmaptiles",
+      "source-layer": "park",
+      "minzoom": 14.5,
+      "filter": [
+        "has",
+        "name"
+      ],
+      "layout": {
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name:ar"
+          ],
+          [
+            "get",
+            "name:nonlatin"
+          ],
+          [
+            "get",
+            "name"
+          ],
+          [
+            "get",
+            "name_en"
+          ],
+          [
+            "get",
+            "name:latin"
+          ]
+        ],
+        "text-font": [
+          "Noto Sans Regular"
+        ],
+        "text-size": 11,
+        "text-max-width": 10,
+        "text-padding": 6
+      },
+      "paint": {
+        "text-color": "#4C6252",
+        "text-halo-color": "#F5FAF3",
+        "text-halo-width": 1
       }
     },
     {
@@ -6249,12 +6342,13 @@
           10,
           11,
           12
-        ]
+        ],
+        "text-padding": 5
       },
       "paint": {
         "text-color": "#484F56",
         "text-halo-blur": 1,
-        "text-halo-color": "#FAFBFC",
+        "text-halo-color": "#FFFDFA",
         "text-halo-width": 1.2
       }
     },
@@ -6326,12 +6420,13 @@
           12,
           11,
           14
-        ]
+        ],
+        "text-padding": 5
       },
       "paint": {
         "text-color": "#40474E",
         "text-halo-blur": 1,
-        "text-halo-color": "#FAFBFC",
+        "text-halo-color": "#FFFDFA",
         "text-halo-width": 1.2
       }
     },
@@ -6392,12 +6487,13 @@
           8,
           14
         ],
-        "text-transform": "none"
+        "text-transform": "none",
+        "text-padding": 5
       },
       "paint": {
         "text-color": "#555D65",
         "text-halo-blur": 1,
-        "text-halo-color": "#FAFBFC",
+        "text-halo-color": "#FFFDFA",
         "text-halo-width": 1.2
       }
     },
@@ -6486,12 +6582,13 @@
           13,
           11,
           18
-        ]
+        ],
+        "text-padding": 5
       },
       "paint": {
         "text-color": "#343B42",
         "text-halo-blur": 1,
-        "text-halo-color": "#FAFBFC",
+        "text-halo-color": "#FFFDFA",
         "text-halo-width": 1.2
       }
     },
@@ -6580,12 +6677,13 @@
           14,
           11,
           20
-        ]
+        ],
+        "text-padding": 5
       },
       "paint": {
         "text-color": "#2F363D",
         "text-halo-blur": 1,
-        "text-halo-color": "#FAFBFC",
+        "text-halo-color": "#FFFDFA",
         "text-halo-width": 1.2
       }
     },
@@ -6655,12 +6753,13 @@
           9,
           7,
           17
-        ]
+        ],
+        "text-padding": 5
       },
       "paint": {
         "text-color": "#3D444B",
         "text-halo-blur": 1,
-        "text-halo-color": "#FAFBFC",
+        "text-halo-color": "#FFFDFA",
         "text-halo-width": 1.2
       }
     },
@@ -6729,12 +6828,13 @@
           9,
           5,
           17
-        ]
+        ],
+        "text-padding": 5
       },
       "paint": {
         "text-color": "#3D444B",
         "text-halo-blur": 1,
-        "text-halo-color": "#FAFBFC",
+        "text-halo-color": "#FFFDFA",
         "text-halo-width": 1.2
       }
     },
@@ -6803,12 +6903,13 @@
           9,
           4,
           17
-        ]
+        ],
+        "text-padding": 5
       },
       "paint": {
         "text-color": "#3D444B",
         "text-halo-blur": 1,
-        "text-halo-color": "#FAFBFC",
+        "text-halo-color": "#FFFDFA",
         "text-halo-width": 1.2
       }
     }

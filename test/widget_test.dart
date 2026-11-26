@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:thuraya/app.dart';
+import 'package:thuraya/core/localization/app_locale_controller.dart';
 import 'package:thuraya/core/routing/app_route_names.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/features/home/models/supported_map_region.dart';
@@ -17,7 +19,9 @@ void main() {
   const mapChannel = MethodChannel('plugins.flutter.io/maplibre_gl_0');
   late MapLibrePlatform Function() previousMapPlatformFactory;
 
+  final dispatcher = TestWidgetsFlutterBinding.instance.platformDispatcher;
   setUp(() async {
+    dispatcher.localesTestValue = const [Locale('ar')];
     previousMapPlatformFactory = MapLibrePlatform.createInstance;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(mapChannel, (_) async => null);
@@ -28,6 +32,7 @@ void main() {
   });
 
   tearDown(() {
+    dispatcher.clearLocalesTestValue();
     MapLibrePlatform.createInstance = previousMapPlatformFactory;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(mapChannel, null);
@@ -61,9 +66,12 @@ void main() {
     await tester.pumpWidget(const ThurayaApp());
     await tester.pumpAndSettle();
 
-    final searchHint = find.text('ابحث عن مطعم...');
+    final searchHint = find.text('ابحث عن مطعم أو مقهى');
     expect(find.byKey(const ValueKey('home-page')), findsOneWidget);
     expect(find.byType(AppBar), findsNothing);
+    expect(find.byKey(const ValueKey('home-brand-logo')), findsOneWidget);
+    expect(find.text('ثريا'), findsNothing);
+    expect(find.text('الرياض'), findsOneWidget);
     expect(searchHint, findsOneWidget);
     expect(Directionality.of(tester.element(searchHint)), TextDirection.rtl);
     final map = tester.widget<MapLibreMap>(
@@ -111,19 +119,22 @@ void main() {
     expect(map.onCameraMove, isNotNull);
     expect(map.onCameraIdle, isNotNull);
 
-    expect(
-      tester.getRect(find.byKey(const ValueKey('home-search-bar'))),
-      const Rect.fromLTWH(20, 20, 350, 66),
-    );
-    expect(
-      tester.getRect(find.byKey(const ValueKey('home-current-location'))),
-      const Rect.fromLTWH(326, 164, 44, 44),
-    );
+    Rect bounds(String key) => tester.getRect(find.byKey(ValueKey(key)));
+    final search = bounds('home-search-bar');
+    final mapBounds = bounds('home-map');
+    final location = bounds('home-current-location');
+    final navigation = bounds('thuraya-bottom-navigation');
+    expect(search.center.dx, 195);
+    expect(search.bottom, lessThan(mapBounds.top));
+    expect(location.size, const Size.square(48));
+    expect(mapBounds.contains(location.center), isTrue);
+    expect(location.bottom, lessThan(navigation.top));
+    expect(mapBounds.bottom, 812);
+    expect(navigation.left, 20);
+    expect(navigation.right, 370);
+    expect(navigation.bottom, 798);
+    expect(map.attributionButtonMargins?.y, greaterThan(navigation.height));
     expect(find.byIcon(Icons.my_location_rounded), findsOneWidget);
-    expect(
-      tester.getRect(find.byKey(const ValueKey('thuraya-bottom-navigation'))),
-      const Rect.fromLTWH(0, 732, 390, 80),
-    );
 
     Text navigationLabel(String label) => tester.widget<Text>(
       find.descendant(
@@ -133,6 +144,79 @@ void main() {
     );
     expect(navigationLabel('الرئيسية').style?.color, AppColors.primary);
     expect(navigationLabel('الترند').style?.color, AppColors.textSecondary);
+  });
+
+  testWidgets('Home follows the supported English device locale', (
+    tester,
+  ) async {
+    dispatcher.localesTestValue = const [Locale('en', 'US')];
+    await tester.pumpWidget(const ThurayaApp());
+    await tester.pumpAndSettle();
+
+    final search = find.text('Find a restaurant or café');
+    expect(search, findsOneWidget);
+    expect(Directionality.of(tester.element(search)), TextDirection.ltr);
+  });
+
+  testWidgets('language changes retain the root map and routes', (
+    tester,
+  ) async {
+    dispatcher.localesTestValue = const [Locale('fr', 'FR')];
+    FlutterSecureStorage.setMockInitialValues({});
+    final locale = AppLocaleController();
+    addTearDown(locale.dispose);
+    await tester.pumpWidget(ThurayaApp(localeController: locale));
+    await tester.pumpAndSettle();
+    final home = find.byKey(const ValueKey('home-page'));
+    final map = find.byKey(const ValueKey('home-map'));
+    final homeElement = tester.element(home);
+    final mapElement = tester.element(map);
+    expect(Directionality.of(homeElement), TextDirection.ltr);
+    final navigator = Navigator.of(homeElement);
+    final field = TextEditingController(text: 'Typed preference');
+    addTearDown(field.dispose);
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          key: const ValueKey('locale-retained-route'),
+          body: Column(
+            children: [
+              Text(AppLocalizations.of(context).account),
+              TextField(controller: field),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final route = find.byKey(const ValueKey('locale-retained-route'));
+    final routeElement = tester.element(route);
+
+    await locale.select(AppLanguage.arabic);
+    await tester.pumpAndSettle();
+    expect(tester.element(route), same(routeElement));
+    expect(Directionality.of(routeElement), TextDirection.rtl);
+    expect(find.text('حسابي'), findsOneWidget);
+    expect(find.text('Typed preference'), findsOneWidget);
+
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(tester.element(home), same(homeElement));
+    expect(tester.element(map), same(mapElement));
+    expect(Directionality.of(homeElement), TextDirection.rtl);
+    expect(
+      tester.widget<MapLibreMap>(map).styleString,
+      ThurayaMap.customStyleAsset,
+    );
+    await locale.select(AppLanguage.english);
+    await tester.pumpAndSettle();
+    expect(tester.element(map), same(mapElement));
+    expect(Directionality.of(homeElement), TextDirection.ltr);
+    expect(tester.widget<MapLibreMap>(map).styleString, contains('name:en'));
+    final restored = AppLocaleController();
+    addTearDown(restored.dispose);
+    await restored.restore();
+    expect(restored.value, const Locale('en'));
   });
 
   testWidgets('Home has no overflow on a shorter screen', (tester) async {
@@ -150,6 +234,122 @@ void main() {
     expect(
       find.byKey(const ValueKey('thuraya-bottom-navigation')),
       findsOneWidget,
+    );
+  });
+
+  testWidgets(
+    'dock accommodates enlarged RTL labels and the device bottom inset',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 650);
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(bottom: 24);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewInsets);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await tester.pumpWidget(const ThurayaApp());
+      await tester.pumpAndSettle();
+
+      final dock = find.byKey(const ValueKey('thuraya-bottom-navigation'));
+      final home = find.byKey(const ValueKey('navigation-home'));
+      final account = find.byKey(const ValueKey('navigation-account'));
+      expect(tester.getBottomLeft(dock).dy, 650 - 24 - 14);
+      expect(tester.getTopLeft(dock).dx, 20);
+      expect(
+        tester.getCenter(home).dx,
+        greaterThan(tester.getCenter(account).dx),
+      );
+      for (final id in [
+        'home',
+        'trending',
+        'wheel',
+        'choose-restaurant',
+        'account',
+      ]) {
+        final item = tester.getSize(find.byKey(ValueKey('navigation-$id')));
+        expect(item.width, greaterThanOrEqualTo(48));
+        expect(item.height, greaterThanOrEqualTo(48));
+      }
+      expect(tester.takeException(), isNull);
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 230);
+      await tester.pumpAndSettle();
+      expect(dock, findsNothing);
+      expect(find.byKey(const ValueKey('home-search-input')), findsOneWidget);
+    },
+  );
+
+  testWidgets('the dock selection slides on push, replacement, and return', (
+    tester,
+  ) async {
+    dispatcher.localesTestValue = const [Locale('en', 'US')];
+    await tester.pumpWidget(const ThurayaApp());
+    await tester.pumpAndSettle();
+
+    final dock = find.byKey(const ValueKey('thuraya-bottom-navigation'));
+    Finder item(String id) => find.descendant(
+      of: dock,
+      matching: find.byKey(ValueKey('navigation-$id')),
+    );
+    final selection = find.byKey(
+      const ValueKey('thuraya-navigation-selection'),
+    );
+    final flyingSelection = find.descendant(
+      of: find.byKey(const ValueKey('thuraya-navigation-flight')),
+      matching: selection,
+    );
+
+    for (final (from, to) in [
+      ('home', 'trending'),
+      ('trending', 'choose-restaurant'),
+      ('choose-restaurant', 'home'),
+    ]) {
+      final start = tester.getCenter(item(from)).dx;
+      final end = tester.getCenter(item(to)).dx;
+      await tester.tap(item(to));
+      await tester.pump();
+      await tester.pump();
+      expect(flyingSelection, findsOneWidget);
+      expect(tester.getCenter(flyingSelection).dx, closeTo(start, 1));
+
+      await tester.pump(const Duration(milliseconds: 105));
+      expect(
+        tester.getCenter(flyingSelection).dx,
+        closeTo((start + end) / 2, (start - end).abs() * .05),
+      );
+
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(selection).dx, closeTo(end, 1));
+    }
+  });
+
+  testWidgets('the dock respects the reduced-motion setting', (tester) async {
+    dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      reduceMotion: true,
+    );
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+
+    await tester.pumpWidget(const ThurayaApp());
+    await tester.pumpAndSettle();
+
+    final trending = find.byKey(const ValueKey('navigation-trending'));
+    await tester.tap(trending);
+    await tester.pump();
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('thuraya-navigation-flight')),
+      findsNothing,
+    );
+
+    await tester.pumpAndSettle();
+    expect(
+      tester.getCenter(
+        find.byKey(const ValueKey('thuraya-navigation-selection')),
+      ),
+      tester.getCenter(trending),
     );
   });
 
@@ -239,7 +439,13 @@ void main() {
     final reviewsTitle = find.text('التقييمات');
     expect(reviewsTitle, findsOneWidget);
     expect(Directionality.of(tester.element(reviewsTitle)), TextDirection.rtl);
-    expect(find.text('124 تقييم'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('restaurant-reviews-list')),
+        matching: find.text('124 تقييمًا'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('عبدالله محمد'), findsOneWidget);
 
     const longReview =
@@ -264,6 +470,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('فيصل القحطاني').hitTestable(), findsOneWidget);
+    final reviewOffset = scrollable.position.pixels;
 
     await tester.tap(find.text('نظرة عامة'));
     await tester.pumpAndSettle();
@@ -272,7 +479,28 @@ void main() {
       find.byKey(const ValueKey('restaurant-details-page')),
       findsOneWidget,
     );
-    expect(find.text('124'), findsOneWidget);
+    await tester.tap(reviewsTab);
+    await tester.pumpAndSettle();
+    final restoredReviews = tester.state<ScrollableState>(
+      find.descendant(
+        of: find.byKey(const ValueKey('restaurant-reviews-list')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(restoredReviews.position.pixels, closeTo(reviewOffset, 1));
+
+    expect(
+      find.byKey(const ValueKey('thuraya-bottom-navigation')),
+      findsNothing,
+    );
+    final back = find.byKey(const ValueKey('restaurant-details-sticky-back'));
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(
+      tester.element(find.byKey(const ValueKey('home-page'))),
+      same(context),
+    );
+    expect(find.byKey(const ValueKey('home-map')), findsOneWidget);
   });
 
   testWidgets('shows the Arabic empty reviews state', (tester) async {

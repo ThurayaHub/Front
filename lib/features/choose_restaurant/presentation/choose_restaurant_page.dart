@@ -3,19 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:thuraya/core/constants/app_assets.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
-import 'package:thuraya/core/network/api_config.dart';
-import 'package:thuraya/core/routing/app_route_names.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
+import 'package:thuraya/core/theme/thuraya_motion.dart';
 import 'package:thuraya/core/widgets/thuraya_bottom_navigation_bar.dart';
-import 'package:thuraya/core/widgets/thuraya_logo.dart';
 import 'package:thuraya/core/widgets/thuraya_result_reveal.dart';
-import 'package:thuraya/core/widgets/thuraya_star_badge.dart';
-import 'package:thuraya/features/choose_restaurant/models/choose_restaurant_dto.dart';
 import 'package:thuraya/features/choose_restaurant/models/restaurant_lookup.dart';
-import 'package:thuraya/features/choose_restaurant/presentation/choose_restaurant_arabic_labels.dart';
 import 'package:thuraya/features/choose_restaurant/presentation/choose_restaurant_controller.dart';
-import 'package:thuraya/features/restaurant_details/models/restaurant_details_dto.dart';
+import 'package:thuraya/features/choose_restaurant/presentation/choose_restaurant_result.dart';
+import 'package:thuraya/features/home/presentation/widgets/home_design.dart';
+import 'package:thuraya/features/home/presentation/widgets/restaurant_filter_choice.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 class ChooseRestaurantPage extends StatefulWidget {
@@ -29,79 +26,116 @@ class ChooseRestaurantPage extends StatefulWidget {
 
 class _ChooseRestaurantPageState extends State<ChooseRestaurantPage> {
   late final ChooseRestaurantController _controller;
-  late final bool _ownsController;
-  final _neighborhoodSearchController = TextEditingController();
-  RecommendationStatus _previousRecommendationStatus =
-      RecommendationStatus.idle;
-  int _revealId = 0;
-  bool _isRevealing = false;
+  final _preferencesScroll = ScrollController();
+  bool _presenting = false;
   bool _logoPrepared = false;
 
   @override
   void initState() {
     super.initState();
-    _ownsController = widget.controller == null;
     _controller = widget.controller ?? ChooseRestaurantController();
-    _updateRevealState();
-    _controller.addListener(_refresh);
-    _controller.initialize();
+    unawaited(_controller.initialize());
+    _controller.addListener(_onSelectionChanged);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_logoPrepared) {
-      _logoPrepared = true;
-      unawaited(
-        precacheImage(const AssetImage(AppAssets.thurayaLogo), context),
-      );
-    }
+    if (_logoPrepared) return;
+    _logoPrepared = true;
+    unawaited(precacheImage(const AssetImage(AppAssets.thurayaLogo), context));
   }
 
   @override
   void dispose() {
-    _controller.removeListener(_refresh);
-    if (_ownsController) _controller.dispose();
-    _neighborhoodSearchController.dispose();
+    _controller.removeListener(_onSelectionChanged);
+    if (widget.controller == null) _controller.dispose();
+    _preferencesScroll.dispose();
     super.dispose();
   }
 
-  void _refresh() {
-    _updateRevealState();
-    if (mounted) setState(() {});
-  }
-
-  void _updateRevealState() {
+  void _onSelectionChanged() {
     final status = _controller.recommendationStatus;
-    if (status == RecommendationStatus.loading &&
-        _previousRecommendationStatus != status) {
-      _revealId++;
-      _isRevealing = true;
-    } else if (status != RecommendationStatus.loading &&
-        status != RecommendationStatus.success) {
-      _isRevealing = false;
-    }
-    _previousRecommendationStatus = status;
-  }
-
-  void _requestRecommendation() {
-    if (_isRevealing ||
-        _controller.recommendationStatus == RecommendationStatus.loading) {
+    if (status == RecommendationStatus.noMatch ||
+        status == RecommendationStatus.error) {
+      if (_preferencesScroll.hasClients && _preferencesScroll.offset > 0) {
+        if (ThurayaMotion.reduce(context)) {
+          _preferencesScroll.jumpTo(0);
+        } else {
+          unawaited(
+            _preferencesScroll.animateTo(
+              0,
+              duration: ThurayaMotion.surface,
+              curve: Curves.easeOutCubic,
+            ),
+          );
+        }
+      }
       return;
     }
+    if (_presenting || status != RecommendationStatus.success) {
+      return;
+    }
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    _presenting = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_showResult());
+    });
+  }
+
+  void _request() {
+    if (_presenting) return;
     FocusScope.of(context).unfocus();
     unawaited(_controller.requestRecommendation());
   }
 
-  void _goBack() {
-    FocusScope.of(context).unfocus();
-    if (_controller.recommendationStatus != RecommendationStatus.idle) {
-      _controller.changeSelections();
-    } else if (_controller.step > 0) {
-      _controller.previousStep();
-    } else {
-      Navigator.of(context).maybePop();
+  Future<void> _showResult() async {
+    if (ModalRoute.of(context)?.isCurrent == false) {
+      _presenting = false;
+      _controller.dismissRecommendation();
+      return;
     }
+    final result = _controller.recommendation;
+    if (result == null) {
+      _presenting = false;
+      return;
+    }
+    final chooseAgain = await showThurayaResultSheet<bool>(
+      context,
+      builder: (_) => ThurayaResultReveal(
+        isReady: true,
+        child: ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) => ChooseRestaurantResult(
+            recommendation: _controller.recommendation ?? result,
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    _presenting = false;
+    _controller.dismissRecommendation();
+    if (chooseAgain == true && ModalRoute.of(context)?.isCurrent != false) {
+      _request();
+    }
+  }
+
+  Future<void> _showNeighborhoods() async {
+    _controller.updateNeighborhoodQuery('');
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      barrierColor: AppColors.primary.withValues(alpha: .22),
+      backgroundColor: AppColors.surface,
+      constraints: const BoxConstraints(maxWidth: 560),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      builder: (_) => _NeighborhoodSheet(controller: _controller),
+    );
+    if (mounted) _controller.updateNeighborhoodQuery('');
   }
 
   @override
@@ -109,7 +143,6 @@ class _ChooseRestaurantPageState extends State<ChooseRestaurantPage> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       key: const ValueKey('choose-restaurant-page'),
-      resizeToAvoidBottomInset: true,
       backgroundColor: AppColors.background,
       bottomNavigationBar: const ThurayaBottomNavigationBar(
         selectedTab: ThurayaNavigationTab.chooseRestaurant,
@@ -117,1335 +150,438 @@ class _ChooseRestaurantPageState extends State<ChooseRestaurantPage> {
       body: SafeArea(
         bottom: false,
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _ChooseHeader(title: l10n.chooseRestaurant, onBack: _goBack),
-            Expanded(child: _buildBody(l10n)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBody(AppLocalizations l10n) {
-    return switch (_controller.lookupStatus) {
-      ChooseLookupStatus.idle ||
-      ChooseLookupStatus.loading => const _CenteredStatus(
-        key: ValueKey('choose-lookups-loading'),
-        loading: true,
-      ),
-      ChooseLookupStatus.error => _CenteredStatus(
-        key: const ValueKey('choose-lookups-error'),
-        icon: Icons.cloud_off_rounded,
-        message: l10n.chooseLookupError,
-        actionLabel: l10n.retry,
-        onAction: _controller.initialize,
-      ),
-      ChooseLookupStatus.ready => _buildReadyBody(l10n),
-    };
-  }
-
-  Widget _buildReadyBody(AppLocalizations l10n) {
-    final status = _controller.recommendationStatus;
-    final recommendation = _controller.recommendation;
-    if (status == RecommendationStatus.loading ||
-        (status == RecommendationStatus.success && recommendation != null)) {
-      final ready =
-          status == RecommendationStatus.success && recommendation != null;
-      return Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 20),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: SizedBox.expand(
-              child: ThurayaResultReveal(
-                key: ValueKey('choose-reveal-$_revealId'),
-                isReady: ready,
-                loadingMessage: l10n.chooseLoading,
-                onRevealed: () => _isRevealing = false,
-                child: ready
-                    ? _RecommendationResult(
-                        recommendation: recommendation,
-                        onViewRestaurant: _openRestaurant,
-                        onChooseAnother: _requestRecommendation,
-                        onChangeSelections: _controller.changeSelections,
-                      )
-                    : null,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-    if (status == RecommendationStatus.noMatch) {
-      return _RecommendationMessage(
-        key: const ValueKey('choose-no-match'),
-        icon: Icons.travel_explore_rounded,
-        title: l10n.noMatchTitle,
-        subtitle: l10n.noMatchSubtitle,
-        primaryLabel: l10n.editSelections,
-        onPrimary: _controller.changeSelections,
-        secondaryLabel: l10n.chooseAnother,
-        onSecondary: _requestRecommendation,
-      );
-    }
-    if (status == RecommendationStatus.error) {
-      return _RecommendationMessage(
-        key: const ValueKey('choose-request-error'),
-        icon: Icons.sentiment_dissatisfied_rounded,
-        title: l10n.chooseRequestError,
-        primaryLabel: l10n.retry,
-        onPrimary: _requestRecommendation,
-        secondaryLabel: l10n.changeSelections,
-        onSecondary: _controller.changeSelections,
-      );
-    }
-    return Column(
-      children: [
-        _ProgressHeader(step: _controller.step, l10n: l10n),
-        Expanded(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 280),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(.06, 0),
-                  end: Offset.zero,
-                ).animate(animation),
-                child: child,
-              ),
-            ),
-            child: switch (_controller.step) {
-              0 => _PriceStep(
-                key: const ValueKey('choose-price-step'),
-                priceLevels: _controller.priceLevels,
-                selectedIds: _controller.selectedPriceLevelIds,
-                onToggle: _controller.togglePriceLevel,
-              ),
-              1 => _CategoryStep(
-                key: const ValueKey('choose-category-step'),
-                categories: _controller.categories,
-                allSelected: _controller.allCategoriesSelected,
-                selectedIds: _controller.selectedCategoryIds,
-                onAllCategories: _controller.useAllCategories,
-                onToggle: _controller.toggleCategory,
-              ),
-              _ => _NeighborhoodStep(
-                key: const ValueKey('choose-neighborhood-step'),
-                searchController: _neighborhoodSearchController,
-                neighborhoods: _controller.filteredNeighborhoods,
-                allNeighborhoods: _controller.neighborhoods,
-                allNeighborhoodsSelected:
-                    _controller.selectedNeighborhoodIds.isEmpty,
-                selectedIds: _controller.selectedNeighborhoodIds,
-                onSearchChanged: _controller.updateNeighborhoodQuery,
-                onAllNeighborhoods: _controller.useAllNeighborhoods,
-                onToggle: _controller.toggleNeighborhood,
-              ),
-            },
-          ),
-        ),
-        _StepAction(
-          isLastStep: _controller.step == 2,
-          enabled: _controller.canContinue,
-          onPressed: _controller.step == 2
-              ? _requestRecommendation
-              : _controller.nextStep,
-        ),
-      ],
-    );
-  }
-
-  void _openRestaurant() {
-    final recommendation = _controller.recommendation;
-    if (recommendation == null) return;
-    Navigator.of(context).pushNamed(
-      AppRouteNames.restaurantDetailsFor(recommendation.selection.id),
-      arguments: recommendation.details ?? recommendation.selection.id,
-    );
-  }
-}
-
-class _ChooseHeader extends StatelessWidget {
-  const _ChooseHeader({required this.title, required this.onBack});
-
-  final String title;
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 68,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: AppSpacing.sm,
-        ),
-        child: Row(
-          children: [
-            IconButton(
-              key: const ValueKey('choose-back'),
-              tooltip: AppLocalizations.of(context).back,
-              onPressed: onBack,
-              icon: const Icon(Icons.arrow_back_rounded),
-              color: AppColors.primary,
-            ),
-            Expanded(
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.cardTitle.copyWith(
-                  color: AppColors.primary,
-                  fontSize: 21,
-                ),
-              ),
-            ),
-            const SizedBox.square(dimension: 48),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ProgressHeader extends StatelessWidget {
-  const _ProgressHeader({required this.step, required this.l10n});
-
-  final int step;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.screen,
-        AppSpacing.xs,
-        AppSpacing.screen,
-        AppSpacing.lg,
-      ),
-      child: Column(
-        children: [
-          Text(
-            '${step + 1} ${l10n.chooseStepOf} 3',
-            key: const ValueKey('choose-step-progress'),
-            style: AppTextStyles.detailsCaption.copyWith(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Row(
-            children: List.generate(
-              3,
-              (index) => Expanded(
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 240),
-                  height: 5,
-                  margin: EdgeInsetsDirectional.only(
-                    end: index == 2 ? 0 : AppSpacing.xs,
-                  ),
-                  decoration: BoxDecoration(
-                    color: index <= step
-                        ? AppColors.primary
-                        : AppColors.panelBorder,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StepHeading extends StatelessWidget {
-  const _StepHeading({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          title,
-          textAlign: TextAlign.start,
-          style: AppTextStyles.screenTitle.copyWith(
-            color: AppColors.textPrimary,
-            fontSize: 26,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xxs),
-        Text(
-          subtitle,
-          textAlign: TextAlign.start,
-          style: AppTextStyles.screenSubtitle.copyWith(
-            color: AppColors.textMuted,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PriceStep extends StatelessWidget {
-  const _PriceStep({
-    super.key,
-    required this.priceLevels,
-    required this.selectedIds,
-    required this.onToggle,
-  });
-
-  final List<RestaurantLookupItemDto> priceLevels;
-  final Set<int> selectedIds;
-  final ValueChanged<int> onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpacing.screen,
-      ),
-      child: Column(
-        children: [
-          _StepHeading(
-            title: l10n.choosePriceTitle,
-            subtitle: l10n.choosePriceSubtitle,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Expanded(
-            child: GridView.builder(
-              key: const ValueKey('choose-price-grid'),
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: AppSpacing.sm,
-                mainAxisSpacing: AppSpacing.sm,
-                childAspectRatio: 1.25,
-              ),
-              itemCount: priceLevels.length,
-              itemBuilder: (context, index) {
-                final item = priceLevels[index];
-                return _PriceCard(
-                  key: ValueKey('choose-price-${item.id}'),
-                  item: item,
-                  selected: selectedIds.contains(item.id),
-                  onTap: () => onToggle(item.id),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PriceCard extends StatelessWidget {
-  const _PriceCard({
-    super.key,
-    required this.item,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final RestaurantLookupItemDto item;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return _SelectableSurface(
-      selected: selected,
-      semanticLabel: ChooseRestaurantArabicLabels.priceName(item.name),
-      onTap: onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Text(
-              ChooseRestaurantArabicLabels.priceSymbol(item.name),
-              style: AppTextStyles.screenTitle.copyWith(
-                color: selected ? AppColors.onPrimary : AppColors.primary,
-                fontSize: 28,
-                letterSpacing: 2,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            ChooseRestaurantArabicLabels.priceName(item.name),
-            style: AppTextStyles.cardTitle.copyWith(
-              color: selected ? AppColors.onPrimary : AppColors.textPrimary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CategoryStep extends StatelessWidget {
-  const _CategoryStep({
-    super.key,
-    required this.categories,
-    required this.allSelected,
-    required this.selectedIds,
-    required this.onAllCategories,
-    required this.onToggle,
-  });
-
-  final List<RestaurantLookupItemDto> categories;
-  final bool allSelected;
-  final Set<int> selectedIds;
-  final VoidCallback onAllCategories;
-  final ValueChanged<int> onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpacing.screen,
-      ),
-      child: Column(
-        children: [
-          _StepHeading(
-            title: l10n.chooseCategoryTitle,
-            subtitle: l10n.chooseCategorySubtitle,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Expanded(
-            child: GridView.builder(
-              key: const ValueKey('choose-category-grid'),
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: AppSpacing.sm,
-                mainAxisSpacing: AppSpacing.sm,
-                childAspectRatio: 1.45,
-              ),
-              itemCount: categories.length + 1,
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return _SelectableSurface(
-                    key: const ValueKey('choose-category-all'),
-                    selected: allSelected,
-                    semanticLabel: l10n.allCuisines,
-                    onTap: onAllCategories,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.restaurant_menu_rounded,
-                          size: 30,
-                          color: allSelected
-                              ? AppColors.onPrimary
-                              : AppColors.primary,
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          l10n.allCuisines,
-                          style: AppTextStyles.cardTitle.copyWith(
-                            color: allSelected
-                                ? AppColors.onPrimary
-                                : AppColors.textPrimary,
-                            fontSize: 17,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-                final item = categories[index - 1];
-                final selected = selectedIds.contains(item.id);
-                return _SelectableSurface(
-                  key: ValueKey('choose-category-${item.id}'),
-                  selected: selected,
-                  semanticLabel: ChooseRestaurantArabicLabels.categoryName(
-                    item.name,
-                  ),
-                  onTap: () => onToggle(item.id),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        ChooseRestaurantArabicLabels.categoryIcon(item.name),
-                        size: 30,
-                        color: selected
-                            ? AppColors.onPrimary
-                            : AppColors.primary,
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        ChooseRestaurantArabicLabels.categoryName(item.name),
-                        style: AppTextStyles.cardTitle.copyWith(
-                          color: selected
-                              ? AppColors.onPrimary
-                              : AppColors.textPrimary,
-                          fontSize: 17,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SelectableSurface extends StatelessWidget {
-  const _SelectableSurface({
-    super.key,
-    required this.selected,
-    required this.semanticLabel,
-    required this.onTap,
-    required this.child,
-  });
-
-  final bool selected;
-  final String semanticLabel;
-  final VoidCallback onTap;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: semanticLabel,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primary : AppColors.surface,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: selected ? AppColors.primary : AppColors.panelBorder,
-            width: selected ? 1.5 : 1,
-          ),
-          boxShadow: selected
-              ? const [
-                  BoxShadow(
-                    color: Color(0x24000666),
-                    blurRadius: 18,
-                    offset: Offset(0, 7),
-                  ),
-                ]
-              : const [
-                  BoxShadow(
-                    color: Color(0x0A000000),
-                    blurRadius: 8,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(24),
-            child: Stack(
-              children: [
-                Center(child: child),
-                if (selected)
-                  const PositionedDirectional(
-                    top: AppSpacing.sm,
-                    end: AppSpacing.sm,
-                    child: Icon(
-                      Icons.check_circle_rounded,
-                      size: 20,
-                      color: AppColors.onPrimary,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NeighborhoodStep extends StatelessWidget {
-  const _NeighborhoodStep({
-    super.key,
-    required this.searchController,
-    required this.neighborhoods,
-    required this.allNeighborhoods,
-    required this.allNeighborhoodsSelected,
-    required this.selectedIds,
-    required this.onSearchChanged,
-    required this.onAllNeighborhoods,
-    required this.onToggle,
-  });
-
-  final TextEditingController searchController;
-  final List<NeighborhoodLookupDto> neighborhoods;
-  final List<NeighborhoodLookupDto> allNeighborhoods;
-  final bool allNeighborhoodsSelected;
-  final Set<int> selectedIds;
-  final ValueChanged<String> onSearchChanged;
-  final VoidCallback onAllNeighborhoods;
-  final ValueChanged<int> onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpacing.screen,
-      ),
-      child: Column(
-        children: [
-          _StepHeading(
-            title: l10n.chooseNeighborhoodTitle,
-            subtitle: l10n.chooseNeighborhoodSubtitle,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          TextField(
-            key: const ValueKey('choose-neighborhood-search'),
-            controller: searchController,
-            onChanged: onSearchChanged,
-            textAlign: TextAlign.start,
-            textInputAction: TextInputAction.search,
-            onTapOutside: (_) => FocusScope.of(context).unfocus(),
-            decoration: InputDecoration(
-              hintText: l10n.searchNeighborhood,
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: searchController.text.isEmpty
-                  ? null
-                  : IconButton(
-                      onPressed: () {
-                        searchController.clear();
-                        onSearchChanged('');
-                      },
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-              filled: true,
-              fillColor: AppColors.surface,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: 14,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
-                borderSide: const BorderSide(color: AppColors.panelBorder),
-              ),
-            ),
-          ),
-          if (selectedIds.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.sm),
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                l10n.selectedNeighborhoods,
-                style: AppTextStyles.detailsCaption.copyWith(
-                  fontWeight: FontWeight.w700,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(start: 14, top: 8),
+                child: BackButton(
+                  color: AppColors.primary,
+                  onPressed: Navigator.of(context).maybePop,
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.xs),
-            SizedBox(
-              height: 38,
-              child: ListView.separated(
-                key: const ValueKey('choose-selected-neighborhoods'),
-                scrollDirection: Axis.horizontal,
-                itemCount: selectedIds.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 6),
-                itemBuilder: (context, index) {
-                  final id = selectedIds.elementAt(index);
-                  final neighborhood = neighborhoodsForId(id);
-                  return InputChip(
-                    label: Text(neighborhood?.nameAr ?? ''),
-                    onDeleted: () => onToggle(id),
-                    deleteIcon: const Icon(Icons.close_rounded, size: 16),
-                    backgroundColor: const Color(0xFFECECF7),
-                    side: BorderSide.none,
-                    shape: const StadiumBorder(),
-                    labelStyle: AppTextStyles.detailsCaption.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w700,
+            Expanded(
+              child: ListenableBuilder(
+                listenable: _controller,
+                builder: (context, _) => switch (_controller.lookupStatus) {
+                  ChooseLookupStatus.idle ||
+                  ChooseLookupStatus.loading => Center(
+                    key: const ValueKey('choose-lookups-loading'),
+                    child: CircularProgressIndicator(
+                      semanticsLabel: l10n.phase4PickerLoading,
                     ),
-                  );
+                  ),
+                  ChooseLookupStatus.error => Center(
+                    key: const ValueKey('choose-lookups-error'),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.screen),
+                      child: _PickerNotice(
+                        icon: Icons.cloud_off_outlined,
+                        message: l10n.chooseLookupError,
+                        action: l10n.retry,
+                        onAction: _controller.initialize,
+                      ),
+                    ),
+                  ),
+                  ChooseLookupStatus.ready => _buildPreferences(context, l10n),
                 },
               ),
             ),
           ],
-          const SizedBox(height: AppSpacing.sm),
-          Expanded(
-            child: ListView.separated(
-              key: const ValueKey('choose-neighborhood-list'),
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              itemCount: neighborhoods.length + 1,
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return _NeighborhoodTile(
-                    key: const ValueKey('choose-all-neighborhoods'),
-                    title: l10n.allNeighborhoods,
-                    subtitle: l10n.allNeighborhoodsHint,
-                    selected: allNeighborhoodsSelected,
-                    icon: Icons.public_rounded,
-                    onTap: onAllNeighborhoods,
-                  );
-                }
-                final neighborhood = neighborhoods[index - 1];
-                return _NeighborhoodTile(
-                  key: ValueKey('choose-neighborhood-${neighborhood.id}'),
-                  title: neighborhood.nameAr,
-                  subtitle: neighborhood.cityAr,
-                  selected: selectedIds.contains(neighborhood.id),
-                  icon: Icons.location_on_outlined,
-                  onTap: () => onToggle(neighborhood.id),
-                );
-              },
-            ),
-          ),
-          if (neighborhoods.isEmpty && searchController.text.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Text(
-                l10n.noNeighborhoodResults,
-                style: AppTextStyles.screenSubtitle,
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }
 
-  NeighborhoodLookupDto? neighborhoodsForId(int id) {
-    for (final neighborhood in allNeighborhoods) {
-      if (neighborhood.id == id) return neighborhood;
-    }
-    return null;
-  }
-}
+  Widget _buildPreferences(BuildContext context, AppLocalizations l10n) {
+    final status = _controller.recommendationStatus;
+    final loading = status == RecommendationStatus.loading;
+    final editingEnabled = !loading && status != RecommendationStatus.success;
+    final selected = _controller.neighborhoods
+        .where((item) => _controller.selectedNeighborhoodIds.contains(item.id))
+        .map((item) => _neighborhoodLabel(context, item))
+        .join(l10n.localeName.startsWith('ar') ? '، ' : ', ');
+    final hasPreferences =
+        _controller.selectedPriceLevelIds.isNotEmpty ||
+        _controller.selectedCategoryIds.isNotEmpty ||
+        _controller.selectedNeighborhoodIds.isNotEmpty;
 
-class _NeighborhoodTile extends StatelessWidget {
-  const _NeighborhoodTile({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.selected,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String title;
-  final String subtitle;
-  final bool selected;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: title,
-      child: Material(
-        color: selected ? const Color(0xFFEDEDF7) : AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            constraints: const BoxConstraints(minHeight: 64),
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
-            ),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: selected ? AppColors.primary : AppColors.panelBorder,
-                width: selected ? 1.4 : 1,
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ListView(
+                key: const ValueKey('choose-preferences'),
+                controller: _preferencesScroll,
+                padding: const EdgeInsetsDirectional.fromSTEB(22, 12, 22, 20),
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.chooseRestaurant,
+                      style: AppTextStyles.detailsTitle.copyWith(
+                        fontSize: 34,
+                        height: 1.13,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    l10n.phase4PickerIntro,
+                    style: AppTextStyles.screenSubtitle,
+                  ),
+                  if (status == RecommendationStatus.noMatch) ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    _PickerNotice(
+                      key: const ValueKey('choose-no-match'),
+                      icon: Icons.search_off_rounded,
+                      message: l10n.noMatchTitle,
+                      detail: l10n.noMatchSubtitle,
+                      action: hasPreferences
+                          ? l10n.phase4ResetPreferences
+                          : null,
+                      onAction: hasPreferences
+                          ? _controller.resetPreferences
+                          : null,
+                    ),
+                  ],
+                  if (status == RecommendationStatus.error) ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    _PickerNotice(
+                      key: const ValueKey('choose-request-error'),
+                      icon: Icons.cloud_off_outlined,
+                      message: l10n.chooseRequestError,
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.xl),
+                  if (_controller.categories.isNotEmpty) ...[
+                    _PreferenceHeading(
+                      icon: Icons.restaurant_menu_rounded,
+                      label: l10n.cuisines,
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 0,
+                      children: [
+                        for (final item in _controller.categories)
+                          RestaurantFilterChoice(
+                            key: ValueKey('choose-category-${item.id}'),
+                            selected: _controller.selectedCategoryIds.contains(
+                              item.id,
+                            ),
+                            label: Text(
+                              HomeDesign.categoryLabel(l10n, item.name),
+                            ),
+                            onSelected: editingEnabled
+                                ? (_) => _controller.toggleCategory(item.id)
+                                : null,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                  ],
+                  if (_controller.priceLevels.isNotEmpty) ...[
+                    _PreferenceHeading(
+                      icon: Icons.payments_outlined,
+                      label: l10n.price,
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 5,
+                      runSpacing: 0,
+                      children: [
+                        for (final item in _controller.priceLevels)
+                          RestaurantFilterChoice(
+                            key: ValueKey('choose-price-${item.id}'),
+                            selected: _controller.selectedPriceLevelIds
+                                .contains(item.id),
+                            label: Text(HomeDesign.priceLabel(l10n, item.name)),
+                            onSelected: editingEnabled
+                                ? (_) => _controller.togglePriceLevel(item.id)
+                                : null,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                  ],
+                  if (_controller.neighborhoods.isNotEmpty) ...[
+                    _PreferenceHeading(
+                      icon: Icons.location_on_outlined,
+                      label: l10n.restaurantLocation,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Material(
+                      color: AppColors.surface,
+                      shape: RoundedRectangleBorder(
+                        side: const BorderSide(color: AppColors.panelBorder),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        key: const ValueKey('choose-neighborhoods'),
+                        title: Text(
+                          selected.isEmpty ? l10n.allNeighborhoods : selected,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.screenSubtitle.copyWith(
+                            color: selected.isEmpty
+                                ? AppColors.textSecondary
+                                : AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        trailing: const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: AppColors.textSecondary,
+                        ),
+                        onTap: editingEnabled ? _showNeighborhoods : null,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: selected ? AppColors.primary : AppColors.panel,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    icon,
-                    size: 21,
-                    color: selected ? AppColors.onPrimary : AppColors.primary,
-                  ),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(22, 8, 22, 8),
+              child: FilledButton.icon(
+                key: const ValueKey('choose-submit'),
+                onPressed: editingEnabled ? _request : null,
+                style: ThurayaResultReveal.primaryActionStyle(),
+                icon: loading
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.restaurant_rounded, size: 20),
+                label: Text(
+                  loading
+                      ? l10n.phase4PickerSelecting
+                      : status == RecommendationStatus.error
+                      ? l10n.retry
+                      : l10n.chooseRestaurant,
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.detailsAwardTitle.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      if (subtitle.trim().isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.detailsCaption,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 150),
-                  child: Icon(
-                    selected
-                        ? Icons.check_circle_rounded
-                        : Icons.circle_outlined,
-                    key: ValueKey(selected),
-                    color: selected ? AppColors.primary : AppColors.panelBorder,
-                    size: 23,
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _StepAction extends StatelessWidget {
-  const _StepAction({
-    required this.isLastStep,
-    required this.enabled,
-    required this.onPressed,
+String _neighborhoodLabel(BuildContext context, NeighborhoodLookupDto item) {
+  final arabic = Localizations.localeOf(context).languageCode == 'ar';
+  final local = (arabic ? item.nameAr : item.nameEn).trim();
+  return local.isNotEmpty ? local : (arabic ? item.nameEn : item.nameAr).trim();
+}
+
+class _PreferenceHeading extends StatelessWidget {
+  const _PreferenceHeading({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Row(
+      children: [
+        Icon(icon, size: 20, color: AppColors.primary),
+        const SizedBox(width: 9),
+        Flexible(child: Text(label, style: AppTextStyles.homeCardTitle)),
+      ],
+    ),
+  );
+}
+
+class _PickerNotice extends StatelessWidget {
+  const _PickerNotice({
+    super.key,
+    required this.icon,
+    required this.message,
+    this.detail,
+    this.action,
+    this.onAction,
   });
 
-  final bool isLastStep;
-  final bool enabled;
-  final VoidCallback onPressed;
+  final IconData icon;
+  final String message;
+  final String? detail;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.panel,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: AppColors.primary, size: 22),
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  message,
+                  style: AppTextStyles.homeCardTitle.copyWith(fontSize: 16),
+                ),
+                if (detail != null) ...[
+                  const SizedBox(height: 4),
+                  Text(detail!, style: AppTextStyles.homeCategory),
+                ],
+                if (action != null)
+                  TextButton(onPressed: onAction, child: Text(action!)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _NeighborhoodSheet extends StatelessWidget {
+  const _NeighborhoodSheet({required this.controller});
+
+  final ChooseRestaurantController controller;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.screen,
-        AppSpacing.xs,
-        AppSpacing.screen,
-        AppSpacing.md,
-      ),
-      child: Column(
-        children: [
-          _PrimaryButton(
-            key: const ValueKey('choose-step-action'),
-            label: isLastStep ? l10n.chooseRestaurant : l10n.next,
-            icon: isLastStep
-                ? Icons.auto_awesome_rounded
-                : Icons.arrow_forward_rounded,
-            onPressed: enabled ? onPressed : null,
-          ),
-          if (!enabled) ...[
-            const SizedBox(height: 6),
-            Text(
-              l10n.selectionRequired,
-              style: AppTextStyles.detailsCaption.copyWith(
-                color: AppColors.textMuted,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _RecommendationResult extends StatelessWidget {
-  const _RecommendationResult({
-    required this.recommendation,
-    required this.onViewRestaurant,
-    required this.onChooseAnother,
-    required this.onChangeSelections,
-  });
-
-  final ChooseRestaurantRecommendation recommendation;
-  final VoidCallback onViewRestaurant;
-  final VoidCallback onChooseAnother;
-  final VoidCallback onChangeSelections;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final data = _RecommendationViewData.fromRecommendation(
-      recommendation,
-      languageCode: Localizations.localeOf(context).languageCode,
-    );
-    return Column(
-      key: const ValueKey('choose-recommendation-result'),
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Center(
-          child: ThurayaLogo(width: 44, height: 44, semanticLabel: null),
-        ),
-        const SizedBox(height: 20),
-        Text(
-          l10n.recommendationTitle,
-          textAlign: TextAlign.center,
-          style: AppTextStyles.screenSubtitle.copyWith(
-            color: AppColors.textMuted,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          data.name,
-          key: const ValueKey('choose-result-name'),
-          textAlign: TextAlign.center,
-          style: AppTextStyles.screenTitle.copyWith(fontSize: 28, height: 1.35),
-        ),
-        const SizedBox(height: 20),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: AspectRatio(
-            aspectRatio: 16 / 10,
-            child: _RecommendationImage(source: data.image),
-          ),
-        ),
-        if (data.hasThurayaStar) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: ThurayaStarBadge(
-              key: const ValueKey('choose-recommendation-thuraya-star'),
-              hasThurayaStar: true,
-              size: 22,
-              variant: ThurayaStarBadgeVariant.compact,
-            ),
-          ),
-        ],
-        if (data.metadata.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            data.metadata,
-            style: AppTextStyles.homeCategory.copyWith(
-              color: AppColors.textMuted,
-            ),
-          ),
-        ],
-        if (data.description.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            data.description,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.screenSubtitle.copyWith(height: 1.55),
-          ),
-        ],
-        if (data.thurayaRating != null || data.userRating != null) ...[
-          const SizedBox(height: AppSpacing.md),
-          const Divider(height: 1, color: AppColors.panelBorder),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.lg,
-            runSpacing: AppSpacing.xs,
-            children: [
-              if (data.thurayaRating case final rating?)
-                _RatingValue(rating: rating, color: AppColors.primary),
-              if (data.userRating case final rating?)
-                _RatingValue(
-                  rating: rating,
-                  count: data.reviewCount,
-                  color: AppColors.secondary,
-                ),
-            ],
-          ),
-        ],
-        const SizedBox(height: 28),
-        FilledButton.icon(
-          key: const ValueKey('choose-view-restaurant'),
-          onPressed: onViewRestaurant,
-          icon: const Icon(Icons.restaurant_menu_rounded),
-          label: Text(l10n.viewRestaurant),
-          style: ThurayaResultReveal.primaryActionStyle(),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          key: const ValueKey('choose-another'),
-          onPressed: onChooseAnother,
-          icon: const Icon(Icons.refresh_rounded),
-          label: Text(l10n.chooseAnother),
-          style: _secondaryButtonStyle(),
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          key: const ValueKey('choose-change-selections'),
-          onPressed: onChangeSelections,
-          style: ThurayaResultReveal.secondaryActionStyle(),
-          child: Text(l10n.changeSelections),
-        ),
-      ],
-    );
-  }
-}
-
-class _RatingValue extends StatelessWidget {
-  const _RatingValue({required this.rating, required this.color, this.count});
-
-  final double rating;
-  final Color color;
-  final int? count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.star_rounded, size: 22, color: color),
-          const SizedBox(width: 4),
-          Text(
-            _formatRating(rating),
-            style: AppTextStyles.homeRating.copyWith(
-              color: color == AppColors.primary
-                  ? AppColors.primary
-                  : AppColors.textPrimary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (count != null && count! > 0) ...[
-            const SizedBox(width: 4),
-            Text('($count)', style: AppTextStyles.detailsCaption),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _RecommendationImage extends StatelessWidget {
-  const _RecommendationImage({required this.source});
-
-  final String? source;
-
-  @override
-  Widget build(BuildContext context) {
-    final fallback = Image.asset(
-      AppAssets.restaurantDetailsCover,
-      key: const ValueKey('choose-result-image-fallback'),
-      fit: BoxFit.cover,
-      width: double.infinity,
-      height: double.infinity,
-    );
-    final value = source?.trim();
-    if (value == null || value.isEmpty) return fallback;
-    final url = _absoluteMediaUrl(value);
-    return Image.network(
-      url,
-      key: const ValueKey('choose-result-image'),
-      fit: BoxFit.cover,
-      width: double.infinity,
-      height: double.infinity,
-      errorBuilder: (_, _, _) => fallback,
-      loadingBuilder: (_, child, progress) => progress == null
-          ? child
-          : Stack(
-              fit: StackFit.expand,
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) => SizedBox(
+            height: constraints.maxHeight * .84,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                fallback,
-                const ColoredBox(
-                  color: Color(0x66FFFFFF),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColors.primary,
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 8, 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.phase4Neighborhoods,
+                          style: AppTextStyles.cardTitle,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).closeButtonTooltip,
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 2, 20, 6),
+                  child: TextField(
+                    key: const ValueKey('choose-neighborhood-search'),
+                    textInputAction: TextInputAction.search,
+                    onChanged: controller.updateNeighborhoodQuery,
+                    decoration: InputDecoration(
+                      hintText: l10n.searchNeighborhood,
+                      hintStyle: AppTextStyles.homeCategory,
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      filled: true,
+                      fillColor: AppColors.background,
+                      enabledBorder: OutlineInputBorder(
+                        borderSide: const BorderSide(
+                          color: AppColors.panelBorder,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
+                  ),
+                ),
+                Expanded(
+                  child: ListenableBuilder(
+                    listenable: controller,
+                    builder: (context, _) {
+                      final items = controller.filteredNeighborhoods;
+                      return ListView.builder(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        itemCount: 1 + (items.isEmpty ? 1 : items.length),
+                        itemBuilder: (context, index) {
+                          if (index == 0) {
+                            return CheckboxListTile(
+                              title: Text(l10n.allNeighborhoods),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                              ),
+                              value: controller.selectedNeighborhoodIds.isEmpty,
+                              onChanged: (_) =>
+                                  controller.useAllNeighborhoods(),
+                            );
+                          }
+                          if (items.isEmpty) {
+                            return Padding(
+                              padding: const EdgeInsets.all(AppSpacing.screen),
+                              child: Text(
+                                l10n.noNeighborhoodResults,
+                                style: AppTextStyles.screenSubtitle,
+                              ),
+                            );
+                          }
+                          final item = items[index - 1];
+                          return CheckboxListTile(
+                            key: ValueKey('choose-neighborhood-${item.id}'),
+                            title: Text(_neighborhoodLabel(context, item)),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                            ),
+                            value: controller.selectedNeighborhoodIds.contains(
+                              item.id,
+                            ),
+                            onChanged: (_) =>
+                                controller.toggleNeighborhood(item.id),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
+                  child: FilledButton(
+                    key: const ValueKey('choose-neighborhood-done'),
+                    style: ThurayaResultReveal.primaryActionStyle(),
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(l10n.wheelDismissResult),
                   ),
                 ),
               ],
             ),
-    );
-  }
-}
-
-class _RecommendationMessage extends StatelessWidget {
-  const _RecommendationMessage({
-    super.key,
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    required this.primaryLabel,
-    required this.onPrimary,
-    required this.secondaryLabel,
-    required this.onSecondary,
-  });
-
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final String primaryLabel;
-  final VoidCallback onPrimary;
-  final String secondaryLabel;
-  final VoidCallback onSecondary;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 84,
-              height: 84,
-              decoration: const BoxDecoration(
-                color: Color(0xFFEDEDF7),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: AppColors.primary, size: 38),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.cardTitle,
-            ),
-            if (subtitle != null) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                subtitle!,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.screenSubtitle,
-              ),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            _PrimaryButton(label: primaryLabel, onPressed: onPrimary),
-            const SizedBox(height: AppSpacing.xs),
-            TextButton(onPressed: onSecondary, child: Text(secondaryLabel)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CenteredStatus extends StatelessWidget {
-  const _CenteredStatus({
-    super.key,
-    this.loading = false,
-    this.icon,
-    this.message,
-    this.actionLabel,
-    this.onAction,
-  });
-
-  final bool loading;
-  final IconData? icon;
-  final String? message;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (loading)
-              const CircularProgressIndicator(color: AppColors.primary)
-            else
-              Icon(icon, color: AppColors.primary, size: 42),
-            if (message != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                message!,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.screenSubtitle,
-              ),
-            ],
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: AppSpacing.lg),
-              FilledButton(onPressed: onAction, child: Text(actionLabel!)),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PrimaryButton extends StatelessWidget {
-  const _PrimaryButton({
-    super.key,
-    required this.label,
-    this.icon,
-    required this.onPressed,
-  });
-
-  final String label;
-  final IconData? icon;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
-      child: FilledButton.icon(
-        onPressed: onPressed,
-        icon: icon == null ? const SizedBox.shrink() : Icon(icon, size: 20),
-        label: Text(label),
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.onPrimary,
-          disabledBackgroundColor: AppColors.panelBorder,
-          disabledForegroundColor: AppColors.textMuted,
-          elevation: onPressed == null ? 0 : 3,
-          shadowColor: const Color(0x33000666),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
           ),
-          textStyle: AppTextStyles.cardTitle.copyWith(fontSize: 17),
         ),
       ),
     );
   }
 }
-
-ButtonStyle _secondaryButtonStyle() {
-  return OutlinedButton.styleFrom(
-    minimumSize: const Size.fromHeight(52),
-    foregroundColor: AppColors.primary,
-    side: const BorderSide(color: AppColors.primary),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-    textStyle: AppTextStyles.detailsAwardTitle.copyWith(
-      fontWeight: FontWeight.w700,
-    ),
-  );
-}
-
-class _RecommendationViewData {
-  const _RecommendationViewData({
-    required this.name,
-    required this.description,
-    required this.metadata,
-    required this.image,
-    required this.hasThurayaStar,
-    required this.thurayaRating,
-    required this.userRating,
-    required this.reviewCount,
-  });
-
-  factory _RecommendationViewData.fromRecommendation(
-    ChooseRestaurantRecommendation recommendation, {
-    required String languageCode,
-  }) {
-    final selection = recommendation.selection;
-    final details = recommendation.details;
-    final categories = (details?.categories ?? selection.categories)
-        .map(
-          (category) => languageCode == 'ar'
-              ? ChooseRestaurantArabicLabels.categoryName(category.name)
-              : category.name,
-        )
-        .toSet()
-        .join(languageCode == 'ar' ? '، ' : ', ');
-    final neighborhood =
-        details?.localizedNeighborhood(languageCode).trim().isNotEmpty == true
-        ? details!.localizedNeighborhood(languageCode).trim()
-        : selection.localizedNeighborhood(languageCode).trim();
-    final rawPriceName =
-        details?.priceLevelName ?? selection.priceLevelName ?? '';
-    final priceName = languageCode == 'ar'
-        ? ChooseRestaurantArabicLabels.priceName(rawPriceName)
-        : rawPriceName;
-    final photos = details?.photos ?? const <RestaurantPhotoDto>[];
-    final coverPhotos = photos.where((photo) => photo.isCoverPhoto);
-    final photo = photos.isEmpty
-        ? selection.mainPhotoUrl
-        : (coverPhotos.isNotEmpty ? coverPhotos.first : photos.first).url;
-    final thurayaValue = details?.thurayaReviewSummary.averageRating;
-    final thurayaCount = details?.thurayaReviewSummary.totalReviews ?? 0;
-    final userValue =
-        details?.reviewSummary.userRatingAverage ?? selection.userRatingAverage;
-    final reviewCount =
-        details?.reviewSummary.reviewCount ?? selection.reviewCount;
-
-    return _RecommendationViewData(
-      name: details?.localizedName(languageCode).trim().isNotEmpty == true
-          ? details!.localizedName(languageCode).trim()
-          : selection.localizedName(languageCode).trim(),
-      description:
-          details?.localizedDescription(languageCode).trim().isNotEmpty == true
-          ? details!.localizedDescription(languageCode).trim()
-          : selection.localizedDescription(languageCode).trim(),
-      metadata: [
-        categories,
-        neighborhood,
-        priceName,
-      ].where((value) => value.isNotEmpty).join(' • '),
-      image: photo,
-      hasThurayaStar: details?.hasThurayaStar ?? selection.hasThurayaStar,
-      thurayaRating: thurayaValue == null || thurayaCount <= 0
-          ? null
-          : (thurayaValue / 2).clamp(0, 5).toDouble(),
-      userRating: userValue == null || reviewCount <= 0
-          ? null
-          : userValue.clamp(0, 5).toDouble(),
-      reviewCount: reviewCount,
-    );
-  }
-
-  final String name;
-  final String description;
-  final String metadata;
-  final String? image;
-  final bool hasThurayaStar;
-  final double? thurayaRating;
-  final double? userRating;
-  final int reviewCount;
-}
-
-String _absoluteMediaUrl(String value) {
-  if (value.startsWith('http://') || value.startsWith('https://')) return value;
-  final normalized = value.startsWith('/') ? value.substring(1) : value;
-  final base = ApiConfig.baseUrl.endsWith('/')
-      ? Uri.parse(ApiConfig.baseUrl)
-      : Uri.parse('${ApiConfig.baseUrl}/');
-  return base.resolve(normalized).toString();
-}
-
-String _formatRating(double rating) => rating == rating.roundToDouble()
-    ? rating.toStringAsFixed(0)
-    : rating.toStringAsFixed(1);
