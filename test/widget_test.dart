@@ -9,9 +9,21 @@ import 'package:thuraya/core/routing/app_route_names.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/features/home/models/supported_map_region.dart';
 import 'package:thuraya/features/home/presentation/widgets/thuraya_map.dart';
+import 'package:thuraya/features/home/services/thuraya_map_style_loader.dart';
 import 'package:thuraya/features/restaurants/data/mock_restaurants.dart';
 import 'package:thuraya/features/restaurants/models/restaurant.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
+
+Future<void> _prepareEnglishMap(WidgetTester tester) async {
+  // The localized style reads an asset outside the test's fake clock.
+  rootBundle.evict(ThurayaMap.customStyleAsset);
+  await tester.runAsync(
+    () => ThurayaMapStyleLoader.loadForCurrentPlatform(
+      styleAsset: ThurayaMap.customStyleAsset,
+      languageCode: 'en',
+    ),
+  );
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -150,6 +162,7 @@ void main() {
     tester,
   ) async {
     dispatcher.localesTestValue = const [Locale('en', 'US')];
+    await _prepareEnglishMap(tester);
     await tester.pumpWidget(const ThurayaApp());
     await tester.pumpAndSettle();
 
@@ -162,6 +175,7 @@ void main() {
     tester,
   ) async {
     dispatcher.localesTestValue = const [Locale('fr', 'FR')];
+    await _prepareEnglishMap(tester);
     FlutterSecureStorage.setMockInitialValues({});
     final locale = AppLocaleController();
     addTearDown(locale.dispose);
@@ -286,6 +300,7 @@ void main() {
     tester,
   ) async {
     dispatcher.localesTestValue = const [Locale('en', 'US')];
+    await _prepareEnglishMap(tester);
     await tester.pumpWidget(const ThurayaApp());
     await tester.pumpAndSettle();
 
