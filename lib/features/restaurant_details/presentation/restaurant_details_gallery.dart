@@ -1,8 +1,10 @@
 part of 'restaurant_details_redesigned_page.dart';
 
-class _HeroGallery extends StatefulWidget {
+class _HeroGallery extends StatelessWidget {
   const _HeroGallery({
     required this.data,
+    required this.photos,
+    required this.onViewAll,
     required this.isFavorite,
     required this.updatingFavorite,
     required this.onFavorite,
@@ -10,133 +12,183 @@ class _HeroGallery extends StatefulWidget {
   });
 
   final _ViewData data;
+  final List<_PhotoData> photos;
+  final VoidCallback onViewAll;
   final bool isFavorite;
   final bool updatingFavorite;
   final VoidCallback onFavorite;
   final ValueChanged<Rect?> onShare;
 
   @override
-  State<_HeroGallery> createState() => _HeroGalleryState();
-}
-
-class _HeroGalleryState extends State<_HeroGallery> {
-  int _current = 0;
-
-  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final photos = widget.data.photos;
-    final viewport = MediaQuery.sizeOf(context);
-    final height = (viewport.width * .72).clamp(
-      184.0,
-      (viewport.height * .43).clamp(198.0, 414.0),
-    );
-    return SizedBox(
-      height: photos.isEmpty ? 166 : height,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (photos.isEmpty)
-            _PhotoPlaceholder(
-              key: const ValueKey('restaurant-details-hero-image'),
-              branded: true,
-              label: l10n.noPhotosAvailable,
-            )
-          else
-            PageView.builder(
-              key: const ValueKey('restaurant-details-hero-image'),
-              itemCount: photos.length,
-              onPageChanged: (index) => setState(() => _current = index),
-              itemBuilder: (context, index) {
-                final photo = photos[index];
-                final image = _DetailPhoto(
-                  photo: photo,
-                  decodeForLayout: true,
-                  brandedFallback: true,
-                );
-                return _OpenPhoto(
-                  photo: photo,
-                  index: index,
-                  total: photos.length,
-                  onTap: () => _openViewer(context, photos, index),
-                  child: index == 0
-                      ? RestaurantCoverHero(
-                          restaurantId: widget.data.id,
-                          child: image,
-                        )
-                      : image,
-                );
-              },
-            ),
-          PositionedDirectional(
-            start: AppSpacing.md,
-            end: AppSpacing.md,
-            top: AppSpacing.sm,
-            child: Row(
-              children: [
-                _PhotoControl(
-                  key: const ValueKey('restaurant-details-back'),
-                  label: l10n.back,
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const BackButtonIcon(),
+    final previewCount = photos.length.clamp(0, 5);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(
+                  top: AppSpacing.xs,
+                  bottom: AppSpacing.sm,
                 ),
-                const Spacer(),
-                _PhotoControl(
-                  key: const ValueKey('restaurant-details-favorite'),
-                  label: widget.isFavorite
-                      ? l10n.removeFromFavorites
-                      : l10n.addToFavorites,
-                  onPressed: widget.updatingFavorite ? null : widget.onFavorite,
-                  isSelected: widget.isFavorite,
-                  child: widget.updatingFavorite
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : AnimatedSwitcher(
-                          duration: ThurayaMotion.duration(
-                            context,
-                            ThurayaMotion.feedback,
-                          ),
-                          child: Icon(
-                            widget.isFavorite
-                                ? Icons.favorite_rounded
-                                : Icons.favorite_border_rounded,
-                            key: ValueKey(widget.isFavorite),
-                          ),
-                        ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Builder(
-                  builder: (buttonContext) => _PhotoControl(
-                    key: const ValueKey('restaurant-details-share'),
-                    label: l10n.share,
-                    onPressed: () {
-                      final box = buttonContext.findRenderObject() as RenderBox;
-                      widget.onShare(box.localToGlobal(Offset.zero) & box.size);
-                    },
-                    child: const Icon(Icons.ios_share_rounded),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (photos.isNotEmpty)
-            PositionedDirectional(
-              end: AppSpacing.md,
-              bottom: AppSpacing.sm,
-              child: _PhotoCount(
-                current: _current.clamp(0, photos.length - 1),
-                total: photos.length,
-                onPressed: () => _openViewer(
-                  context,
-                  photos,
-                  _current.clamp(0, photos.length - 1),
+                child: Row(
+                  children: [
+                    _PhotoControl(
+                      key: const ValueKey('restaurant-details-back'),
+                      label: l10n.back,
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const BackButtonIcon(),
+                    ),
+                    const Spacer(),
+                    _PhotoControl(
+                      key: const ValueKey('restaurant-details-favorite'),
+                      label: isFavorite
+                          ? l10n.removeFromFavorites
+                          : l10n.addToFavorites,
+                      onPressed: updatingFavorite ? null : onFavorite,
+                      isSelected: isFavorite,
+                      child: updatingFavorite
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : AnimatedSwitcher(
+                              duration: ThurayaMotion.duration(
+                                context,
+                                ThurayaMotion.feedback,
+                              ),
+                              child: Icon(
+                                isFavorite
+                                    ? Icons.favorite_rounded
+                                    : Icons.favorite_border_rounded,
+                                key: ValueKey(isFavorite),
+                              ),
+                            ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Builder(
+                      builder: (buttonContext) => _PhotoControl(
+                        key: const ValueKey('restaurant-details-share'),
+                        label: l10n.share,
+                        onPressed: () {
+                          final box =
+                              buttonContext.findRenderObject() as RenderBox;
+                          onShare(box.localToGlobal(Offset.zero) & box.size);
+                        },
+                        child: const Icon(Icons.ios_share_rounded),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-        ],
+              ClipRRect(
+                key: const ValueKey('restaurant-details-hero-image'),
+                borderRadius: BorderRadius.circular(20),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final heightLimit =
+                        (MediaQuery.sizeOf(context).height * .32).clamp(
+                          170.0,
+                          312.0,
+                        );
+                    final height = photos.isEmpty
+                        ? 128.0
+                        : (constraints.maxWidth * .54).clamp(
+                            148.0,
+                            heightLimit,
+                          );
+                    return SizedBox(
+                      height: height,
+                      child: switch (previewCount) {
+                        0 => _PhotoPlaceholder(
+                          branded: true,
+                          label: l10n.noPhotosAvailable,
+                        ),
+                        1 => _tile(context, 0),
+                        _ => Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(flex: 3, child: _tile(context, 0)),
+                            const SizedBox(width: AppSpacing.xxs),
+                            Expanded(
+                              flex: 2,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    child: _row(
+                                      context,
+                                      1,
+                                      previewCount == 5 ? 3 : 2,
+                                    ),
+                                  ),
+                                  if (previewCount > 2) ...[
+                                    const SizedBox(height: AppSpacing.xxs),
+                                    Expanded(
+                                      child: _row(
+                                        context,
+                                        previewCount == 5 ? 3 : 2,
+                                        previewCount,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      },
+                    );
+                  },
+                ),
+              ),
+              if (photos.isNotEmpty)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton.icon(
+                    key: const ValueKey('restaurant-details-view-all-photos'),
+                    onPressed: onViewAll,
+                    icon: const Icon(Icons.photo_library_outlined, size: 18),
+                    label: Text(l10n.detailsViewAllPhotos),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
+    );
+  }
+
+  Widget _row(BuildContext context, int start, int end) => Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (var index = start; index < end; index++) ...[
+        if (index > start) const SizedBox(width: AppSpacing.xxs),
+        Expanded(child: _tile(context, index)),
+      ],
+    ],
+  );
+
+  Widget _tile(BuildContext context, int index) {
+    final image = _DetailPhoto(
+      photo: photos[index],
+      decodeForLayout: true,
+      brandedFallback: true,
+    );
+    return _OpenPhoto(
+      key: ValueKey('restaurant-details-preview-$index'),
+      photo: photos[index],
+      index: index,
+      total: photos.length,
+      onTap: () => _openViewer(context, photos, index),
+      child: index == 0
+          ? RestaurantCoverHero(restaurantId: data.id, child: image)
+          : image,
     );
   }
 }
@@ -178,7 +230,7 @@ class _PhotoControl extends StatelessWidget {
 }
 
 class _PhotoPlaceholder extends StatelessWidget {
-  const _PhotoPlaceholder({super.key, this.branded = false, this.label});
+  const _PhotoPlaceholder({this.branded = false, this.label});
 
   final bool branded;
   final String? label;
@@ -224,12 +276,17 @@ class _DetailPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fallback = _PhotoPlaceholder(branded: brandedFallback);
+    // Official files carry a watermark in the lower-right corner of the image.
+    final alignment = photo.isOfficial && fit == BoxFit.cover
+        ? Alignment.bottomRight
+        : Alignment.center;
     if (photo.url.startsWith('assets/')) {
       return Image.asset(
         photo.url,
         width: double.infinity,
         height: double.infinity,
         fit: fit,
+        alignment: alignment,
         excludeFromSemantics: true,
         errorBuilder: (_, _, _) => fallback,
       );
@@ -239,6 +296,7 @@ class _DetailPhoto extends StatelessWidget {
         source: photo.url,
         fallback: fallback,
         fit: fit,
+        alignment: alignment,
         // On Web, an uploads host may serve public images without CORS headers.
         webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
         cacheWidth: decodeForLayout && constraints.hasBoundedWidth
@@ -284,15 +342,10 @@ class _OpenPhoto extends StatelessWidget {
 }
 
 class _PhotoCount extends StatelessWidget {
-  const _PhotoCount({
-    required this.current,
-    required this.total,
-    this.onPressed,
-  });
+  const _PhotoCount({required this.current, required this.total});
 
   final int current;
   final int total;
-  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -313,22 +366,10 @@ class _PhotoCount extends StatelessWidget {
     );
     return Semantics(
       label: l10n.photoPosition(current + 1, total),
-      liveRegion: onPressed == null,
-      button: onPressed != null,
-      child: Material(
-        color: const Color(0xE5211D1E),
-        borderRadius: BorderRadius.circular(22),
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(22),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: ExcludeSemantics(child: content),
-            ),
-          ),
-        ),
+      liveRegion: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        child: ExcludeSemantics(child: content),
       ),
     );
   }

@@ -218,7 +218,56 @@ class AppLocalizationsAr extends AppLocalizations {
   String get overviewTab => 'نظرة عامة';
 
   @override
-  String get detailsThurayaTab => 'ثريا';
+  String get detailsThurayaTab => 'مراجعة ثريا';
+
+  @override
+  String get detailsMenuTab => 'المنيو';
+
+  @override
+  String get detailsViewAllPhotos => 'عرض جميع الصور';
+
+  @override
+  String get detailsWhatWeTried => 'وش جربنا؟';
+
+  @override
+  String get detailsThurayaRating => 'تقييم ثريا';
+
+  @override
+  String get detailsTaste => 'الطعم';
+
+  @override
+  String get detailsQualityForPrice => 'جودة الأكل مقابل السعر';
+
+  @override
+  String get detailsAtmosphere => 'أجواء المكان';
+
+  @override
+  String get detailsService => 'الخدمة';
+
+  @override
+  String get detailsPastThurayaReviews => 'مراجعات ثريا السابقة';
+
+  @override
+  String get detailsOpenMenu => 'فتح المنيو الإلكتروني';
+
+  @override
+  String get detailsNoMenu => 'المنيو غير متوفر لهذا المطعم حاليًا.';
+
+  @override
+  String get detailsMenuUnavailable => 'تعذّر فتح رابط المنيو.';
+
+  @override
+  String get reviewAddPhotos => 'أضف صورًا (اختياري)';
+
+  @override
+  String get reviewRemovePhoto => 'إزالة الصورة';
+
+  @override
+  String get reviewPhotoPickerError => 'تعذّر فتح الصور. حاول مرة أخرى.';
+
+  @override
+  String get reviewPhotoSizeError =>
+      'اختر حتى ثلاث صور، بحد أقصى ٥ ميغابايت لكل صورة.';
 
   @override
   String get detailsNoThurayaEvaluation => 'لم تقيّم ثريا هذا المطعم بعد.';

@@ -467,8 +467,104 @@ abstract class AppLocalizations {
   /// No description provided for @detailsThurayaTab.
   ///
   /// In en, this message translates to:
-  /// **'Thuraya'**
+  /// **'Thuraya Review'**
   String get detailsThurayaTab;
+
+  /// No description provided for @detailsMenuTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get detailsMenuTab;
+
+  /// No description provided for @detailsViewAllPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'View all photos'**
+  String get detailsViewAllPhotos;
+
+  /// No description provided for @detailsWhatWeTried.
+  ///
+  /// In en, this message translates to:
+  /// **'What We Tried'**
+  String get detailsWhatWeTried;
+
+  /// No description provided for @detailsThurayaRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Thuraya Rating'**
+  String get detailsThurayaRating;
+
+  /// No description provided for @detailsTaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Taste'**
+  String get detailsTaste;
+
+  /// No description provided for @detailsQualityForPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Food Quality for Price'**
+  String get detailsQualityForPrice;
+
+  /// No description provided for @detailsAtmosphere.
+  ///
+  /// In en, this message translates to:
+  /// **'Atmosphere'**
+  String get detailsAtmosphere;
+
+  /// No description provided for @detailsService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get detailsService;
+
+  /// No description provided for @detailsPastThurayaReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Past Thuraya reviews'**
+  String get detailsPastThurayaReviews;
+
+  /// No description provided for @detailsOpenMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Open digital menu'**
+  String get detailsOpenMenu;
+
+  /// No description provided for @detailsNoMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'This restaurant hasn’t shared a menu yet.'**
+  String get detailsNoMenu;
+
+  /// No description provided for @detailsMenuUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The menu link couldn’t be opened.'**
+  String get detailsMenuUnavailable;
+
+  /// No description provided for @reviewAddPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos (optional)'**
+  String get reviewAddPhotos;
+
+  /// No description provided for @reviewRemovePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get reviewRemovePhoto;
+
+  /// No description provided for @reviewPhotoPickerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos couldn’t be opened. Please try again.'**
+  String get reviewPhotoPickerError;
+
+  /// No description provided for @reviewPhotoSizeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose up to three photos, 5 MB each.'**
+  String get reviewPhotoSizeError;
 
   /// No description provided for @detailsNoThurayaEvaluation.
   ///

@@ -47,6 +47,131 @@ void main() {
     expect(find.text('Published'), findsNothing);
   });
 
+  testWidgets('shows localized editorial dishes, scores and a safe menu', (
+    tester,
+  ) async {
+    final details = RestaurantDetailsDto.fromJson({
+      ...restaurantDetailsData,
+      'editorial': {
+        'overviewArabic': 'وصف تحريري',
+        'ratings': {
+          'taste': 4.2,
+          'foodQualityForPrice': 3.5,
+          'atmosphere': 4,
+          'service': 5,
+        },
+        'dishes': [
+          {
+            'name': 'Jareesh',
+            'nameArabic': 'جريش',
+            'commentArabic': 'طبق مميز',
+          },
+        ],
+        'menuUrl': 'https://example.com/menu',
+        'menuPhotos': [
+          {
+            'url': 'assets/images/restaurant_details/cover.png',
+            'source': 'menu',
+            'caption': 'Page 1',
+          },
+          {
+            'url': 'assets/images/restaurant_details/gallery_food.jpeg',
+            'source': 'menu',
+            'caption': 'Page 2',
+          },
+        ],
+      },
+    });
+    final actions = _TestExternalActions();
+    await tester.pumpWidget(
+      _testPreloadedApp(details: details, externalActions: actions),
+    );
+    await _openTab(tester, 'restaurant-details-thuraya-tab');
+    expect(find.text('وصف تحريري'), findsOneWidget);
+    expect(find.text('وش جربنا؟'), findsOneWidget);
+    expect(find.text('جريش'), findsOneWidget);
+    expect(find.text('تقييم ثريا'), findsOneWidget);
+    expect(find.text('4.2 / 5'), findsOneWidget);
+    expect(find.text('3.5 / 5'), findsOneWidget);
+
+    await _openTab(tester, 'restaurant-details-menu-tab');
+    final menu = find.byKey(const ValueKey('restaurant-menu-link'));
+    await tester.ensureVisible(menu);
+    await tester.tap(menu);
+    expect(actions.menuUri, Uri.parse('https://example.com/menu'));
+    final image = find.byKey(const ValueKey('restaurant-menu-image-0'));
+    await tester.ensureVisible(image);
+    await tester.tap(image);
+    await tester.pumpAndSettle();
+    expect(find.text('Page 1'), findsOneWidget);
+    await tester.tap(find.byTooltip('الصورة التالية'));
+    await tester.pumpAndSettle();
+    expect(find.text('Page 2'), findsOneWidget);
+  });
+
+  testWidgets(
+    'prioritizes official photos and keeps unsafe menu links hidden',
+    (tester) async {
+      final details = RestaurantDetailsDto.fromJson({
+        ...restaurantDetailsData,
+        'photos': [
+          {
+            'id': 1,
+            'url': 'assets/images/restaurant_details/cover.png',
+            'displayOrder': 1,
+            'isCoverPhoto': true,
+            'source': 'legacy',
+          },
+        ],
+        'editorial': {
+          'menuUrl': 'javascript:alert(1)',
+          'dishes': [
+            {
+              'name': 'Dish',
+              'photos': [
+                {
+                  'url': 'assets/images/restaurant_details/gallery_food.jpeg',
+                  'source': 'thuraya',
+                },
+              ],
+            },
+          ],
+        },
+        'communityPhotos': [
+          {
+            'url': 'assets/images/restaurant_details/gallery_dining.jpeg',
+            'source': 'community',
+          },
+        ],
+      });
+      await tester.pumpWidget(_testPreloadedApp(details: details));
+      await tester.pumpAndSettle();
+      final previews = List.generate(3, (index) {
+        return tester.widget<Image>(
+          find.descendant(
+            of: find.byKey(ValueKey('restaurant-details-preview-$index')),
+            matching: find.byType(Image),
+          ),
+        );
+      });
+      expect(
+        (previews.first.image as AssetImage).assetName,
+        endsWith('gallery_food.jpeg'),
+      );
+      expect(previews.map((image) => image.alignment), [
+        Alignment.bottomRight,
+        Alignment.center,
+        Alignment.center,
+      ]);
+      await _openTab(tester, 'restaurant-details-menu-tab');
+      expect(find.byKey(const ValueKey('restaurant-menu-link')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('restaurant-menu-empty')),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets(
     'uses the designated cover and opens the sorted, swipeable gallery',
     (tester) async {
@@ -82,7 +207,7 @@ void main() {
 
       final hero = tester.widget<Image>(
         find.descendant(
-          of: find.byKey(const ValueKey('restaurant-details-hero-image')),
+          of: find.byKey(const ValueKey('restaurant-details-preview-0')),
           matching: find.byType(Image),
         ),
       );
@@ -94,7 +219,13 @@ void main() {
         find.byKey(const ValueKey('restaurant-gallery-image-0')),
         findsNothing,
       );
-      await _openTab(tester, 'restaurant-details-photos-tab');
+      final viewAll = find.byKey(
+        const ValueKey('restaurant-details-view-all-photos'),
+      );
+      await tester.ensureVisible(viewAll);
+      await tester.tap(viewAll);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 3);
       expect(
         find.byKey(const ValueKey('restaurant-photo-cover')),
         findsOneWidget,
@@ -206,7 +337,7 @@ void main() {
     await tester.pumpWidget(_testPreloadedApp());
     await tester.pump();
 
-    expect(find.text('4.7'), findsNothing);
+    expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 0);
     await _openTab(tester, 'restaurant-details-thuraya-tab');
     expect(
       find.byKey(const ValueKey('restaurant-details-thuraya-rating')),
@@ -500,7 +631,6 @@ void main() {
     await tester.pumpWidget(_testPreloadedApp());
     await tester.pump();
 
-    expect(find.text('نظرة عامة'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(TabBar),
@@ -515,8 +645,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(star);
     await tester.pumpAndSettle();
+    await _openTab(tester, 'restaurant-details-thuraya-tab');
 
-    expect(find.text('ثريا'), findsOneWidget);
+    expect(find.text('نظرة عامة'), findsOneWidget);
+    expect(find.text('مراجعة ثريا'), findsOneWidget);
+    expect(find.text('المنيو'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('restaurant-details-editorial-award')),
       findsOneWidget,
@@ -601,13 +734,15 @@ void main() {
     final name = find.text('Riyadh Table');
     expect(name, findsOneWidget);
     expect(Directionality.of(tester.element(name)), TextDirection.ltr);
-    expect(find.text('Overview'), findsOneWidget);
-    expect(find.text('Thuraya'), findsOneWidget);
+    expect(find.text('Thuraya Review'), findsOneWidget);
+    expect(find.text('Menu'), findsOneWidget);
     expect(
       find.descendant(of: find.byType(TabBar), matching: find.text('Reviews')),
       findsOneWidget,
     );
     expect(find.text('Photos'), findsOneWidget);
+    await _openTab(tester, 'restaurant-details-thuraya-tab');
+    expect(find.text('Overview'), findsOneWidget);
   });
   testWidgets(
     'compact RTL details expose all tabs with enlarged text and no photos',
@@ -792,6 +927,13 @@ class _TestRestaurantDetailsService extends RestaurantDetailsService {
 class _TestExternalActions extends RestaurantExternalActions {
   int? directionsRestaurantId;
   int? sharedRestaurantId;
+  Uri? menuUri;
+
+  @override
+  Future<bool> openMenu(Uri uri) async {
+    menuUri = uri;
+    return true;
+  }
 
   @override
   Future<bool> openDirections(RestaurantDetailsDto restaurant) async {

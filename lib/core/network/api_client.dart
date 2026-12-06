@@ -138,6 +138,24 @@ class ApiClient {
     return _resultData(response);
   }
 
+  Future<Object?> postMultipartResultData(
+    String path, {
+    required Map<String, String> fields,
+    required List<http.MultipartFile> Function() files,
+    Duration? timeout,
+  }) async {
+    final response = await _requestJson(
+      'POST',
+      path,
+      queryParameters: const {},
+      timeout: timeout,
+      buildRequest: (uri) => http.MultipartRequest('POST', uri)
+        ..fields.addAll(fields)
+        ..files.addAll(files()),
+    );
+    return _resultData(response);
+  }
+
   Future<Object?> deleteResultData(
     String path, {
     Object? body,
@@ -156,6 +174,8 @@ class ApiClient {
     String path, {
     required Map<String, String> queryParameters,
     Object? body,
+    http.BaseRequest Function(Uri)? buildRequest,
+    Duration? timeout,
   }) async {
     final uri = _buildUri(path, queryParameters);
     final authDelegate = _authDelegate;
@@ -165,6 +185,8 @@ class ApiClient {
       uri,
       body: body,
       accessToken: accessToken,
+      buildRequest: buildRequest,
+      timeout: timeout,
     );
 
     if (response.statusCode == 401 && authDelegate != null) {
@@ -175,6 +197,8 @@ class ApiClient {
           uri,
           body: body,
           accessToken: refreshedToken,
+          buildRequest: buildRequest,
+          timeout: timeout,
         );
       }
 
@@ -221,20 +245,23 @@ class ApiClient {
     Uri uri, {
     Object? body,
     String? accessToken,
+    http.BaseRequest Function(Uri)? buildRequest,
+    Duration? timeout,
   }) async {
-    final request = http.Request(method, uri);
+    final request = buildRequest?.call(uri) ?? http.Request(method, uri);
     request.headers['Accept'] = 'application/json';
     if (accessToken != null && accessToken.isNotEmpty) {
       request.headers['Authorization'] = 'Bearer $accessToken';
     }
-    if (body != null) {
+    if (body != null && request is http.Request) {
       request.headers['Content-Type'] = 'application/json';
       request.body = jsonEncode(body);
     }
 
-    final rawResponse = await _httpClient.send(request).timeout(requestTimeout);
+    final limit = timeout ?? requestTimeout;
+    final rawResponse = await _httpClient.send(request).timeout(limit);
     final responseBody = await rawResponse.stream.bytesToString().timeout(
-      requestTimeout,
+      limit,
     );
 
     Object? decodedBody;

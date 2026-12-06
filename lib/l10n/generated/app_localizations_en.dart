@@ -219,7 +219,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String get overviewTab => 'Overview';
 
   @override
-  String get detailsThurayaTab => 'Thuraya';
+  String get detailsThurayaTab => 'Thuraya Review';
+
+  @override
+  String get detailsMenuTab => 'Menu';
+
+  @override
+  String get detailsViewAllPhotos => 'View all photos';
+
+  @override
+  String get detailsWhatWeTried => 'What We Tried';
+
+  @override
+  String get detailsThurayaRating => 'Thuraya Rating';
+
+  @override
+  String get detailsTaste => 'Taste';
+
+  @override
+  String get detailsQualityForPrice => 'Food Quality for Price';
+
+  @override
+  String get detailsAtmosphere => 'Atmosphere';
+
+  @override
+  String get detailsService => 'Service';
+
+  @override
+  String get detailsPastThurayaReviews => 'Past Thuraya reviews';
+
+  @override
+  String get detailsOpenMenu => 'Open digital menu';
+
+  @override
+  String get detailsNoMenu => 'This restaurant hasn’t shared a menu yet.';
+
+  @override
+  String get detailsMenuUnavailable => 'The menu link couldn’t be opened.';
+
+  @override
+  String get reviewAddPhotos => 'Add photos (optional)';
+
+  @override
+  String get reviewRemovePhoto => 'Remove photo';
+
+  @override
+  String get reviewPhotoPickerError =>
+      'Photos couldn’t be opened. Please try again.';
+
+  @override
+  String get reviewPhotoSizeError => 'Choose up to three photos, 5 MB each.';
 
   @override
   String get detailsNoThurayaEvaluation =>

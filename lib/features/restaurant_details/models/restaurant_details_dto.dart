@@ -25,6 +25,8 @@ class RestaurantDetailsDto {
     required this.adminRatings,
     required this.thurayaReviewSummary,
     required this.isFavorite,
+    this.content,
+    this.communityPhotos = const [],
   });
 
   final int id;
@@ -52,6 +54,8 @@ class RestaurantDetailsDto {
   final List<AdminRestaurantRatingDto> adminRatings;
   final ThurayaReviewSummaryDto thurayaReviewSummary;
   final bool? isFavorite;
+  final RestaurantEditorialDto? content;
+  final List<RestaurantMediaDto> communityPhotos;
 
   factory RestaurantDetailsDto.fromJson(Map<String, dynamic> json) {
     return RestaurantDetailsDto(
@@ -86,6 +90,10 @@ class RestaurantDetailsDto {
         _requiredMap(json, 'thurayaReviewSummary'),
       ),
       isFavorite: json['isFavorite'] as bool?,
+      content: json['editorial'] is Map
+          ? RestaurantEditorialDto.fromJson(_requiredMap(json, 'editorial'))
+          : null,
+      communityPhotos: RestaurantMediaDto.listFromJson(json['communityPhotos']),
     );
   }
 
@@ -185,6 +193,7 @@ class RestaurantPhotoDto {
     required this.caption,
     required this.displayOrder,
     required this.isCoverPhoto,
+    this.source,
   });
 
   final int id;
@@ -192,6 +201,7 @@ class RestaurantPhotoDto {
   final String? caption;
   final int displayOrder;
   final bool isCoverPhoto;
+  final String? source;
 
   factory RestaurantPhotoDto.fromJson(Map<String, dynamic> json) {
     return RestaurantPhotoDto(
@@ -200,8 +210,111 @@ class RestaurantPhotoDto {
       caption: json['caption'] as String?,
       displayOrder: _requiredNumber(json, 'displayOrder').toInt(),
       isCoverPhoto: json['isCoverPhoto'] == true,
+      source: json['source'] as String?,
     );
   }
+}
+
+class RestaurantMediaDto {
+  const RestaurantMediaDto({required this.url, this.caption, this.source});
+
+  final String url;
+  final String? caption;
+  final String? source;
+
+  bool get isOfficial => source == 'thuraya';
+
+  factory RestaurantMediaDto.fromJson(Map<String, dynamic> json) =>
+      RestaurantMediaDto(
+        url: _requiredString(json, 'url'),
+        caption: json['caption'] as String?,
+        source: json['source'] as String?,
+      );
+
+  static List<RestaurantMediaDto> listFromJson(Object? value) =>
+      value == null ? const [] : _mapList(value, RestaurantMediaDto.fromJson);
+}
+
+class RestaurantEditorialDto {
+  const RestaurantEditorialDto({
+    this.overview,
+    this.overviewArabic,
+    this.ratings,
+    this.dishes = const [],
+    this.menuUrl,
+    this.menuPhotos = const [],
+  });
+
+  final String? overview;
+  final String? overviewArabic;
+  final ThurayaCategoryRatingsDto? ratings;
+  final List<RestaurantDishDto> dishes;
+  final String? menuUrl;
+  final List<RestaurantMediaDto> menuPhotos;
+
+  factory RestaurantEditorialDto.fromJson(Map<String, dynamic> json) =>
+      RestaurantEditorialDto(
+        overview: json['overview'] as String?,
+        overviewArabic: json['overviewArabic'] as String?,
+        ratings: json['ratings'] is Map
+            ? ThurayaCategoryRatingsDto.fromJson(_requiredMap(json, 'ratings'))
+            : null,
+        dishes: json['dishes'] == null
+            ? const []
+            : _mapList(json['dishes'], RestaurantDishDto.fromJson),
+        menuUrl: json['menuUrl'] as String?,
+        menuPhotos: RestaurantMediaDto.listFromJson(json['menuPhotos']),
+      );
+}
+
+class ThurayaCategoryRatingsDto {
+  const ThurayaCategoryRatingsDto({
+    required this.taste,
+    required this.foodQualityForPrice,
+    required this.atmosphere,
+    required this.service,
+  });
+
+  final double taste;
+  final double foodQualityForPrice;
+  final double atmosphere;
+  final double service;
+
+  factory ThurayaCategoryRatingsDto.fromJson(Map<String, dynamic> json) =>
+      ThurayaCategoryRatingsDto(
+        taste: _requiredNumber(json, 'taste').toDouble(),
+        foodQualityForPrice: _requiredNumber(
+          json,
+          'foodQualityForPrice',
+        ).toDouble(),
+        atmosphere: _requiredNumber(json, 'atmosphere').toDouble(),
+        service: _requiredNumber(json, 'service').toDouble(),
+      );
+}
+
+class RestaurantDishDto {
+  const RestaurantDishDto({
+    required this.name,
+    this.nameArabic,
+    this.comment,
+    this.commentArabic,
+    this.photos = const [],
+  });
+
+  final String name;
+  final String? nameArabic;
+  final String? comment;
+  final String? commentArabic;
+  final List<RestaurantMediaDto> photos;
+
+  factory RestaurantDishDto.fromJson(Map<String, dynamic> json) =>
+      RestaurantDishDto(
+        name: _requiredString(json, 'name'),
+        nameArabic: json['nameArabic'] as String?,
+        comment: json['comment'] as String?,
+        commentArabic: json['commentArabic'] as String?,
+        photos: RestaurantMediaDto.listFromJson(json['photos']),
+      );
 }
 
 class RestaurantBadgeDto {

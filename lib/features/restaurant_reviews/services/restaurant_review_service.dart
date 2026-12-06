@@ -1,3 +1,5 @@
+import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:thuraya/core/network/api_client.dart';
 import 'package:thuraya/features/restaurants/models/restaurant_review.dart';
 
@@ -8,6 +10,9 @@ class RestaurantReviewService {
 
   final ApiClient _apiClient;
   final bool _ownsApiClient;
+
+  static const maximumPhotos = 3;
+  static const maximumPhotoBytes = 5 * 1024 * 1024;
 
   Future<List<RestaurantReview>> getReviews(int restaurantId) async {
     final data = await _apiClient.getResultData(
@@ -59,6 +64,43 @@ class RestaurantReviewService {
         'stars': stars,
         'comment': normalizedComment.isEmpty ? null : normalizedComment,
       },
+    );
+  }
+
+  Future<void> createReviewWithPhotos({
+    required int restaurantId,
+    required int stars,
+    required String comment,
+    required List<XFile> photos,
+  }) async {
+    if (photos.length > maximumPhotos) {
+      throw const ApiException('A review can contain up to three photos.');
+    }
+    final attachments = await Future.wait(
+      photos.map((photo) async {
+        final length = await photo.length();
+        if (length == 0 || length > maximumPhotoBytes) {
+          throw const ApiException('The review photo size is invalid.');
+        }
+        return (name: photo.name, bytes: await photo.readAsBytes());
+      }),
+    );
+    final normalizedComment = comment.trim();
+    await _apiClient.postMultipartResultData(
+      '/api/restaurants/$restaurantId/user-reviews/with-photos',
+      timeout: const Duration(seconds: 45),
+      fields: {
+        'stars': stars.toString(),
+        if (normalizedComment.isNotEmpty) 'comment': normalizedComment,
+      },
+      files: () => [
+        for (final photo in attachments)
+          http.MultipartFile.fromBytes(
+            'photos',
+            photo.bytes,
+            filename: photo.name.trim().isEmpty ? 'review-photo' : photo.name,
+          ),
+      ],
     );
   }
 

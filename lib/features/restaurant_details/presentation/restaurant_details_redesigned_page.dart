@@ -275,6 +275,13 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
                 ),
                 builder: (_) => CreateRestaurantReviewSheet(
                   restaurantName: restaurant.name,
+                  onSubmitWithPhotos: (stars, comment, photos) =>
+                      _reviewService.createReviewWithPhotos(
+                        restaurantId: id,
+                        stars: stars,
+                        comment: comment,
+                        photos: photos,
+                      ),
                   onSubmit: (stars, comment) async {
                     await _reviewService.createReview(
                       restaurantId: id,
@@ -295,6 +302,17 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
       }
     } catch (_) {
       if (mounted) _message(AppLocalizations.of(context).reviewSubmitError);
+    }
+  }
+
+  Future<void> _openMenu(Uri uri) async {
+    final unavailable = AppLocalizations.of(context).detailsMenuUnavailable;
+    try {
+      if (!await _externalActions.openMenu(uri) && mounted) {
+        _message(unavailable);
+      }
+    } catch (_) {
+      if (mounted) _message(unavailable);
     }
   }
 
@@ -339,12 +357,13 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
       onDirections: _directions,
       onShare: _share,
       onWriteReview: () => _writeReview(data),
+      onOpenMenu: _openMenu,
       onLoadReviews: _loadReviews,
     );
   }
 }
 
-enum _DetailsTab { overview, thuraya, reviews, photos }
+enum _DetailsTab { thuraya, menu, reviews, photos }
 
 class _DetailsView extends StatefulWidget {
   const _DetailsView({
@@ -357,6 +376,7 @@ class _DetailsView extends StatefulWidget {
     required this.onDirections,
     required this.onShare,
     required this.onWriteReview,
+    required this.onOpenMenu,
     required this.onLoadReviews,
   });
 
@@ -369,6 +389,7 @@ class _DetailsView extends StatefulWidget {
   final VoidCallback onDirections;
   final ValueChanged<Rect?> onShare;
   final VoidCallback onWriteReview;
+  final ValueChanged<Uri> onOpenMenu;
   final Future<void> Function({bool force}) onLoadReviews;
 
   @override
@@ -416,6 +437,24 @@ class _DetailsViewState extends State<_DetailsView>
     );
   }
 
+  void _showPhotos() {
+    _select(_DetailsTab.photos);
+    if (!_headerScroll.hasClients) return;
+    final target = _headerScroll.position.maxScrollExtent;
+    final duration = ThurayaMotion.duration(context, ThurayaMotion.selection);
+    if (duration == Duration.zero) {
+      _headerScroll.jumpTo(target);
+    } else {
+      unawaited(
+        _headerScroll.animateTo(
+          target,
+          duration: duration,
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    }
+  }
+
   @override
   void dispose() {
     _headerScroll
@@ -431,6 +470,11 @@ class _DetailsViewState extends State<_DetailsView>
   Widget build(BuildContext context) {
     final data = widget.restaurant;
     final l10n = AppLocalizations.of(context);
+    final photos = _distinctPhotos([
+      ...data.photos,
+      for (final review in widget.reviews)
+        ...review.photos.map(_PhotoData.fromMedia),
+    ]);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -441,8 +485,13 @@ class _DetailsViewState extends State<_DetailsView>
               AppSpacing.screen,
               double.infinity,
             );
-            final largeText = MediaQuery.textScalerOf(context).scale(14) > 20;
-            final tabHeight = largeText ? 56.0 : 52.0;
+            final scaledTabText = MediaQuery.textScalerOf(context).scale(14);
+            final largeText = scaledTabText > 17;
+            final scrollTabs = largeText || constraints.maxWidth < 348;
+            final tabHeight = (scaledTabText * 1.2 + 24).clamp(
+              48.0,
+              double.infinity,
+            );
             return NestedScrollView(
               key: const ValueKey('restaurant-details-page'),
               controller: _headerScroll,
@@ -450,6 +499,8 @@ class _DetailsViewState extends State<_DetailsView>
                 SliverToBoxAdapter(
                   child: _HeroGallery(
                     data: data,
+                    photos: photos,
+                    onViewAll: _showPhotos,
                     isFavorite: widget.isFavorite,
                     updatingFavorite: widget.updatingFavorite,
                     onFavorite: widget.onFavorite,
@@ -505,10 +556,8 @@ class _DetailsViewState extends State<_DetailsView>
                                 Expanded(
                                   child: TabBar(
                                     controller: _tabs,
-                                    isScrollable:
-                                        largeText || constraints.maxWidth < 300,
-                                    tabAlignment:
-                                        largeText || constraints.maxWidth < 300
+                                    isScrollable: scrollTabs,
+                                    tabAlignment: scrollTabs
                                         ? TabAlignment.start
                                         : TabAlignment.fill,
                                     dividerColor: Colors.transparent,
@@ -530,8 +579,8 @@ class _DetailsViewState extends State<_DetailsView>
                                             alpha: .04,
                                           );
                                         }),
-                                    labelPadding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
+                                    labelPadding: EdgeInsets.symmetric(
+                                      horizontal: scrollTabs ? 10 : 5,
                                     ),
                                     labelColor: AppColors.primary,
                                     unselectedLabelColor:
@@ -557,31 +606,33 @@ class _DetailsViewState extends State<_DetailsView>
                                       borderRadius: BorderRadius.circular(15),
                                     ),
                                     tabs: [
-                                      Tab(
-                                        height: tabHeight,
-                                        text: l10n.overviewTab,
-                                      ),
-                                      Tab(
-                                        key: const ValueKey(
+                                      for (final (id, label) in [
+                                        (
                                           'restaurant-details-thuraya-tab',
+                                          l10n.detailsThurayaTab,
                                         ),
-                                        height: tabHeight,
-                                        text: l10n.detailsThurayaTab,
-                                      ),
-                                      Tab(
-                                        key: const ValueKey(
+                                        (
+                                          'restaurant-details-menu-tab',
+                                          l10n.detailsMenuTab,
+                                        ),
+                                        (
                                           'restaurant-details-reviews',
+                                          l10n.reviewsTitle,
                                         ),
-                                        height: tabHeight,
-                                        text: l10n.reviewsTitle,
-                                      ),
-                                      Tab(
-                                        key: const ValueKey(
+                                        (
                                           'restaurant-details-photos-tab',
+                                          l10n.photos,
                                         ),
-                                        height: tabHeight,
-                                        text: l10n.photos,
-                                      ),
+                                      ])
+                                        Tab(
+                                          key: ValueKey(id),
+                                          height: tabHeight,
+                                          child: Text(
+                                            label,
+                                            textAlign: TextAlign.center,
+                                            maxLines: scrollTabs ? 1 : 2,
+                                          ),
+                                        ),
                                     ],
                                   ),
                                 ),
@@ -597,12 +648,16 @@ class _DetailsViewState extends State<_DetailsView>
               body: TabBarView(
                 controller: _tabs,
                 children: [
-                  _Overview(
+                  _ThurayaSection(
                     data: data,
                     gutter: gutter,
                     onDirections: widget.onDirections,
                   ),
-                  _ThurayaSection(data: data, gutter: gutter),
+                  _Menu(
+                    content: data.content,
+                    gutter: gutter,
+                    onOpenMenu: widget.onOpenMenu,
+                  ),
                   _Reviews(
                     data: data,
                     gutter: gutter,
@@ -611,7 +666,7 @@ class _DetailsViewState extends State<_DetailsView>
                     onRetry: () => widget.onLoadReviews(force: true),
                     onWriteReview: widget.onWriteReview,
                   ),
-                  _Photos(photos: data.photos, gutter: gutter),
+                  _Photos(photos: photos, gutter: gutter),
                 ],
               ),
             );
@@ -681,7 +736,7 @@ class _Identity extends StatelessWidget {
             child: Text(
               data.name,
               style: AppTextStyles.detailsTitle.copyWith(
-                fontSize: 34,
+                fontSize: MediaQuery.sizeOf(context).width < 400 ? 28 : 32,
                 height: 1.1,
               ),
             ),
@@ -730,7 +785,7 @@ class _Identity extends StatelessWidget {
                           const Icon(
                             Icons.star_rounded,
                             size: 20,
-                            color: AppColors.secondary,
+                            color: AppColors.textSecondary,
                           ),
                           const SizedBox(width: AppSpacing.xxs),
                           Text(
@@ -894,20 +949,53 @@ class _StatusPage extends StatelessWidget {
         backgroundColor: AppColors.background,
         surfaceTintColor: Colors.transparent,
       ),
-      body: Center(
-        child: loading
-            ? Column(
-                key: const ValueKey('restaurant-details-loading'),
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircularProgressIndicator(
-                    semanticsLabel: l10n.loadingRestaurantDetails,
+      body: loading
+          ? SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.screen),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: Semantics(
+                    container: true,
+                    liveRegion: true,
+                    label: l10n.loadingRestaurantDetails,
+                    child: const Column(
+                      key: ValueKey('restaurant-details-loading'),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _SkeletonBlock(height: 164, radius: 20),
+                        SizedBox(height: AppSpacing.lg),
+                        FractionallySizedBox(
+                          widthFactor: .62,
+                          child: _SkeletonBlock(height: 27),
+                        ),
+                        SizedBox(height: AppSpacing.sm),
+                        FractionallySizedBox(
+                          widthFactor: .44,
+                          child: _SkeletonBlock(height: 16),
+                        ),
+                        SizedBox(height: AppSpacing.lg),
+                        _SkeletonBlock(height: 48),
+                        SizedBox(height: AppSpacing.xl),
+                        FractionallySizedBox(
+                          widthFactor: .35,
+                          child: _SkeletonBlock(height: 24),
+                        ),
+                        SizedBox(height: AppSpacing.sm),
+                        _SkeletonBlock(height: 15),
+                        SizedBox(height: AppSpacing.xs),
+                        FractionallySizedBox(
+                          widthFactor: .86,
+                          child: _SkeletonBlock(height: 15),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(l10n.loadingRestaurantDetails),
-                ],
-              )
-            : _SectionMessage(
+                ),
+              ),
+            )
+          : Center(
+              child: _SectionMessage(
                 key: const ValueKey('restaurant-details-error'),
                 icon: Icons.cloud_off_outlined,
                 title: l10n.restaurantDetailsUnavailable,
@@ -917,7 +1005,7 @@ class _StatusPage extends StatelessWidget {
                   child: Text(l10n.retry),
                 ),
               ),
-      ),
+            ),
     );
   }
 }
@@ -939,14 +1027,22 @@ class _ViewData {
     required this.thurayaRating,
     required this.thurayaEvaluations,
     this.editorial,
+    this.content,
   });
 
   factory _ViewData.fromDetails(RestaurantDetailsDto value, String language) {
     final directions = Uri.tryParse(value.googleMapsUrl.trim());
+    final content = value.content;
     return _ViewData(
       id: value.id,
       name: value.localizedName(language).trim(),
-      description: value.localizedDescription(language).trim(),
+      description:
+          _localizedContent(
+            language,
+            content?.overview,
+            content?.overviewArabic,
+          ) ??
+          value.localizedDescription(language).trim(),
       categories: value.categories
           .map((item) => item.name.trim())
           .where((item) => item.isNotEmpty)
@@ -962,9 +1058,17 @@ class _ViewData {
           value.latitude.abs() <= 90 &&
               value.longitude.abs() <= 180 &&
               (value.latitude != 0 || value.longitude != 0),
-      photos: orderedRestaurantPhotos(value.photos)
-          .map((item) => _PhotoData(item.url.trim(), item.caption?.trim()))
-          .toList(growable: false),
+      photos: _distinctPhotos([
+        for (final item in orderedRestaurantPhotos(value.photos))
+          _PhotoData(
+            item.url,
+            item.caption,
+            isOfficial: item.source == 'thuraya',
+          ),
+        for (final dish in content?.dishes ?? const <RestaurantDishDto>[])
+          ...dish.photos.map(_PhotoData.fromMedia),
+        ...value.communityPhotos.map(_PhotoData.fromMedia),
+      ]),
       userRating: value.reviewSummary.reviewCount > 0
           ? value.reviewSummary.userRatingAverage?.clamp(0, 5)
           : null,
@@ -975,6 +1079,7 @@ class _ViewData {
           : null,
       thurayaEvaluations: value.adminRatings,
       editorial: value.thurayaReviewSummary,
+      content: content,
     );
   }
 
@@ -1022,14 +1127,41 @@ class _ViewData {
   final double? thurayaRating;
   final List<AdminRestaurantRatingDto> thurayaEvaluations;
   final ThurayaReviewSummaryDto? editorial;
+  final RestaurantEditorialDto? content;
 }
 
 class _PhotoData {
-  _PhotoData(this.url, String? caption)
-    : caption = caption?.isNotEmpty == true ? caption : null;
+  _PhotoData(String url, String? caption, {this.isOfficial = false})
+    : url = url.trim(),
+      caption = caption?.trim().isNotEmpty == true ? caption!.trim() : null;
+
+  factory _PhotoData.fromMedia(RestaurantMediaDto value) =>
+      _PhotoData(value.url, value.caption, isOfficial: value.isOfficial);
 
   final String url;
   final String? caption;
+  final bool isOfficial;
+}
+
+List<_PhotoData> _distinctPhotos(Iterable<_PhotoData> photos) {
+  final urls = <String>{};
+  return [
+    for (final official in [true, false])
+      for (final photo in photos)
+        if (photo.isOfficial == official &&
+            photo.url.isNotEmpty &&
+            urls.add(photo.url))
+          photo,
+  ];
+}
+
+String? _localizedContent(String language, String? english, String? arabic) {
+  final values = language == 'ar' ? [arabic, english] : [english, arabic];
+  return values
+      .map((value) => value?.trim())
+      .whereType<String>()
+      .where((value) => value.isNotEmpty)
+      .firstOrNull;
 }
 
 abstract final class _DetailsStyle {

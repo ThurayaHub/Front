@@ -9,6 +9,7 @@ class RestaurantImage extends StatelessWidget {
     super.key,
     required this.source,
     this.fit = BoxFit.cover,
+    this.alignment = Alignment.center,
     this.fallback,
     this.imageKey,
     this.cacheWidth,
@@ -17,6 +18,7 @@ class RestaurantImage extends StatelessWidget {
 
   final String? source;
   final BoxFit fit;
+  final Alignment alignment;
   final Widget? fallback;
   final Key? imageKey;
   final int? cacheWidth;
@@ -29,6 +31,7 @@ class RestaurantImage extends StatelessWidget {
         Image.asset(
           AppAssets.restaurantDetailsCover,
           fit: fit,
+          alignment: alignment,
           width: double.infinity,
           height: double.infinity,
         );
@@ -44,6 +47,7 @@ class RestaurantImage extends StatelessWidget {
       cacheWidth: cacheWidth,
       webHtmlElementStrategy: webHtmlElementStrategy,
       fit: fit,
+      alignment: alignment,
       width: double.infinity,
       height: double.infinity,
       errorBuilder: (_, _, _) => fallback,

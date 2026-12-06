@@ -1,3 +1,5 @@
+import 'package:thuraya/features/restaurant_details/models/restaurant_details_dto.dart';
+
 class RestaurantReview {
   const RestaurantReview({
     required this.id,
@@ -9,6 +11,8 @@ class RestaurantReview {
     this.isPublished = true,
     required this.createdAtUtc,
     this.updatedAtUtc,
+    this.profilePhotoUrl,
+    this.photos = const [],
   });
 
   factory RestaurantReview.fromJson(Map<String, dynamic> json) {
@@ -37,6 +41,8 @@ class RestaurantReview {
       updatedAtUtc: json['updatedAtUtc'] is String
           ? DateTime.parse(json['updatedAtUtc'] as String)
           : null,
+      profilePhotoUrl: json['profilePhotoUrl'] as String?,
+      photos: RestaurantMediaDto.listFromJson(json['photos']),
     );
   }
 
@@ -49,6 +55,8 @@ class RestaurantReview {
   final bool isPublished;
   final DateTime createdAtUtc;
   final DateTime? updatedAtUtc;
+  final String? profilePhotoUrl;
+  final List<RestaurantMediaDto> photos;
 
   double get ratingOutOfFive => stars.clamp(0, 5).toDouble();
 }

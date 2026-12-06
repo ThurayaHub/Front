@@ -1,9 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/network/api_client.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/core/theme/thuraya_motion.dart';
+import 'package:thuraya/features/restaurant_reviews/services/restaurant_review_service.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 typedef SubmitRestaurantReview =
@@ -16,6 +20,7 @@ class CreateRestaurantReviewSheet extends StatefulWidget {
     required this.onSubmit,
     this.initialStars,
     this.initialComment,
+    this.onSubmitWithPhotos,
   });
 
   static const int commentMaxLength = 4000;
@@ -24,6 +29,8 @@ class CreateRestaurantReviewSheet extends StatefulWidget {
   final SubmitRestaurantReview onSubmit;
   final int? initialStars;
   final String? initialComment;
+  final Future<void> Function(int stars, String comment, List<XFile> photos)?
+  onSubmitWithPhotos;
 
   @override
   State<CreateRestaurantReviewSheet> createState() =>
@@ -37,9 +44,11 @@ class _CreateRestaurantReviewSheetState
   );
   late int _stars = widget.initialStars?.clamp(0, 5) ?? 0;
   bool _isSubmitting = false;
+  bool _isPicking = false;
+  final _photos = <XFile, Uint8List>{};
   String? _errorMessage;
 
-  bool get _canSubmit => !_isSubmitting && _stars > 0;
+  bool get _canSubmit => !_isSubmitting && !_isPicking && _stars > 0;
 
   @override
   void dispose() {
@@ -56,7 +65,16 @@ class _CreateRestaurantReviewSheetState
     });
 
     try {
-      await widget.onSubmit(_stars, _commentController.text);
+      final submitWithPhotos = widget.onSubmitWithPhotos;
+      if (_photos.isEmpty || submitWithPhotos == null) {
+        await widget.onSubmit(_stars, _commentController.text);
+      } else {
+        await submitWithPhotos(
+          _stars,
+          _commentController.text,
+          _photos.keys.toList(),
+        );
+      }
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -72,6 +90,42 @@ class _CreateRestaurantReviewSheetState
         _isSubmitting = false;
         _errorMessage = AppLocalizations.of(context).reviewSubmitError;
       });
+    }
+  }
+
+  Future<void> _pickPhotos() async {
+    final l10n = AppLocalizations.of(context);
+    final limit = RestaurantReviewService.maximumPhotos - _photos.length;
+    setState(() {
+      _isPicking = true;
+      _errorMessage = null;
+    });
+    try {
+      final photos = await ImagePicker().pickMultiImage(
+        limit: limit,
+        imageQuality: 87,
+        maxWidth: 2560,
+        maxHeight: 2560,
+        requestFullMetadata: false,
+      );
+      final selected = <XFile, Uint8List>{};
+      for (final photo in photos.take(limit)) {
+        final size = await photo.length();
+        if (size > 0 && size <= RestaurantReviewService.maximumPhotoBytes) {
+          selected[photo] = await photo.readAsBytes();
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _photos.addAll(selected);
+        if (selected.length < photos.length) {
+          _errorMessage = l10n.reviewPhotoSizeError;
+        }
+      });
+    } catch (_) {
+      if (mounted) setState(() => _errorMessage = l10n.reviewPhotoPickerError);
+    } finally {
+      if (mounted) setState(() => _isPicking = false);
     }
   }
 
@@ -265,6 +319,61 @@ class _CreateRestaurantReviewSheetState
                         ),
                       ),
                     ),
+                    if (widget.onSubmitWithPhotos != null) ...[
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed:
+                              _isSubmitting ||
+                                  _isPicking ||
+                                  _photos.length ==
+                                      RestaurantReviewService.maximumPhotos
+                              ? null
+                              : _pickPhotos,
+                          icon: const Icon(Icons.add_photo_alternate_outlined),
+                          label: Text(l10n.reviewAddPhotos),
+                        ),
+                      ),
+                      if (_photos.isNotEmpty)
+                        Wrap(
+                          spacing: AppSpacing.xs,
+                          runSpacing: AppSpacing.xs,
+                          children: [
+                            for (final entry in _photos.entries)
+                              SizedBox.square(
+                                dimension: 82,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(12),
+                                      child: Image.memory(
+                                        entry.value,
+                                        fit: BoxFit.cover,
+                                        cacheWidth: 220,
+                                        errorBuilder: (_, _, _) =>
+                                            const Icon(Icons.image_outlined),
+                                      ),
+                                    ),
+                                    Align(
+                                      alignment: AlignmentDirectional.topEnd,
+                                      child: IconButton.filled(
+                                        tooltip: l10n.reviewRemovePhoto,
+                                        icon: const Icon(Icons.close, size: 18),
+                                        onPressed: _isSubmitting || _isPicking
+                                            ? null
+                                            : () => setState(() {
+                                                _photos.remove(entry.key);
+                                                _errorMessage = null;
+                                              }),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                    ],
                     if (_errorMessage case final message?) ...[
                       const SizedBox(height: AppSpacing.xs),
                       Semantics(

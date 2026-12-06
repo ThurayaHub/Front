@@ -32,61 +32,6 @@ class _SectionScroll extends StatelessWidget {
   );
 }
 
-class _Overview extends StatelessWidget {
-  const _Overview({
-    required this.data,
-    required this.gutter,
-    required this.onDirections,
-  });
-
-  final _ViewData data;
-  final double gutter;
-  final VoidCallback onDirections;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final address = data.address;
-    final neighborhood = data.neighborhood;
-    return _SectionScroll(
-      storageKey: 'restaurant-overview-scroll',
-      gutter: gutter,
-      slivers: [
-        SliverToBoxAdapter(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (data.description.isNotEmpty) ...[
-                _SectionTitle(l10n.aboutRestaurant),
-                const SizedBox(height: AppSpacing.xs),
-                _Description(data.description),
-              ],
-              if (address.isNotEmpty || neighborhood.isNotEmpty) ...[
-                if (data.description.isNotEmpty)
-                  const SizedBox(height: AppSpacing.xl),
-                _SectionTitle(l10n.restaurantLocation),
-                const SizedBox(height: AppSpacing.sm),
-                _AddressTile(
-                  address: address,
-                  neighborhood: neighborhood,
-                  onDirections: data.hasDirections ? onDirections : null,
-                ),
-              ],
-              if (data.description.isEmpty &&
-                  address.isEmpty &&
-                  neighborhood.isEmpty)
-                _SectionMessage(
-                  icon: Icons.info_outline_rounded,
-                  title: l10n.detailsEmptyOverview,
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _Description extends StatefulWidget {
   const _Description(this.text);
 
@@ -231,14 +176,29 @@ class _AddressTile extends StatelessWidget {
 }
 
 class _ThurayaSection extends StatelessWidget {
-  const _ThurayaSection({required this.data, required this.gutter});
+  const _ThurayaSection({
+    required this.data,
+    required this.gutter,
+    required this.onDirections,
+  });
 
   final _ViewData data;
   final double gutter;
+  final VoidCallback onDirections;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final content = data.content;
+    final dishes = content?.dishes ?? const <RestaurantDishDto>[];
+    final ratings = content?.ratings;
+    final hasOverview =
+        _localizedContent(
+          Localizations.localeOf(context).languageCode,
+          content?.overview,
+          content?.overviewArabic,
+        ) !=
+        null;
     final editorial = data.editorial;
     final latest = editorial?.latestReview;
     final essays = [
@@ -258,13 +218,33 @@ class _ThurayaSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (data.description.isNotEmpty) ...[
+                _SectionTitle(l10n.overviewTab),
+                const SizedBox(height: AppSpacing.xs),
+                _Description(data.description),
+                const SizedBox(height: AppSpacing.xl),
+              ],
               if (data.hasStar) ...[
                 _ThurayaAward(),
                 const SizedBox(height: AppSpacing.xl),
               ],
+              if (dishes.isNotEmpty) ...[
+                _SectionTitle(l10n.detailsWhatWeTried),
+                for (final (index, dish) in dishes.indexed) ...[
+                  if (index > 0) const Divider(height: AppSpacing.xl),
+                  _EditorialDish(dish: dish),
+                ],
+                const SizedBox(height: AppSpacing.xl),
+              ],
+              if (ratings != null) ...[
+                _SectionTitle(l10n.detailsThurayaRating),
+                const SizedBox(height: AppSpacing.sm),
+                _EditorialCategories(ratings),
+                const SizedBox(height: AppSpacing.xl),
+              ],
               if (editorialRating != null || essays.isNotEmpty) ...[
                 _EditorialHeading(
-                  title: l10n.thurayaReviewLabel,
+                  title: l10n.detailsPastThurayaReviews,
                   rating: editorialRating,
                   scale: l10n.outOfTen,
                 ),
@@ -305,14 +285,225 @@ class _ThurayaSection extends StatelessWidget {
                     separated: index != 0,
                   ),
               ],
-              if (editorialRating == null && essays.isEmpty && !hasAdminRatings)
+              if (editorialRating == null &&
+                  essays.isEmpty &&
+                  !hasAdminRatings &&
+                  !hasOverview &&
+                  dishes.isEmpty &&
+                  ratings == null)
                 _SectionMessage(
                   icon: Icons.menu_book_outlined,
                   title: l10n.detailsNoThurayaEvaluation,
                 ),
+              if (data.address.isNotEmpty || data.neighborhood.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.xl),
+                _SectionTitle(l10n.restaurantLocation),
+                const SizedBox(height: AppSpacing.sm),
+                _AddressTile(
+                  address: data.address,
+                  neighborhood: data.neighborhood,
+                  onDirections: data.hasDirections ? onDirections : null,
+                ),
+              ],
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+class _EditorialDish extends StatelessWidget {
+  const _EditorialDish({required this.dish});
+
+  final RestaurantDishDto dish;
+
+  @override
+  Widget build(BuildContext context) {
+    final language = Localizations.localeOf(context).languageCode;
+    final name = _localizedContent(language, dish.name, dish.nameArabic) ?? '';
+    final comment = _localizedContent(
+      language,
+      dish.comment,
+      dish.commentArabic,
+    );
+    final photos = _distinctPhotos(dish.photos.map(_PhotoData.fromMedia));
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (photos.isNotEmpty) ...[
+            AspectRatio(
+              aspectRatio: 1.75,
+              child: _PhotoTile(photos: photos, index: 0),
+            ),
+            if (photos.length > 1) ...[
+              const SizedBox(height: AppSpacing.xs),
+              _PhotoStrip(photos: photos, start: 1),
+            ],
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          Text(
+            name,
+            style: AppTextStyles.reviewName,
+            textDirection: _contentDirection(context, name),
+            textAlign: _pageTextAlignment(context),
+          ),
+          if (comment != null) ...[
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
+              comment,
+              style: AppTextStyles.detailsBody,
+              textDirection: _contentDirection(context, comment),
+              textAlign: _pageTextAlignment(context),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _EditorialCategories extends StatelessWidget {
+  const _EditorialCategories(this.ratings);
+
+  final ThurayaCategoryRatingsDto ratings;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final categories = [
+      (l10n.detailsTaste, ratings.taste),
+      (l10n.detailsQualityForPrice, ratings.foodQualityForPrice),
+      (l10n.detailsAtmosphere, ratings.atmosphere),
+      (l10n.detailsService, ratings.service),
+    ];
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.panelBorder),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          children: [
+            for (final (index, (label, value)) in categories.indexed) ...[
+              if (index > 0) const SizedBox(height: AppSpacing.md),
+              Semantics(
+                label: label,
+                value: l10n.detailsRatingValue(_rating(value)),
+                child: ExcludeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(label, style: AppTextStyles.reviewName),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            '${_rating(value)} / 5',
+                            textDirection: TextDirection.ltr,
+                            style: AppTextStyles.detailsCaption.copyWith(
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      LinearProgressIndicator(
+                        value: (value / 5).clamp(0, 1),
+                        minHeight: 4,
+                        borderRadius: BorderRadius.circular(2),
+                        color: AppColors.primary,
+                        backgroundColor: _DetailsStyle.selected,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Menu extends StatelessWidget {
+  const _Menu({
+    required this.content,
+    required this.gutter,
+    required this.onOpenMenu,
+  });
+
+  final RestaurantEditorialDto? content;
+  final double gutter;
+  final ValueChanged<Uri> onOpenMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final url = RestaurantExternalActions.safeWebUri(content?.menuUrl);
+    final photos = _distinctPhotos(
+      (content?.menuPhotos ?? const <RestaurantMediaDto>[]).map(
+        _PhotoData.fromMedia,
+      ),
+    );
+    return _SectionScroll(
+      storageKey: 'restaurant-menu-scroll',
+      gutter: gutter,
+      slivers: [
+        if (url != null)
+          SliverToBoxAdapter(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                key: const ValueKey('restaurant-menu-link'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  side: const BorderSide(color: AppColors.textMuted),
+                ),
+                onPressed: () => onOpenMenu(url),
+                icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                label: Text(l10n.detailsOpenMenu),
+              ),
+            ),
+          ),
+        if (photos.isNotEmpty) ...[
+          if (url != null)
+            const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.md)),
+          if (photos.length == 1)
+            SliverToBoxAdapter(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 360),
+                  child: AspectRatio(
+                    aspectRatio: .88,
+                    child: _PhotoTile(
+                      key: const ValueKey('restaurant-menu-image-0'),
+                      photos: photos,
+                      index: 0,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
+            _PhotoGrid(photos: photos, menu: true),
+        ],
+        if (url == null && photos.isEmpty)
+          SliverToBoxAdapter(
+            child: _SectionMessage(
+              key: const ValueKey('restaurant-menu-empty'),
+              icon: Icons.restaurant_menu_outlined,
+              title: l10n.detailsNoMenu,
+            ),
+          ),
       ],
     );
   }
@@ -557,14 +748,21 @@ class _Reviews extends StatelessWidget {
                 const Divider(height: 1, color: AppColors.panelBorder),
             itemBuilder: (_, index) => _ReviewCard(reviews[index]),
           ),
-        if (status == _ReviewStatus.loading || status == _ReviewStatus.idle)
+        if ((status == _ReviewStatus.loading || status == _ReviewStatus.idle) &&
+            reviews.isEmpty)
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              child: Center(
-                child: CircularProgressIndicator(
-                  key: const ValueKey('restaurant-reviews-loading'),
-                  semanticsLabel: l10n.loadingReviews,
+            child: Semantics(
+              key: const ValueKey('restaurant-reviews-loading'),
+              liveRegion: true,
+              label: l10n.loadingReviews,
+              child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                child: Column(
+                  children: [
+                    _SkeletonBlock(height: 54),
+                    SizedBox(height: AppSpacing.sm),
+                    _SkeletonBlock(height: 54),
+                  ],
                 ),
               ),
             ),
@@ -638,7 +836,11 @@ class _ReviewSummary extends StatelessWidget {
                       height: 1.1,
                     ),
                   ),
-                  RatingStars(rating: value, starSize: 20),
+                  RatingStars(
+                    rating: value,
+                    starSize: 20,
+                    fillColor: AppColors.textSecondary,
+                  ),
                 ],
               ),
             ),
@@ -780,6 +982,16 @@ class _ReviewCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final name = review.reviewerName.trim();
     final comment = review.comment?.trim();
+    final avatar = RestaurantExternalActions.safeWebUri(review.profilePhotoUrl);
+    final photos = _distinctPhotos(review.photos.map(_PhotoData.fromMedia));
+    final initials = CircleAvatar(
+      radius: 20,
+      backgroundColor: _DetailsStyle.selected,
+      foregroundColor: AppColors.primary,
+      child: name.isEmpty
+          ? const Icon(Icons.person_outline_rounded)
+          : Text(name.characters.first, style: AppTextStyles.reviewName),
+    );
     return Padding(
       key: ValueKey('review-card-${review.id}'),
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
@@ -789,19 +1001,18 @@ class _ReviewCard extends StatelessWidget {
           Row(
             children: [
               ExcludeSemantics(
-                child: CircleAvatar(
-                  radius: 20,
-                  backgroundColor: _DetailsStyle.selected,
-                  foregroundColor: AppColors.primary,
-                  child: name.isEmpty
-                      ? const Icon(Icons.person_outline_rounded)
-                      : Text(
-                          name.characters.first,
-                          style: AppTextStyles.reviewName.copyWith(
-                            color: AppColors.primary,
+                child: avatar == null
+                    ? initials
+                    : SizedBox.square(
+                        dimension: 40,
+                        child: ClipOval(
+                          child: RestaurantImage(
+                            source: avatar.toString(),
+                            cacheWidth: 128,
+                            fallback: initials,
                           ),
                         ),
-                ),
+                      ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
@@ -829,7 +1040,7 @@ class _ReviewCard extends StatelessWidget {
                       const Icon(
                         Icons.star_rounded,
                         size: 19,
-                        color: AppColors.secondary,
+                        color: AppColors.textSecondary,
                       ),
                       Text(
                         _rating(review.ratingOutOfFive),
@@ -850,6 +1061,10 @@ class _ReviewCard extends StatelessWidget {
               textDirection: _contentDirection(context, comment),
               textAlign: _pageTextAlignment(context),
             ),
+          ],
+          if (photos.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
+            _PhotoStrip(photos: photos),
           ],
         ],
       ),
@@ -879,36 +1094,89 @@ class _Photos extends StatelessWidget {
             ),
           )
         else
-          SliverGrid.builder(
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 220,
-              mainAxisSpacing: AppSpacing.xs,
-              crossAxisSpacing: AppSpacing.xs,
-              childAspectRatio: 1.13,
-            ),
-            itemCount: photos.length,
-            itemBuilder: (context, index) => Material(
-              color: AppColors.panel,
-              clipBehavior: Clip.antiAlias,
-              borderRadius: BorderRadius.circular(14),
-              child: _OpenPhoto(
-                key: index == 0
-                    ? const ValueKey('restaurant-photo-cover')
-                    : ValueKey('restaurant-gallery-image-${index - 1}'),
-                photo: photos[index],
-                index: index,
-                total: photos.length,
-                onTap: () => _openViewer(context, photos, index),
-                child: _DetailPhoto(
-                  photo: photos[index],
-                  decodeForLayout: true,
-                ),
-              ),
-            ),
-          ),
+          _PhotoGrid(photos: photos),
       ],
     );
   }
+}
+
+class _PhotoGrid extends StatelessWidget {
+  const _PhotoGrid({required this.photos, this.menu = false});
+
+  final List<_PhotoData> photos;
+  final bool menu;
+
+  @override
+  Widget build(BuildContext context) => SliverGrid.builder(
+    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: 240,
+      mainAxisSpacing: AppSpacing.xs,
+      crossAxisSpacing: AppSpacing.xs,
+      childAspectRatio: menu ? .78 : 1.13,
+    ),
+    itemCount: photos.length,
+    itemBuilder: (context, index) => _PhotoTile(
+      key: menu
+          ? ValueKey('restaurant-menu-image-$index')
+          : index == 0
+          ? const ValueKey('restaurant-photo-cover')
+          : ValueKey('restaurant-gallery-image-${index - 1}'),
+      photos: photos,
+      index: index,
+      fit: menu ? BoxFit.contain : BoxFit.cover,
+    ),
+  );
+}
+
+class _PhotoTile extends StatelessWidget {
+  const _PhotoTile({
+    super.key,
+    required this.photos,
+    required this.index,
+    this.fit = BoxFit.cover,
+  });
+
+  final List<_PhotoData> photos;
+  final int index;
+  final BoxFit fit;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppColors.panel,
+    clipBehavior: Clip.antiAlias,
+    borderRadius: BorderRadius.circular(14),
+    child: _OpenPhoto(
+      photo: photos[index],
+      index: index,
+      total: photos.length,
+      onTap: () => _openViewer(context, photos, index),
+      child: _DetailPhoto(
+        photo: photos[index],
+        fit: fit,
+        decodeForLayout: true,
+      ),
+    ),
+  );
+}
+
+class _PhotoStrip extends StatelessWidget {
+  const _PhotoStrip({required this.photos, this.start = 0});
+
+  final List<_PhotoData> photos;
+  final int start;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: AppSpacing.xs,
+    runSpacing: AppSpacing.xs,
+    children: [
+      for (var index = start; index < photos.length; index++)
+        SizedBox.square(
+          dimension: 68,
+          child: _PhotoTile(photos: photos, index: index),
+        ),
+    ],
+  );
 }
 
 class _SectionTitle extends StatelessWidget {
@@ -920,6 +1188,23 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     header: true,
     child: Text(title, style: AppTextStyles.cardTitle),
+  );
+}
+
+class _SkeletonBlock extends StatelessWidget {
+  const _SkeletonBlock({required this.height, this.radius = 10});
+
+  final double height;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: height,
+    width: double.infinity,
+    decoration: BoxDecoration(
+      color: AppColors.panel,
+      borderRadius: BorderRadius.circular(radius),
+    ),
   );
 }
 

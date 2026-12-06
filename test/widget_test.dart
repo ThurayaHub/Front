@@ -427,9 +427,7 @@ void main() {
     expect(navigationLabel('الرئيسية').style?.color, AppColors.primary);
   });
 
-  testWidgets('opens inline reviews in RTL, scrolls, and returns to overview', (
-    tester,
-  ) async {
+  testWidgets('RTL reviews retain scroll position across tabs', (tester) async {
     tester.view.physicalSize = const Size(390, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -487,8 +485,13 @@ void main() {
     expect(find.text('فيصل القحطاني').hitTestable(), findsOneWidget);
     final reviewOffset = scrollable.position.pixels;
 
-    await tester.tap(find.text('نظرة عامة'));
+    final editorialTab = find.byKey(
+      const ValueKey('restaurant-details-thuraya-tab'),
+    );
+    expect(editorialTab.hitTestable(), findsOneWidget);
+    await tester.tap(editorialTab);
     await tester.pumpAndSettle();
+    expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 0);
 
     expect(
       find.byKey(const ValueKey('restaurant-details-page')),

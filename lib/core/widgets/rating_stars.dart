@@ -10,12 +10,14 @@ class RatingStars extends StatelessWidget {
     this.maxStars = 5,
     this.starSize = 18,
     this.spacing = 2,
+    this.fillColor,
   });
 
   final double rating;
   final int maxStars;
   final double starSize;
   final double spacing;
+  final Color? fillColor;
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +30,7 @@ class RatingStars extends StatelessWidget {
             _FractionalRatingStar(
               fill: (rating - index).clamp(0, 1).toDouble(),
               size: starSize,
+              color: fillColor,
             ),
             if (index != maxStars - 1) SizedBox(width: spacing),
           ],
@@ -38,10 +41,15 @@ class RatingStars extends StatelessWidget {
 }
 
 class _FractionalRatingStar extends StatelessWidget {
-  const _FractionalRatingStar({required this.fill, required this.size});
+  const _FractionalRatingStar({
+    required this.fill,
+    required this.size,
+    required this.color,
+  });
 
   final double fill;
   final double size;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +84,9 @@ class _FractionalRatingStar extends StatelessWidget {
                     AppAssets.restaurantRatingStar,
                     width: size,
                     height: height,
+                    colorFilter: color == null
+                        ? null
+                        : ColorFilter.mode(color!, BlendMode.srcIn),
                   ),
                 ),
               ),

@@ -7,6 +7,26 @@ import 'package:url_launcher/url_launcher.dart';
 class RestaurantExternalActions {
   const RestaurantExternalActions();
 
+  static Uri? safeWebUri(String? value) {
+    final text = value?.trim();
+    if (text == null ||
+        text.contains(r'\') ||
+        text.codeUnits.any((unit) => unit < 32 || unit == 127)) {
+      return null;
+    }
+    final uri = Uri.tryParse(text);
+    if (uri == null ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty) {
+      return null;
+    }
+    return uri;
+  }
+
+  Future<bool> openMenu(Uri uri) =>
+      launchUrl(uri, mode: LaunchMode.externalApplication);
+
   Future<bool> openDirections(RestaurantDetailsDto restaurant) => launchUrl(
     directionsUri(
       mapsUrl: restaurant.googleMapsUrl,
