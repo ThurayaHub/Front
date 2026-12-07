@@ -488,6 +488,8 @@ void main() {
     final editorialTab = find.byKey(
       const ValueKey('restaurant-details-thuraya-tab'),
     );
+    await tester.ensureVisible(editorialTab);
+    await tester.pumpAndSettle();
     expect(editorialTab.hitTestable(), findsOneWidget);
     await tester.tap(editorialTab);
     await tester.pumpAndSettle();
@@ -497,6 +499,8 @@ void main() {
       find.byKey(const ValueKey('restaurant-details-page')),
       findsOneWidget,
     );
+    await tester.ensureVisible(reviewsTab);
+    await tester.pumpAndSettle();
     await tester.tap(reviewsTab);
     await tester.pumpAndSettle();
     final restoredReviews = tester.state<ScrollableState>(

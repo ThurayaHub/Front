@@ -11,6 +11,7 @@ class RestaurantImage extends StatelessWidget {
     this.fit = BoxFit.cover,
     this.alignment = Alignment.center,
     this.fallback,
+    this.loading,
     this.imageKey,
     this.cacheWidth,
     this.webHtmlElementStrategy = WebHtmlElementStrategy.never,
@@ -20,6 +21,7 @@ class RestaurantImage extends StatelessWidget {
   final BoxFit fit;
   final Alignment alignment;
   final Widget? fallback;
+  final Widget? loading;
   final Key? imageKey;
   final int? cacheWidth;
   final WebHtmlElementStrategy webHtmlElementStrategy;
@@ -53,22 +55,23 @@ class RestaurantImage extends StatelessWidget {
       errorBuilder: (_, _, _) => fallback,
       loadingBuilder: (_, child, progress) => progress == null
           ? child
-          : ColoredBox(
-              color: AppColors.panel,
-              child: Center(
-                child: SizedBox.square(
-                  dimension: 22,
-                  child: CircularProgressIndicator(
-                    value: progress.expectedTotalBytes == null
-                        ? null
-                        : progress.cumulativeBytesLoaded /
-                              progress.expectedTotalBytes!,
-                    strokeWidth: 2,
-                    color: AppColors.primary,
+          : loading ??
+                ColoredBox(
+                  color: AppColors.panel,
+                  child: Center(
+                    child: SizedBox.square(
+                      dimension: 22,
+                      child: CircularProgressIndicator(
+                        value: progress.expectedTotalBytes == null
+                            ? null
+                            : progress.cumulativeBytesLoaded /
+                                  progress.expectedTotalBytes!,
+                        strokeWidth: 2,
+                        color: AppColors.primary,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
     );
   }
 }

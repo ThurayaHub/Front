@@ -280,6 +280,10 @@ class ThurayaCategoryRatingsDto {
   final double atmosphere;
   final double service;
 
+  /// The overall Thuraya rating out of five. Every category counts equally.
+  double get average =>
+      (taste + foodQualityForPrice + atmosphere + service) / 4;
+
   factory ThurayaCategoryRatingsDto.fromJson(Map<String, dynamic> json) =>
       ThurayaCategoryRatingsDto(
         taste: _requiredNumber(json, 'taste').toDouble(),

@@ -54,10 +54,7 @@ class WheelService implements WheelGateway {
   }
 
   @override
-  Future<WheelOptionDto> removeOption(
-    int wheelSessionId,
-    int optionId,
-  ) async {
+  Future<WheelOptionDto> removeOption(int wheelSessionId, int optionId) async {
     final data = await _apiClient.deleteResultData(
       '/api/wheels/$wheelSessionId/options/$optionId',
     );

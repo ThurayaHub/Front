@@ -233,6 +233,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get detailsThurayaRating => 'تقييم ثريا';
 
   @override
+  String get detailsThurayaAverage => 'المعدل العام';
+
+  @override
   String get detailsTaste => 'الطعم';
 
   @override
@@ -271,6 +274,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get detailsNoThurayaEvaluation => 'لم تقيّم ثريا هذا المطعم بعد.';
+
+  @override
+  String get detailsNoThurayaHint =>
+      'بعد تقييمه، ستجد هنا الأطباق التي جربناها وتقييمنا لها.';
 
   @override
   String get detailsAwardExplanation => 'وسام تمنحه ثريا لمطاعم مختارة.';

@@ -8,41 +8,44 @@ import 'package:thuraya/features/wheel/services/wheel_service.dart';
 
 void main() {
   test('creates an empty session and maps the backend winner by ID', () async {
-      final gateway = _WheelGateway();
-      final controller = WheelController(gateway: gateway);
-
-      await controller.initialize();
-      await controller.addOption('برجر');
-      await controller.addOption('بيتزا');
-      final added = await controller.addOption('قهوة');
-      final selection = await controller.spin();
-
-      expect(controller.status, WheelLoadStatus.ready);
-      expect(added, isTrue);
-      expect(controller.activeOptions.map((option) => option.id), [
-        100,
-        101,
-        102,
-      ]);
-      expect(selection?.result.selectedOption.id, 101);
-      expect(selection?.optionIndex, 1);
-      expect(gateway.createCalls, 1);
-      expect(gateway.spinCalls, 1);
-    });
-
-  test('restores the current backend session without creating another', () async {
-    final gateway = _WheelGateway(currentSessionExists: true)
-      ..options.add(
-        const WheelOptionDto(id: 44, text: 'محفوظ', isActive: true),
-      );
+    final gateway = _WheelGateway();
     final controller = WheelController(gateway: gateway);
 
     await controller.initialize();
+    await controller.addOption('برجر');
+    await controller.addOption('بيتزا');
+    final added = await controller.addOption('قهوة');
+    final selection = await controller.spin();
 
-    expect(controller.activeOptions.single.text, 'محفوظ');
-    expect(gateway.getCurrentCalls, 1);
-    expect(gateway.createCalls, 0);
+    expect(controller.status, WheelLoadStatus.ready);
+    expect(added, isTrue);
+    expect(controller.activeOptions.map((option) => option.id), [
+      100,
+      101,
+      102,
+    ]);
+    expect(selection?.result.selectedOption.id, 101);
+    expect(selection?.optionIndex, 1);
+    expect(gateway.createCalls, 1);
+    expect(gateway.spinCalls, 1);
   });
+
+  test(
+    'restores the current backend session without creating another',
+    () async {
+      final gateway = _WheelGateway(currentSessionExists: true)
+        ..options.add(
+          const WheelOptionDto(id: 44, text: 'محفوظ', isActive: true),
+        );
+      final controller = WheelController(gateway: gateway);
+
+      await controller.initialize();
+
+      expect(controller.activeOptions.single.text, 'محفوظ');
+      expect(gateway.getCurrentCalls, 1);
+      expect(gateway.createCalls, 0);
+    },
+  );
 
   test('soft-removes an option only after backend success', () async {
     final gateway = _WheelGateway();

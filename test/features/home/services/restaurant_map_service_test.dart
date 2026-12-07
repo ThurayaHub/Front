@@ -8,6 +8,8 @@ import 'package:thuraya/features/home/models/restaurant_search_filters.dart';
 import 'package:thuraya/features/home/models/supported_map_region.dart';
 import 'package:thuraya/features/home/services/restaurant_map_service.dart';
 
+import '../../../fixtures/restaurant_details_fixture.dart';
+
 void main() {
   test(
     'reads full summary pages and sends the cursor with every filter',
@@ -285,6 +287,7 @@ void main() {
                 'adminRatingAverage': 4.5,
                 'adminRatingCount': 1,
                 'thurayaRatingAverage': 9.0,
+                'thurayaCategoryRatings': categoryRatingsData,
                 'thurayaReviewCount': 1,
                 'userRatingAverage': 4.5,
                 'reviewCount': 12,
@@ -339,6 +342,7 @@ void main() {
     });
     expect(results.single.localizedName('ar'), 'بيت البرجر');
     expect(results.single.thurayaRatingAverage, 9);
+    expect(results.single.thurayaCategoryRatings!.average, closeTo(3.8, 1e-9));
     expect(results.single.adminRatingAverage, 4.5);
     expect(results.single.localizedNeighborhood('en'), 'Al Olaya');
   });

@@ -1,3 +1,5 @@
+import 'package:thuraya/features/restaurant_details/models/restaurant_details_dto.dart';
+
 class RestaurantMapMarker {
   const RestaurantMapMarker({
     required this.id,
@@ -13,6 +15,7 @@ class RestaurantMapMarker {
     this.adminRatingCount = 0,
     this.thurayaRatingAverage,
     this.thurayaReviewCount = 0,
+    this.thurayaCategoryRatings,
     this.userRatingAverage,
     this.reviewCount = 0,
     this.mainPhotoUrl,
@@ -37,6 +40,7 @@ class RestaurantMapMarker {
   final int adminRatingCount;
   final double? thurayaRatingAverage;
   final int thurayaReviewCount;
+  final ThurayaCategoryRatingsDto? thurayaCategoryRatings;
   final double? userRatingAverage;
   final int reviewCount;
   final String? mainPhotoUrl;
@@ -62,6 +66,11 @@ class RestaurantMapMarker {
       adminRatingCount: (json['adminRatingCount'] as num?)?.toInt() ?? 0,
       thurayaRatingAverage: (json['thurayaRatingAverage'] as num?)?.toDouble(),
       thurayaReviewCount: (json['thurayaReviewCount'] as num?)?.toInt() ?? 0,
+      thurayaCategoryRatings: switch (json['thurayaCategoryRatings']) {
+        final Map<String, dynamic> ratings =>
+          ThurayaCategoryRatingsDto.fromJson(ratings),
+        _ => null,
+      },
       userRatingAverage: (json['userRatingAverage'] as num?)?.toDouble(),
       reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
       mainPhotoUrl: json['mainPhotoUrl'] as String?,

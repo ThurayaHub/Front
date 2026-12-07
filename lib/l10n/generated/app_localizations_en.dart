@@ -234,6 +234,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailsThurayaRating => 'Thuraya Rating';
 
   @override
+  String get detailsThurayaAverage => 'Overall average';
+
+  @override
   String get detailsTaste => 'Taste';
 
   @override
@@ -273,6 +276,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get detailsNoThurayaEvaluation =>
       'Thuraya hasn’t reviewed this restaurant yet.';
+
+  @override
+  String get detailsNoThurayaHint =>
+      'Once we do, you’ll find the dishes we tried and our ratings here.';
 
   @override
   String get detailsAwardExplanation =>

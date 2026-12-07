@@ -26,8 +26,7 @@ void main() {
         } else if (method == 'POST' && path == '/api/wheels/31/options') {
           expect(jsonDecode(request.body), {'text': 'قهوة'});
           data = _optionJson(90, 'قهوة', true);
-        } else if (method == 'DELETE' &&
-            path == '/api/wheels/31/options/90') {
+        } else if (method == 'DELETE' && path == '/api/wheels/31/options/90') {
           data = _optionJson(90, 'قهوة', false);
         } else if (method == 'POST' && path == '/api/wheels/31/spin') {
           data = {

@@ -110,6 +110,9 @@ void main() {
       expect(controller.resultsView, RestaurantResultsView.list);
       expect(find.byKey(const ValueKey('restaurant-result-9')), findsOneWidget);
       expect(find.text('4.5'), findsOneWidget);
+      // The category average replaces the older Thuraya score of 4.0.
+      expect(find.text('3.8'), findsOneWidget);
+      expect(find.text('4.0'), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('restaurant-result-9')));
       await tester.pumpAndSettle();
@@ -688,6 +691,12 @@ const _restaurant = RestaurantMapMarker(
   adminRatingCount: 1,
   thurayaRatingAverage: 8,
   thurayaReviewCount: 1,
+  thurayaCategoryRatings: ThurayaCategoryRatingsDto(
+    taste: 4.2,
+    foodQualityForPrice: 3,
+    atmosphere: 4,
+    service: 4,
+  ),
   userRatingAverage: 4.5,
   reviewCount: 12,
   mainPhotoUrl: null,

@@ -99,92 +99,11 @@ class _DescriptionState extends State<_Description> {
   }
 }
 
-class _AddressTile extends StatelessWidget {
-  const _AddressTile({
-    required this.address,
-    required this.neighborhood,
-    this.onDirections,
-  });
-
-  final String address;
-  final String neighborhood;
-  final VoidCallback? onDirections;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final content = Padding(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: _DetailsStyle.selected,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.location_on_outlined,
-              color: AppColors.primary,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (neighborhood.isNotEmpty)
-                  Text(neighborhood, style: AppTextStyles.reviewName),
-                if (address.isNotEmpty && address != neighborhood)
-                  Text(
-                    address,
-                    style: AppTextStyles.detailsMetadata.copyWith(
-                      fontSize: 14,
-                      height: 1.4,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (onDirections != null) ...[
-            const SizedBox(width: AppSpacing.xs),
-            const Icon(
-              Icons.open_in_new_rounded,
-              size: 19,
-              color: AppColors.primary,
-            ),
-          ],
-        ],
-      ),
-    );
-    return Material(
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: AppColors.panelBorder),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: onDirections == null
-          ? content
-          : Tooltip(
-              message: l10n.directions,
-              child: InkWell(onTap: onDirections, child: content),
-            ),
-    );
-  }
-}
-
 class _ThurayaSection extends StatelessWidget {
-  const _ThurayaSection({
-    required this.data,
-    required this.gutter,
-    required this.onDirections,
-  });
+  const _ThurayaSection({required this.data, required this.gutter});
 
   final _ViewData data;
   final double gutter;
-  final VoidCallback onDirections;
 
   @override
   Widget build(BuildContext context) {
@@ -192,24 +111,26 @@ class _ThurayaSection extends StatelessWidget {
     final content = data.content;
     final dishes = content?.dishes ?? const <RestaurantDishDto>[];
     final ratings = content?.ratings;
-    final hasOverview =
-        _localizedContent(
-          Localizations.localeOf(context).languageCode,
-          content?.overview,
-          content?.overviewArabic,
-        ) !=
-        null;
     final editorial = data.editorial;
     final latest = editorial?.latestReview;
+    // The category average replaces the older scores. Their written reviews
+    // stay, together under one heading.
+    final showOldScores = ratings == null;
+    bool isShown(String? comment) =>
+        showOldScores || comment?.trim().isNotEmpty == true;
     final essays = [
       ?latest,
       for (final entry in editorial?.history ?? const <ThurayaReviewDto>[])
         if (entry.id != latest?.id) entry,
-    ];
-    final editorialRating =
-        editorial?.averageRating ?? editorial?.latestReview?.rating;
-    final hasAdminRatings =
-        data.thurayaRating != null || data.thurayaEvaluations.isNotEmpty;
+    ].where((entry) => isShown(entry.comment)).toList();
+    final evaluations = data.thurayaEvaluations
+        .where((entry) => isShown(entry.comment))
+        .toList();
+    final editorialRating = showOldScores
+        ? editorial?.averageRating ?? latest?.rating
+        : null;
+    final evaluationRating = showOldScores ? data.thurayaRating : null;
+    final hasAdminRatings = evaluationRating != null || evaluations.isNotEmpty;
     return _SectionScroll(
       storageKey: 'restaurant-thuraya-scroll',
       gutter: gutter,
@@ -231,7 +152,11 @@ class _ThurayaSection extends StatelessWidget {
               if (dishes.isNotEmpty) ...[
                 _SectionTitle(l10n.detailsWhatWeTried),
                 for (final (index, dish) in dishes.indexed) ...[
-                  if (index > 0) const Divider(height: AppSpacing.xl),
+                  if (index > 0)
+                    const Divider(
+                      height: AppSpacing.xl,
+                      color: AppColors.panelBorder,
+                    ),
                   _EditorialDish(dish: dish),
                 ],
                 const SizedBox(height: AppSpacing.xl),
@@ -256,20 +181,27 @@ class _ThurayaSection extends StatelessWidget {
                     rating: essay.rating,
                     scale: l10n.outOfTen,
                     showRating:
-                        essays.length > 1 || essay.rating != editorialRating,
+                        showOldScores &&
+                        (essays.length > 1 || essay.rating != editorialRating),
                     comment: essay.comment,
                     separated: index != 0,
                   ),
-                if (hasAdminRatings) const SizedBox(height: AppSpacing.xl),
+                if (showOldScores && hasAdminRatings)
+                  const SizedBox(height: AppSpacing.xl),
               ],
               if (hasAdminRatings) ...[
-                _EditorialHeading(
-                  title: l10n.thurayaEvaluations,
-                  rating: data.thurayaRating,
-                  scale: l10n.outOfFive,
-                  scoreKey: const ValueKey('restaurant-details-thuraya-rating'),
-                ),
-                for (final (index, entry) in data.thurayaEvaluations.indexed)
+                if (showOldScores || essays.isEmpty)
+                  _EditorialHeading(
+                    title: showOldScores
+                        ? l10n.thurayaEvaluations
+                        : l10n.detailsPastThurayaReviews,
+                    rating: evaluationRating,
+                    scale: l10n.outOfFive,
+                    scoreKey: const ValueKey(
+                      'restaurant-details-thuraya-rating',
+                    ),
+                  ),
+                for (final (index, entry) in evaluations.indexed)
                   _EditorialEntry(
                     key: ValueKey(
                       'restaurant-details-admin-rating-${entry.id}',
@@ -281,34 +213,64 @@ class _ThurayaSection extends StatelessWidget {
                     updated: entry.updatedAtUtc,
                     rating: entry.stars,
                     scale: l10n.outOfFive,
+                    showRating: showOldScores,
                     comment: entry.comment,
-                    separated: index != 0,
+                    separated:
+                        index != 0 || (!showOldScores && essays.isNotEmpty),
                   ),
               ],
               if (editorialRating == null &&
                   essays.isEmpty &&
                   !hasAdminRatings &&
-                  !hasOverview &&
+                  !data.hasStar &&
                   dishes.isEmpty &&
                   ratings == null)
-                _SectionMessage(
-                  icon: Icons.menu_book_outlined,
-                  title: l10n.detailsNoThurayaEvaluation,
-                ),
-              if (data.address.isNotEmpty || data.neighborhood.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.xl),
-                _SectionTitle(l10n.restaurantLocation),
-                const SizedBox(height: AppSpacing.sm),
-                _AddressTile(
-                  address: data.address,
-                  neighborhood: data.neighborhood,
-                  onDirections: data.hasDirections ? onDirections : null,
-                ),
-              ],
+                const _NotReviewedYet(),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+class _NotReviewedYet extends StatelessWidget {
+  const _NotReviewedYet();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      key: const ValueKey('restaurant-details-not-reviewed'),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.lg,
+      ),
+      child: Column(
+        children: [
+          Image.asset(
+            AppAssets.thurayaLogo,
+            height: 52,
+            cacheHeight: 208,
+            excludeFromSemantics: true,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            l10n.detailsNoThurayaEvaluation,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.reviewName,
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            l10n.detailsNoThurayaHint,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.detailsMetadata.copyWith(
+              fontSize: 14,
+              height: 20 / 14,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -346,7 +308,7 @@ class _EditorialDish extends StatelessWidget {
           ],
           Text(
             name,
-            style: AppTextStyles.reviewName,
+            style: AppTextStyles.cardTitle.copyWith(fontSize: 18),
             textDirection: _contentDirection(context, name),
             textAlign: _pageTextAlignment(context),
           ),
@@ -379,56 +341,94 @@ class _EditorialCategories extends StatelessWidget {
       (l10n.detailsAtmosphere, ratings.atmosphere),
       (l10n.detailsService, ratings.service),
     ];
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.panelBorder),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          children: [
-            for (final (index, (label, value)) in categories.indexed) ...[
-              if (index > 0) const SizedBox(height: AppSpacing.md),
-              Semantics(
-                label: label,
-                value: l10n.detailsRatingValue(_rating(value)),
-                child: ExcludeSemantics(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          key: const ValueKey('restaurant-details-thuraya-average'),
+          label: l10n.detailsThurayaAverage,
+          value: l10n.detailsRatingValue(_rating(ratings.average)),
+          child: ExcludeSemantics(
+            child: Wrap(
+              spacing: AppSpacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  _rating(ratings.average),
+                  textDirection: TextDirection.ltr,
+                  style: AppTextStyles.detailsTitle.copyWith(
+                    color: AppColors.primary,
+                    fontSize: 38,
+                    height: 1.1,
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.outOfFive, style: AppTextStyles.reviewName),
+                    Text(
+                      l10n.detailsThurayaAverage,
+                      style: AppTextStyles.detailsCaption,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        for (final (index, (label, value)) in categories.indexed) ...[
+          if (index > 0) const SizedBox(height: AppSpacing.md),
+          Semantics(
+            label: label,
+            value: l10n.detailsRatingValue(_rating(value)),
+            child: ExcludeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(label, style: AppTextStyles.reviewName),
+                      Expanded(
+                        child: Text(
+                          label,
+                          style: AppTextStyles.detailsMetadata.copyWith(
+                            color: AppColors.textPrimary,
                           ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Text(
-                            '${_rating(value)} / 5',
-                            textDirection: TextDirection.ltr,
-                            style: AppTextStyles.detailsCaption.copyWith(
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                      const SizedBox(height: AppSpacing.xxs),
-                      LinearProgressIndicator(
-                        value: (value / 5).clamp(0, 1),
-                        minHeight: 4,
-                        borderRadius: BorderRadius.circular(2),
-                        color: AppColors.primary,
-                        backgroundColor: _DetailsStyle.selected,
+                      const SizedBox(width: AppSpacing.sm),
+                      Text.rich(
+                        TextSpan(
+                          text: _rating(value),
+                          style: AppTextStyles.cardTitle.copyWith(
+                            color: AppColors.primary,
+                            fontSize: 18,
+                          ),
+                          children: const [
+                            TextSpan(
+                              text: ' / 5',
+                              style: AppTextStyles.detailsCaption,
+                            ),
+                          ],
+                        ),
+                        textDirection: TextDirection.ltr,
                       ),
                     ],
                   ),
-                ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  LinearProgressIndicator(
+                    value: (value / 5).clamp(0, 1),
+                    minHeight: 4,
+                    borderRadius: BorderRadius.circular(2),
+                    color: AppColors.primary,
+                    backgroundColor: _DetailsStyle.selected,
+                  ),
+                ],
               ),
-            ],
-          ],
-        ),
-      ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -466,6 +466,9 @@ class _Menu extends StatelessWidget {
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(48, 48),
                   side: const BorderSide(color: AppColors.textMuted),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
                 onPressed: () => onOpenMenu(url),
                 icon: const Icon(Icons.open_in_new_rounded, size: 18),

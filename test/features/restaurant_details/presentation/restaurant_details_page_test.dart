@@ -93,6 +93,14 @@ void main() {
     expect(find.text('تقييم ثريا'), findsOneWidget);
     expect(find.text('4.2 / 5'), findsOneWidget);
     expect(find.text('3.5 / 5'), findsOneWidget);
+    // (4.2 + 3.5 + 4 + 5) / 4
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('restaurant-details-thuraya-average')),
+        matching: find.text('4.2'),
+      ),
+      findsOneWidget,
+    );
 
     await _openTab(tester, 'restaurant-details-menu-tab');
     final menu = find.byKey(const ValueKey('restaurant-menu-link'));
@@ -259,9 +267,17 @@ void main() {
 
       final viewer = find.byKey(const ValueKey('restaurant-photo-viewer'));
       final page = find.descendant(of: viewer, matching: find.byType(PageView));
+      // A short drag follows the finger, then settles on the same photo.
+      await tester.drag(page, const Offset(-40, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('3 / 3'), findsOneWidget);
       await tester.drag(page, const Offset(-420, 0));
       await tester.pumpAndSettle();
       expect(find.text('Dining'), findsOneWidget);
+      expect(
+        tester.widget<PageView>(page).controller!.page,
+        moreOrLessEquals(1),
+      );
 
       final center = tester.getCenter(page);
       final top = await tester.startGesture(center.translate(0, -36));
@@ -303,11 +319,14 @@ void main() {
         'history': <Object>[],
       },
       'hasThurayaStar': false,
+      // A general description is not a Thuraya review.
+      'editorial': {'overviewArabic': 'مطعم في قلب الرياض.'},
     });
 
     await tester.pumpWidget(_testPreloadedApp(details: details));
     await tester.pump();
 
+    expect(find.text('مطعم في قلب الرياض.'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('restaurant-details-thuraya-rating')),
       findsNothing,
@@ -366,6 +385,48 @@ void main() {
     expect(
       find.byKey(const ValueKey('restaurant-details-admin-rating-80')),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('category ratings replace older scores but keep their reviews', (
+    tester,
+  ) async {
+    final details = RestaurantDetailsDto.fromJson({
+      ...restaurantDetailsData,
+      'editorial': {
+        'ratings': {
+          'taste': 4,
+          'foodQualityForPrice': 3,
+          'atmosphere': 4,
+          'service': 5,
+        },
+      },
+    });
+    await tester.pumpWidget(_testPreloadedApp(details: details));
+    await _openTab(tester, 'restaurant-details-thuraya-tab');
+
+    expect(
+      find.byKey(const ValueKey('restaurant-details-thuraya-average')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('restaurant-details-thuraya-rating')),
+      findsNothing,
+    );
+    for (final oldScore in ['9.5', '4.7', '4.4', 'من 10']) {
+      expect(find.text(oldScore), findsNothing, reason: oldScore);
+    }
+    expect(find.text('مراجعات ثريا السابقة'), findsOneWidget);
+    expect(find.text('تقييمات ثريا'), findsNothing);
+    expect(find.text('Excellent.'), findsOneWidget);
+    expect(
+      find.text('Excellent service and carefully prepared dishes.'),
+      findsOneWidget,
+    );
+    // An old score without a written review has nothing left to show.
+    expect(
+      find.byKey(const ValueKey('restaurant-details-admin-rating-80')),
+      findsNothing,
     );
   });
 
@@ -586,7 +647,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('8 تقييمات'), findsOneWidget);
-    expect(find.textContaining('Saudi'), findsOneWidget);
+    expect(find.text('سعودي'), findsOneWidget);
   });
 
   testWidgets('ID-backed details error supports retry', (tester) async {
@@ -744,6 +805,51 @@ void main() {
     await _openTab(tester, 'restaurant-details-thuraya-tab');
     expect(find.text('Overview'), findsOneWidget);
   });
+  for (final (size, textScale) in const [
+    (Size(320, 568), 1.6),
+    (Size(390, 844), 1.0),
+    (Size(844, 390), 1.0),
+  ]) {
+    testWidgets('photo preview fits one to six photos at $size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      for (var count = 1; count <= 6; count++) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _testPreloadedApp(
+            details: RestaurantDetailsDto.fromJson({
+              ...restaurantDetailsData,
+              'photos': [
+                for (var id = 1; id <= count; id++)
+                  {
+                    'id': id,
+                    'url': 'assets/images/restaurant_details/cover.png?$id',
+                    'displayOrder': id,
+                    'isCoverPhoto': id == 1,
+                  },
+              ],
+            }),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        for (var index = 0; index < 6; index++) {
+          expect(
+            find.byKey(ValueKey('restaurant-details-preview-$index')),
+            index < count && index < 5 ? findsOneWidget : findsNothing,
+          );
+        }
+      }
+    });
+  }
+
   testWidgets(
     'compact RTL details expose all tabs with enlarged text and no photos',
     (tester) async {

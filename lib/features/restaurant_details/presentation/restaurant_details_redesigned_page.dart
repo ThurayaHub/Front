@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:thuraya/core/auth/auth_scope.dart';
@@ -12,6 +13,7 @@ import 'package:thuraya/core/theme/thuraya_motion.dart';
 import 'package:thuraya/core/widgets/rating_stars.dart';
 import 'package:thuraya/core/widgets/restaurant_image.dart';
 import 'package:thuraya/core/widgets/thuraya_star_badge.dart';
+import 'package:thuraya/features/choose_restaurant/presentation/choose_restaurant_arabic_labels.dart';
 import 'package:thuraya/features/restaurant_details/models/restaurant_details_dto.dart';
 import 'package:thuraya/features/restaurant_details/presentation/restaurant_detail_photo.dart';
 import 'package:thuraya/features/restaurant_details/services/restaurant_details_service.dart';
@@ -486,8 +488,6 @@ class _DetailsViewState extends State<_DetailsView>
               double.infinity,
             );
             final scaledTabText = MediaQuery.textScalerOf(context).scale(14);
-            final largeText = scaledTabText > 17;
-            final scrollTabs = largeText || constraints.maxWidth < 348;
             final tabHeight = (scaledTabText * 1.2 + 24).clamp(
               48.0,
               double.infinity,
@@ -524,7 +524,8 @@ class _DetailsViewState extends State<_DetailsView>
                   sliver: SliverPersistentHeader(
                     pinned: true,
                     delegate: _TabsHeader(
-                      extent: tabHeight + AppSpacing.sm,
+                      // TabBar reserves two pixels below the tabs.
+                      extent: tabHeight + 2,
                       child: Material(
                         color: AppColors.background,
                         child: DecoratedBox(
@@ -535,10 +536,10 @@ class _DetailsViewState extends State<_DetailsView>
                           ),
                           child: Padding(
                             padding: EdgeInsetsDirectional.fromSTEB(
-                              gutter - 8,
-                              4,
-                              gutter - 8,
-                              8,
+                              gutter - AppSpacing.sm,
+                              0,
+                              gutter - AppSpacing.sm,
+                              0,
                             ),
                             child: Row(
                               children: [
@@ -556,13 +557,11 @@ class _DetailsViewState extends State<_DetailsView>
                                 Expanded(
                                   child: TabBar(
                                     controller: _tabs,
-                                    isScrollable: scrollTabs,
-                                    tabAlignment: scrollTabs
-                                        ? TabAlignment.start
-                                        : TabAlignment.fill,
+                                    isScrollable: true,
+                                    tabAlignment: TabAlignment.start,
                                     dividerColor: Colors.transparent,
                                     splashBorderRadius: BorderRadius.circular(
-                                      15,
+                                      12,
                                     ),
                                     overlayColor:
                                         WidgetStateProperty.resolveWith((
@@ -579,8 +578,8 @@ class _DetailsViewState extends State<_DetailsView>
                                             alpha: .04,
                                           );
                                         }),
-                                    labelPadding: EdgeInsets.symmetric(
-                                      horizontal: scrollTabs ? 10 : 5,
+                                    labelPadding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.sm,
                                     ),
                                     labelColor: AppColors.primary,
                                     unselectedLabelColor:
@@ -595,15 +594,12 @@ class _DetailsViewState extends State<_DetailsView>
                                       fontWeight: FontWeight.w500,
                                       height: 1.2,
                                     ),
-                                    indicatorSize: TabBarIndicatorSize.tab,
-                                    indicatorPadding:
-                                        const EdgeInsets.symmetric(
-                                          horizontal: 2,
-                                          vertical: 4,
-                                        ),
-                                    indicator: BoxDecoration(
-                                      color: _DetailsStyle.selected,
-                                      borderRadius: BorderRadius.circular(15),
+                                    indicatorSize: TabBarIndicatorSize.label,
+                                    indicator: const UnderlineTabIndicator(
+                                      borderSide: BorderSide(
+                                        color: AppColors.primary,
+                                        width: 2,
+                                      ),
                                     ),
                                     tabs: [
                                       for (final (id, label) in [
@@ -627,11 +623,7 @@ class _DetailsViewState extends State<_DetailsView>
                                         Tab(
                                           key: ValueKey(id),
                                           height: tabHeight,
-                                          child: Text(
-                                            label,
-                                            textAlign: TextAlign.center,
-                                            maxLines: scrollTabs ? 1 : 2,
-                                          ),
+                                          child: Text(label, maxLines: 1),
                                         ),
                                     ],
                                   ),
@@ -648,11 +640,7 @@ class _DetailsViewState extends State<_DetailsView>
               body: TabBarView(
                 controller: _tabs,
                 children: [
-                  _ThurayaSection(
-                    data: data,
-                    gutter: gutter,
-                    onDirections: widget.onDirections,
-                  ),
+                  _ThurayaSection(data: data, gutter: gutter),
                   _Menu(
                     content: data.content,
                     gutter: gutter,
@@ -724,7 +712,7 @@ class _Identity extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(
         gutter,
-        AppSpacing.lg,
+        AppSpacing.md,
         gutter,
         AppSpacing.sm,
       ),
@@ -963,7 +951,7 @@ class _StatusPage extends StatelessWidget {
                       key: ValueKey('restaurant-details-loading'),
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _SkeletonBlock(height: 164, radius: 20),
+                        _SkeletonBlock(height: 230, radius: 20),
                         SizedBox(height: AppSpacing.lg),
                         FractionallySizedBox(
                           widthFactor: .62,
@@ -1017,7 +1005,6 @@ class _ViewData {
     required this.description,
     required this.categories,
     required this.neighborhood,
-    required this.address,
     required this.price,
     required this.hasDirections,
     required this.photos,
@@ -1046,10 +1033,14 @@ class _ViewData {
       categories: value.categories
           .map((item) => item.name.trim())
           .where((item) => item.isNotEmpty)
+          .map(
+            (item) => language == 'ar'
+                ? ChooseRestaurantArabicLabels.categoryName(item)
+                : item,
+          )
           .toSet()
           .toList(growable: false),
       neighborhood: value.localizedNeighborhood(language).trim(),
-      address: value.address.trim(),
       price: value.priceLevelId >= 1 && value.priceLevelId <= 4
           ? List.filled(value.priceLevelId, r'$').join()
           : value.priceLevelName?.trim() ?? '',
@@ -1098,7 +1089,6 @@ class _ViewData {
           ? const []
           : [value.category.trim()],
       neighborhood: value.neighborhood.trim(),
-      address: '',
       price: value.priceLevel.trim(),
       hasDirections: value.id > 0,
       photos: photos,
@@ -1117,7 +1107,6 @@ class _ViewData {
   final String description;
   final List<String> categories;
   final String neighborhood;
-  final String address;
   final String price;
   final bool hasDirections;
   final List<_PhotoData> photos;

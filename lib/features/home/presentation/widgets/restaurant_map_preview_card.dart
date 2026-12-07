@@ -37,10 +37,9 @@ class RestaurantMapPreviewCard extends StatelessWidget {
     final description = restaurant.localizedDescription(language).trim();
     final summary = restaurant.reviewSummary;
     final cover = orderedRestaurantPhotos(restaurant.photos).firstOrNull;
-    final thuraya = _fivePointRating(
-      summary.adminRatingAverage,
-      summary.adminRatingCount,
-    );
+    final thuraya =
+        restaurant.content?.ratings?.average ??
+        _fivePointRating(summary.adminRatingAverage, summary.adminRatingCount);
     final community = _fivePointRating(
       summary.userRatingAverage,
       summary.reviewCount,

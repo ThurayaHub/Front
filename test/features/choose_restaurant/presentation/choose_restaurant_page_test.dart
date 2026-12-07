@@ -18,6 +18,8 @@ import 'package:thuraya/features/choose_restaurant/services/restaurant_lookup_se
 import 'package:thuraya/features/restaurant_details/models/restaurant_details_dto.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
+import '../../../fixtures/restaurant_details_fixture.dart';
+
 void main() {
   testWidgets(
     'optional preferences are visible together and can all be skipped',
@@ -122,6 +124,34 @@ void main() {
         );
       },
     );
+  }
+
+  for (final hasCategories in [true, false]) {
+    testWidgets('result shows one Thuraya score, categories: $hasCategories', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        _ChooseGateway(),
+        detailsLoader: (_) async => RestaurantDetailsDto.fromJson({
+          ...restaurantDetailsData,
+          'id': _recommendation.id,
+          if (hasCategories) 'editorial': {'ratings': categoryRatingsData},
+        }),
+      );
+      await _submit(tester);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('3.8 out of 5'),
+        hasCategories ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.text('9.5 out of 10'),
+        hasCategories ? findsNothing : findsOneWidget,
+      );
+      expect(find.text('4.7 out of 5'), findsNothing);
+    });
   }
 
   for (final locale in ['ar', 'en']) {

@@ -124,10 +124,7 @@ class ThurayaStarBadge extends StatelessWidget {
       label: semanticLabel ?? resolvedLabel,
       image: onTap == null,
       button: onTap != null,
-      child: Tooltip(
-        message: resolvedLabel,
-        child: interactiveBadge,
-      ),
+      child: Tooltip(message: resolvedLabel, child: interactiveBadge),
     );
   }
 }

@@ -494,6 +494,12 @@ abstract class AppLocalizations {
   /// **'Thuraya Rating'**
   String get detailsThurayaRating;
 
+  /// No description provided for @detailsThurayaAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall average'**
+  String get detailsThurayaAverage;
+
   /// No description provided for @detailsTaste.
   ///
   /// In en, this message translates to:
@@ -571,6 +577,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Thuraya hasn’t reviewed this restaurant yet.'**
   String get detailsNoThurayaEvaluation;
+
+  /// No description provided for @detailsNoThurayaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Once we do, you’ll find the dishes we tried and our ratings here.'**
+  String get detailsNoThurayaHint;
 
   /// No description provided for @detailsAwardExplanation.
   ///

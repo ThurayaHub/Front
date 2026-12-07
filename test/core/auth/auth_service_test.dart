@@ -23,9 +23,7 @@ void main() {
               jsonEncode({
                 'success': true,
                 'message': 'OTP sent.',
-                'data': {
-                  'resendAvailableAtUtc': '2026-09-08T12:01:00Z',
-                },
+                'data': {'resendAvailableAtUtc': '2026-09-08T12:01:00Z'},
                 'errors': <String>[],
                 'statusCode': 200,
               }),
@@ -55,10 +53,7 @@ void main() {
       expect(requests[0].$3, {'phoneNumber': '0500000000'});
       expect(requests[1].$1, 'POST');
       expect(requests[1].$2, '/api/auth/phone-otp/verify');
-      expect(requests[1].$3, {
-        'phoneNumber': '0500000000',
-        'otp': '123456',
-      });
+      expect(requests[1].$3, {'phoneNumber': '0500000000', 'otp': '123456'});
       expect(challenge.resendAvailableAtUtc, DateTime.utc(2026, 9, 8, 12, 1));
       expect(response.isNewUser, isFalse);
       expect(response.user?.id, 7);

@@ -77,6 +77,14 @@ final Map<String, dynamic> restaurantDetailsData = {
   'isFavorite': null,
 };
 
+/// Averages 3.8, unlike every older score in [restaurantDetailsData].
+const Map<String, dynamic> categoryRatingsData = {
+  'taste': 4.2,
+  'foodQualityForPrice': 3,
+  'atmosphere': 4,
+  'service': 4,
+};
+
 final Map<String, dynamic> thurayaReviewData = {
   'id': 71,
   'rating': 9.5,

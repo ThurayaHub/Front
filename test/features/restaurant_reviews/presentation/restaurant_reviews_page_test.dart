@@ -12,7 +12,9 @@ import 'package:thuraya/features/restaurants/models/restaurant_review.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 void main() {
-  testWidgets('keeps summary and displays all returned reviews', (tester) async {
+  testWidgets('keeps summary and displays all returned reviews', (
+    tester,
+  ) async {
     final reviews = <RestaurantReview>[
       _review(1, 5, 'ممتاز جداً', 'محمد أحمد'),
       _review(2, 4, null, 'سارة'),
@@ -111,9 +113,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(
-      find.byKey(const ValueKey('restaurant-reviews-retry')),
-    );
+    await tester.tap(find.byKey(const ValueKey('restaurant-reviews-retry')));
     await tester.pumpAndSettle();
 
     expect(attempts, 2);

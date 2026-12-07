@@ -39,6 +39,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('shows the category average instead of the older score', (
+    tester,
+  ) async {
+    final details = RestaurantDetailsDto.fromJson({
+      ...restaurantDetailsData,
+      'editorial': {'ratings': categoryRatingsData},
+    });
+    await tester.pumpWidget(_testApp(_card(details)));
+    await tester.pump();
+
+    expect(find.text('3.8'), findsOneWidget);
+    expect(find.text('4.7'), findsNothing);
+  });
+
   testWidgets('hides unavailable ratings and uses the Thuraya fallback image', (
     tester,
   ) async {

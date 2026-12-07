@@ -33,9 +33,11 @@ class RestaurantSearchResultCard extends StatelessWidget {
         : priceName.isEmpty
         ? ''
         : HomeDesign.priceSymbol(priceName);
-    final thuraya = restaurant.adminRatingCount > 0
-        ? restaurant.adminRatingAverage?.clamp(0, 5).toDouble()
-        : null;
+    final thuraya =
+        restaurant.thurayaCategoryRatings?.average ??
+        (restaurant.adminRatingCount > 0
+            ? restaurant.adminRatingAverage?.clamp(0, 5).toDouble()
+            : null);
     final community = restaurant.reviewCount > 0
         ? restaurant.userRatingAverage?.clamp(0, 5).toDouble()
         : null;

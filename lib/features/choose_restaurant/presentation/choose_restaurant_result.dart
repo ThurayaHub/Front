@@ -42,8 +42,12 @@ class _ChooseRestaurantResultState extends State<ChooseRestaurantResult> {
         details?.reviewSummary.userRatingAverage ?? selection.userRatingAverage;
     final reviewCount =
         details?.reviewSummary.reviewCount ?? selection.reviewCount;
-    final admin = details?.reviewSummary.adminRatingAverage;
-    final editorial = details?.thurayaReviewSummary.averageRating;
+    // The category average replaces both older Thuraya scores.
+    final average = details?.content?.ratings?.average;
+    final admin = average ?? details?.reviewSummary.adminRatingAverage;
+    final editorial = average == null
+        ? details?.thurayaReviewSummary.averageRating
+        : null;
     final categories =
         (details != null && details.categories.isNotEmpty
                 ? details.categories
