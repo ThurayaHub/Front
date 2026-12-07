@@ -41,6 +41,7 @@ abstract final class RestaurantMarkerLayer {
   static Future<void> install(
     MapLibreMapController controller, {
     double imagePixelRatio = 1,
+    AppColors colors = AppColors.light,
   }) async {
     final images = await RestaurantMarkerImages.load();
     for (final image in images.entries) {
@@ -211,8 +212,8 @@ abstract final class RestaurantMarkerLayer {
         textPadding: 3,
         textAllowOverlap: false,
         textIgnorePlacement: false,
-        textColor: _mapColor(AppColors.textPrimary),
-        textHaloColor: _mapColor(AppColors.surface),
+        textColor: _mapColor(colors.textPrimary),
+        textHaloColor: _mapColor(colors.surface),
         textHaloWidth: 1.5,
         textHaloBlur: 0.35,
       ),

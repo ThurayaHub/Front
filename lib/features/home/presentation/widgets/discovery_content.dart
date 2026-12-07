@@ -69,10 +69,10 @@ class DiscoveryLanding extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.history_rounded,
                               size: 20,
-                              color: AppColors.textSecondary,
+                              color: context.colors.textSecondary,
                             ),
                             const SizedBox(width: AppSpacing.sm),
                             Expanded(
@@ -90,10 +90,10 @@ class DiscoveryLanding extends StatelessWidget {
                   IconButton(
                     tooltip: l10n.discoveryRemoveRecent,
                     onPressed: () => onRemoveRecent(query),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.close_rounded,
                       size: 18,
-                      color: AppColors.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                 ],
@@ -116,7 +116,7 @@ class DiscoveryLanding extends StatelessWidget {
                     width: width,
                     child: _DiscoveryTile(
                       key: const ValueKey('discovery-thuraya-star'),
-                      background: HomeDesign.awardSurface,
+                      background: context.colors.awardSurface,
                       icon: const ThurayaStarBadge(
                         hasThurayaStar: true,
                         size: 30,
@@ -132,11 +132,11 @@ class DiscoveryLanding extends StatelessWidget {
                     width: width,
                     child: _DiscoveryTile(
                       key: const ValueKey('discovery-highly-rated'),
-                      background: HomeDesign.selection,
-                      icon: const Icon(
+                      background: context.colors.selection,
+                      icon: Icon(
                         Icons.star_outline_rounded,
                         size: 28,
-                        color: AppColors.primary,
+                        color: context.colors.primary,
                       ),
                       title: l10n.discoveryHighlyRated,
                       onTap: () => onApply(
@@ -173,9 +173,9 @@ class DiscoveryLanding extends StatelessWidget {
                       key: ValueKey('discovery-category-${category.id}'),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(48, 48),
-                        side: const BorderSide(color: AppColors.panelBorder),
-                        backgroundColor: AppColors.surface,
-                        foregroundColor: AppColors.textPrimary,
+                        side: BorderSide(color: context.colors.panelBorder),
+                        backgroundColor: context.colors.surface,
+                        foregroundColor: context.colors.textPrimary,
                         shape: const StadiumBorder(),
                       ),
                       onPressed: () => onApply(
@@ -194,9 +194,9 @@ class DiscoveryLanding extends StatelessWidget {
                 onAction: controller.loadLookups,
               )
             else
-              const LinearProgressIndicator(
+              LinearProgressIndicator(
                 minHeight: 2,
-                backgroundColor: AppColors.panel,
+                backgroundColor: context.colors.panel,
               ),
           ],
         ],
@@ -228,7 +228,7 @@ class DiscoveryScope extends StatelessWidget {
               ? Icons.location_searching_rounded
               : Icons.location_on_outlined,
           size: 15,
-          color: AppColors.textSecondary,
+          color: context.colors.textSecondary,
         ),
         const SizedBox(width: AppSpacing.xxs),
         Expanded(
@@ -238,7 +238,7 @@ class DiscoveryScope extends StatelessWidget {
               isArea
                   ? l10n.discoveryCurrentArea
                   : l10n.discoveryCityScope(regionName),
-              style: AppTextStyles.detailsCaption,
+              style: context.styles.detailsCaption,
             ),
           ),
         ),
@@ -272,8 +272,8 @@ class DiscoveryMapActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final actionStyle = FilledButton.styleFrom(
-      backgroundColor: AppColors.surface,
-      foregroundColor: AppColors.primary,
+      backgroundColor: context.colors.surface,
+      foregroundColor: context.colors.primary,
       minimumSize: const Size(48, 48),
       visualDensity: VisualDensity.standard,
       elevation: 2,
@@ -416,7 +416,7 @@ class DiscoveryResults extends StatelessWidget {
                             Text(
                               l10n.discoveryMoreError,
                               textAlign: TextAlign.center,
-                              style: AppTextStyles.detailsCaption,
+                              style: context.styles.detailsCaption,
                             ),
                           TextButton(
                             key: const ValueKey('restaurant-load-more'),
@@ -454,7 +454,7 @@ class _DiscoveryWidth extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: AppColors.background,
+    color: context.colors.background,
     child: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 690),
@@ -499,7 +499,7 @@ class _DiscoveryTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: AppTextStyles.reviewName.copyWith(
+                  style: context.styles.reviewName.copyWith(
                     fontSize: 15,
                     height: 1.2,
                   ),
@@ -520,7 +520,7 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
-    child: Text(title, style: AppTextStyles.cardTitle),
+    child: Text(title, style: context.styles.cardTitle),
   );
 }
 
@@ -548,13 +548,13 @@ class _DiscoveryNotice extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (icon != null) ...[
-          Icon(icon, size: 32, color: AppColors.primary),
+          Icon(icon, size: 32, color: context.colors.primary),
           const SizedBox(height: AppSpacing.sm),
         ],
         Text(
           title,
           textAlign: TextAlign.center,
-          style: AppTextStyles.detailsMetadata,
+          style: context.styles.detailsMetadata,
         ),
         if (action != null && onAction != null)
           TextButton(onPressed: onAction, child: Text(action!)),
@@ -582,7 +582,7 @@ class _ResultPlaceholders extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.xs),
               child: Material(
-                color: AppColors.surface,
+                color: context.colors.surface,
                 borderRadius: BorderRadius.circular(16),
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.sm),
@@ -592,7 +592,7 @@ class _ResultPlaceholders extends StatelessWidget {
                         width: 80,
                         height: 76,
                         decoration: BoxDecoration(
-                          color: AppColors.panel,
+                          color: context.colors.panel,
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
@@ -637,7 +637,7 @@ class _SkeletonLine extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: height,
     decoration: BoxDecoration(
-      color: AppColors.panel,
+      color: context.colors.panel,
       borderRadius: BorderRadius.circular(8),
     ),
   );

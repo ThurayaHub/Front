@@ -94,7 +94,7 @@ class _ProfileReviewsPageState extends State<ProfileReviewsPage> {
     final language = Localizations.localeOf(context).languageCode;
     return Scaffold(
       key: const ValueKey('profile-reviews-page'),
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -160,10 +160,10 @@ class _ProfileReviewsPageState extends State<ProfileReviewsPage> {
                               children: [
                                 Text(
                                   review.localizedRestaurantName(language),
-                                  style: AppTextStyles.homeCardTitle,
+                                  style: context.styles.homeCardTitle,
                                 ),
                                 const SizedBox(height: 4),
-                                Text(date, style: AppTextStyles.homeCategory),
+                                Text(date, style: context.styles.homeCategory),
                                 const SizedBox(height: 5),
                                 HomeVenueRating(
                                   rating: review.rating.clamp(0, 5).toDouble(),
@@ -182,17 +182,17 @@ class _ProfileReviewsPageState extends State<ProfileReviewsPage> {
                                 width: 48,
                                 height: 48,
                               ),
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.edit_outlined,
                                 size: 20,
-                                color: AppColors.primary,
+                                color: context.colors.primary,
                               ),
                             ),
                             footer: comment.isEmpty
                                 ? null
                                 : Text(
                                     comment,
-                                    style: AppTextStyles.detailsBody,
+                                    style: context.styles.detailsBody,
                                   ),
                           );
                         },

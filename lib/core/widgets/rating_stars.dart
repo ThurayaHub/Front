@@ -64,8 +64,8 @@ class _FractionalRatingStar extends StatelessWidget {
             AppAssets.restaurantRatingStar,
             width: size,
             height: height,
-            colorFilter: const ColorFilter.mode(
-              AppColors.panelBorder,
+            colorFilter: ColorFilter.mode(
+              context.colors.panelBorder,
               BlendMode.srcIn,
             ),
           ),

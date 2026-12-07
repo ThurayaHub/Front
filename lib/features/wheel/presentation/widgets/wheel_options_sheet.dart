@@ -82,7 +82,7 @@ class _WheelOptionsSheetState extends State<WheelOptionsSheet> {
           ),
           TextButton(
             key: const ValueKey('wheel-confirm-remove'),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            style: TextButton.styleFrom(foregroundColor: context.colors.error),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(l10n.removeWheelOption),
           ),
@@ -130,7 +130,7 @@ class _WheelOptionsSheetState extends State<WheelOptionsSheet> {
                         width: 32,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: AppColors.panelBorder,
+                          color: context.colors.panelBorder,
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
@@ -147,7 +147,7 @@ class _WheelOptionsSheetState extends State<WheelOptionsSheet> {
                           Expanded(
                             child: Text(
                               l10n.phase4ManageOptions,
-                              style: AppTextStyles.cardTitle,
+                              style: context.styles.cardTitle,
                             ),
                           ),
                           IconButton(
@@ -155,9 +155,9 @@ class _WheelOptionsSheetState extends State<WheelOptionsSheet> {
                               context,
                             ).closeButtonTooltip,
                             onPressed: () => Navigator.pop(context),
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.close_rounded,
-                              color: AppColors.textSecondary,
+                              color: context.colors.textSecondary,
                             ),
                           ),
                         ],
@@ -188,14 +188,14 @@ class _WheelOptionsSheetState extends State<WheelOptionsSheet> {
                               errorText: _validation,
                               counterText: '',
                               filled: true,
-                              fillColor: AppColors.background,
+                              fillColor: context.colors.background,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
-                                borderSide: const BorderSide(
-                                  color: AppColors.panelBorder,
+                                borderSide: BorderSide(
+                                  color: context.colors.inputBorder,
                                 ),
                               ),
                             ),
@@ -231,8 +231,8 @@ class _WheelOptionsSheetState extends State<WheelOptionsSheet> {
                               liveRegion: true,
                               child: Text(
                                 localizedWheelError(l10n, _controller.error),
-                                style: AppTextStyles.screenSubtitle.copyWith(
-                                  color: AppColors.error,
+                                style: context.styles.screenSubtitle.copyWith(
+                                  color: context.colors.error,
                                 ),
                               ),
                             ),
@@ -241,12 +241,12 @@ class _WheelOptionsSheetState extends State<WheelOptionsSheet> {
                           if (options.isEmpty)
                             Text(
                               l10n.phase4WheelEmpty,
-                              style: AppTextStyles.screenSubtitle,
+                              style: context.styles.screenSubtitle,
                             )
                           else ...[
                             Text(
                               l10n.phase4SavedOptions,
-                              style: AppTextStyles.homeCardTitle,
+                              style: context.styles.homeCardTitle,
                             ),
                             const SizedBox(height: AppSpacing.xs),
                             for (final (index, option) in options.indexed)
@@ -263,6 +263,7 @@ class _WheelOptionsSheetState extends State<WheelOptionsSheet> {
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
                                       color: DynamicWheel.optionColor(
+                                        context.colors,
                                         index,
                                         options.length,
                                       ),
@@ -270,8 +271,8 @@ class _WheelOptionsSheetState extends State<WheelOptionsSheet> {
                                     ),
                                     child: Text(
                                       numbers.formatDecimal(index + 1),
-                                      style: const TextStyle(
-                                        color: AppColors.primary,
+                                      style: TextStyle(
+                                        color: context.colors.primary,
                                         fontWeight: FontWeight.w700,
                                         fontSize: 12,
                                       ),
@@ -280,8 +281,8 @@ class _WheelOptionsSheetState extends State<WheelOptionsSheet> {
                                 ),
                                 title: Text(
                                   option.text,
-                                  style: AppTextStyles.screenSubtitle.copyWith(
-                                    color: AppColors.textPrimary,
+                                  style: context.styles.screenSubtitle.copyWith(
+                                    color: context.colors.textPrimary,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -308,7 +309,7 @@ class _WheelOptionsSheetState extends State<WheelOptionsSheet> {
                                         icon: const Icon(
                                           Icons.delete_outline_rounded,
                                         ),
-                                        color: AppColors.textSecondary,
+                                        color: context.colors.textSecondary,
                                       ),
                               ),
                           ],

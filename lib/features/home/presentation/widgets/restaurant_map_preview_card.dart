@@ -48,12 +48,12 @@ class RestaurantMapPreviewCard extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: maxWidth),
       child: Material(
-        color: AppColors.surface,
+        color: context.colors.surface,
         elevation: 3,
         shadowColor: HomeDesign.shadow,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(HomeDesign.cardRadius),
-          side: const BorderSide(color: AppColors.panelBorder),
+          side: BorderSide(color: context.colors.panelBorder),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -105,7 +105,7 @@ class RestaurantMapPreviewCard extends StatelessWidget {
                                       name,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: AppTextStyles.homeCardTitle,
+                                      style: context.styles.homeCardTitle,
                                     ),
                                   ),
                                   if (restaurant.hasThurayaStar) ...[
@@ -127,7 +127,7 @@ class RestaurantMapPreviewCard extends StatelessWidget {
                                   description,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.homeCategory,
+                                  style: context.styles.homeCategory,
                                 ),
                               ],
                               if (thuraya != null || community != null) ...[
@@ -171,8 +171,8 @@ class RestaurantMapPreviewCard extends StatelessWidget {
                                 Flexible(
                                   child: Text(
                                     l10n.homeViewDetails,
-                                    style: AppTextStyles.rating.copyWith(
-                                      color: AppColors.primary,
+                                    style: context.styles.rating.copyWith(
+                                      color: context.colors.primary,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -184,7 +184,7 @@ class RestaurantMapPreviewCard extends StatelessWidget {
                                       ? Icons.arrow_back_rounded
                                       : Icons.arrow_forward_rounded,
                                   size: 17,
-                                  color: AppColors.primary,
+                                  color: context.colors.primary,
                                 ),
                               ],
                             ),
@@ -208,8 +208,8 @@ class RestaurantMapPreviewCard extends StatelessWidget {
                                       ? Icons.favorite_rounded
                                       : Icons.favorite_border_rounded,
                                   color: isFavorite == true
-                                      ? AppColors.primary
-                                      : AppColors.textSecondary,
+                                      ? context.colors.primary
+                                      : context.colors.textSecondary,
                                   size: 21,
                                 ),
                         ),

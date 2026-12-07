@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:thuraya/core/auth/auth_scope.dart';
 import 'package:thuraya/core/auth/authentication_guard.dart';
-import 'package:thuraya/core/constants/app_assets.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/network/api_client.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
@@ -12,6 +11,7 @@ import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/core/theme/thuraya_motion.dart';
 import 'package:thuraya/core/widgets/rating_stars.dart';
 import 'package:thuraya/core/widgets/restaurant_image.dart';
+import 'package:thuraya/core/widgets/thuraya_logo.dart';
 import 'package:thuraya/core/widgets/thuraya_star_badge.dart';
 import 'package:thuraya/features/choose_restaurant/presentation/choose_restaurant_arabic_labels.dart';
 import 'package:thuraya/features/restaurant_details/models/restaurant_details_dto.dart';
@@ -478,7 +478,7 @@ class _DetailsViewState extends State<_DetailsView>
         ...review.photos.map(_PhotoData.fromMedia),
     ]);
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       body: SafeArea(
         bottom: false,
         child: LayoutBuilder(
@@ -527,11 +527,13 @@ class _DetailsViewState extends State<_DetailsView>
                       // TabBar reserves two pixels below the tabs.
                       extent: tabHeight + 2,
                       child: Material(
-                        color: AppColors.background,
+                        color: context.colors.background,
                         child: DecoratedBox(
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             border: Border(
-                              bottom: BorderSide(color: AppColors.panelBorder),
+                              bottom: BorderSide(
+                                color: context.colors.panelBorder,
+                              ),
                             ),
                           ),
                           child: Padding(
@@ -551,7 +553,7 @@ class _DetailsViewState extends State<_DetailsView>
                                     onPressed: () =>
                                         Navigator.of(context).pop(),
                                     tooltip: l10n.back,
-                                    color: AppColors.primary,
+                                    color: context.colors.primary,
                                     icon: const BackButtonIcon(),
                                   ),
                                 Expanded(
@@ -570,20 +572,18 @@ class _DetailsViewState extends State<_DetailsView>
                                           if (states.contains(
                                             WidgetState.focused,
                                           )) {
-                                            return AppColors.primary.withValues(
-                                              alpha: .15,
-                                            );
+                                            return context.colors.primary
+                                                .withValues(alpha: .15);
                                           }
-                                          return AppColors.primary.withValues(
-                                            alpha: .04,
-                                          );
+                                          return context.colors.primary
+                                              .withValues(alpha: .04);
                                         }),
                                     labelPadding: const EdgeInsets.symmetric(
                                       horizontal: AppSpacing.sm,
                                     ),
-                                    labelColor: AppColors.primary,
+                                    labelColor: context.colors.primary,
                                     unselectedLabelColor:
-                                        AppColors.textSecondary,
+                                        context.colors.textSecondary,
                                     labelStyle: const TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
@@ -595,9 +595,9 @@ class _DetailsViewState extends State<_DetailsView>
                                       height: 1.2,
                                     ),
                                     indicatorSize: TabBarIndicatorSize.label,
-                                    indicator: const UnderlineTabIndicator(
+                                    indicator: UnderlineTabIndicator(
                                       borderSide: BorderSide(
-                                        color: AppColors.primary,
+                                        color: context.colors.primary,
                                         width: 2,
                                       ),
                                     ),
@@ -723,7 +723,7 @@ class _Identity extends StatelessWidget {
             header: true,
             child: Text(
               data.name,
-              style: AppTextStyles.detailsTitle.copyWith(
+              style: context.styles.detailsTitle.copyWith(
                 fontSize: MediaQuery.sizeOf(context).width < 400 ? 28 : 32,
                 height: 1.1,
               ),
@@ -735,7 +735,7 @@ class _Identity extends StatelessWidget {
               data.categories.join(
                 Directionality.of(context) == TextDirection.rtl ? '، ' : ', ',
               ),
-              style: AppTextStyles.detailsMetadata,
+              style: context.styles.detailsMetadata,
             ),
           ],
           if (data.neighborhood.isNotEmpty || data.price.isNotEmpty) ...[
@@ -770,15 +770,15 @@ class _Identity extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (data.userRating case final rating?) ...[
-                          const Icon(
+                          Icon(
                             Icons.star_rounded,
                             size: 20,
-                            color: AppColors.textSecondary,
+                            color: context.colors.textSecondary,
                           ),
                           const SizedBox(width: AppSpacing.xxs),
                           Text(
                             _rating(rating),
-                            style: AppTextStyles.rating.copyWith(
+                            style: context.styles.rating.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -787,7 +787,7 @@ class _Identity extends StatelessWidget {
                         Flexible(
                           child: Text(
                             l10n.detailsReviewCount(data.reviewCount),
-                            style: AppTextStyles.detailsCaption.copyWith(
+                            style: context.styles.detailsCaption.copyWith(
                               fontSize: 14,
                             ),
                           ),
@@ -808,8 +808,8 @@ class _Identity extends StatelessWidget {
                         Flexible(
                           child: Text(
                             l10n.thurayaStar,
-                            style: AppTextStyles.rating.copyWith(
-                              color: AppColors.primary,
+                            style: context.styles.rating.copyWith(
+                              color: context.colors.primary,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -832,8 +832,8 @@ class _Identity extends StatelessWidget {
                   icon: const Icon(Icons.directions_outlined, size: 20),
                   label: Text(l10n.directions),
                   style: FilledButton.styleFrom(
-                    backgroundColor: _DetailsStyle.selected,
-                    foregroundColor: AppColors.primary,
+                    backgroundColor: context.colors.selection,
+                    foregroundColor: context.colors.primary,
                     minimumSize: const Size(48, 48),
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.md,
@@ -849,7 +849,7 @@ class _Identity extends StatelessWidget {
                 icon: const Icon(Icons.rate_review_outlined, size: 20),
                 label: Text(l10n.writeYourReview),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppColors.panelBorder),
+                  side: BorderSide(color: context.colors.panelBorder),
                   minimumSize: const Size(48, 48),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
@@ -908,13 +908,13 @@ class _IconText extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 16, color: AppColors.textSecondary),
+      Icon(icon, size: 16, color: context.colors.textSecondary),
       const SizedBox(width: AppSpacing.xxs),
       Flexible(
         child: Text(
           text,
           textDirection: ltr ? TextDirection.ltr : null,
-          style: AppTextStyles.detailsCaption.copyWith(fontSize: 14),
+          style: context.styles.detailsCaption.copyWith(fontSize: 14),
         ),
       ),
     ],
@@ -931,10 +931,10 @@ class _StatusPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       appBar: AppBar(
         leading: const BackButton(key: ValueKey('restaurant-details-back')),
-        backgroundColor: AppColors.background,
+        backgroundColor: context.colors.background,
         surfaceTintColor: Colors.transparent,
       ),
       body: loading
@@ -1151,12 +1151,6 @@ String? _localizedContent(String language, String? english, String? arabic) {
       .whereType<String>()
       .where((value) => value.isNotEmpty)
       .firstOrNull;
-}
-
-abstract final class _DetailsStyle {
-  static const selected = Color(0xFFEBEDF8);
-  static const award = Color(0xFFF6EFD9);
-  static const awardEdge = Color(0xFFE3D5A7);
 }
 
 String _rating(double value) => value == value.roundToDouble()

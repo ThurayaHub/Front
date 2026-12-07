@@ -191,7 +191,7 @@ Widget _app({
     ),
     home: Builder(
       builder: (context) => Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.light.background,
         body: Center(
           child: TextButton(
             key: const ValueKey('open-reveal'),

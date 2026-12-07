@@ -295,7 +295,7 @@ class _HomePageState extends State<HomePage> {
         },
         child: Scaffold(
           extendBody: true,
-          backgroundColor: AppColors.background,
+          backgroundColor: context.colors.background,
           bottomNavigationBar: keyboard || discovery
               ? null
               : const ThurayaBottomNavigationBar(
@@ -342,10 +342,10 @@ class _HomePageState extends State<HomePage> {
                                           semanticLabel: l10n.appTitle,
                                         ),
                                         const Spacer(),
-                                        const Icon(
+                                        Icon(
                                           Icons.location_on_outlined,
                                           size: 14,
-                                          color: AppColors.textSecondary,
+                                          color: context.colors.textSecondary,
                                         ),
                                         const SizedBox(width: AppSpacing.xxs),
                                         ConstrainedBox(
@@ -358,8 +358,9 @@ class _HomePageState extends State<HomePage> {
                                                 .textTheme
                                                 .labelMedium
                                                 ?.copyWith(
-                                                  color:
-                                                      AppColors.textSecondary,
+                                                  color: context
+                                                      .colors
+                                                      .textSecondary,
                                                   height: 1.2,
                                                 ),
                                           ),
@@ -488,14 +489,14 @@ class _HomePageState extends State<HomePage> {
                           onArea: _searchThisArea,
                         ),
                       if (!list && _controller.isLoading)
-                        const PositionedDirectional(
+                        PositionedDirectional(
                           top: 0,
                           start: 0,
                           end: 0,
                           child: LinearProgressIndicator(
-                            key: ValueKey('restaurant-search-loading'),
+                            key: const ValueKey('restaurant-search-loading'),
                             minHeight: 2,
-                            color: AppColors.primary,
+                            color: context.colors.primary,
                             backgroundColor: Colors.transparent,
                           ),
                         ),

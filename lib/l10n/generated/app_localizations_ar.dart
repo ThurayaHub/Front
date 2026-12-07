@@ -1174,6 +1174,22 @@ class AppLocalizationsAr extends AppLocalizations {
       'تم تغيير اللغة لهذه الزيارة. اضغط مرة أخرى لحفظها على هذا الجهاز.';
 
   @override
+  String get accountTheme => 'المظهر';
+
+  @override
+  String get accountThemeLight => 'فاتح';
+
+  @override
+  String get accountThemeDark => 'داكن';
+
+  @override
+  String get accountThemeAutomatic => 'تلقائي';
+
+  @override
+  String get themeSaveError =>
+      'تم تغيير المظهر لهذه الزيارة. اضغط مرة أخرى لحفظه على هذا الجهاز.';
+
+  @override
   String get accountEditProfile => 'تعديل الملف الشخصي';
 
   @override

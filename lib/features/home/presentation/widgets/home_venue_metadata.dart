@@ -32,11 +32,11 @@ class HomeVenuePhoto extends StatelessWidget {
       webHtmlElementStrategy: webHtmlElementStrategy,
       fallback: ColoredBox(
         key: fallbackKey,
-        color: AppColors.panel,
+        color: context.colors.panel,
         child: Center(
           child: Icon(
             placeholderIcon,
-            color: AppColors.textSecondary,
+            color: context.colors.textSecondary,
             size: 28,
           ),
         ),
@@ -76,27 +76,27 @@ class HomeVenueRating extends StatelessWidget {
           if (isThuraya)
             Text(
               label,
-              style: AppTextStyles.cardMetadata.copyWith(
-                color: AppColors.textSecondary,
+              style: context.styles.cardMetadata.copyWith(
+                color: context.colors.textSecondary,
               ),
             )
           else
-            const Icon(
+            Icon(
               Icons.star_rounded,
               size: 15,
-              color: AppColors.textSecondary,
+              color: context.colors.textSecondary,
             ),
           Text(
             value,
             textDirection: TextDirection.ltr,
-            style: AppTextStyles.rating,
+            style: context.styles.rating,
           ),
           if (count != null)
             Text(
               '($count)',
               textDirection: TextDirection.ltr,
-              style: AppTextStyles.cardMetadata.copyWith(
-                color: AppColors.textSecondary,
+              style: context.styles.cardMetadata.copyWith(
+                color: context.colors.textSecondary,
               ),
             ),
         ],

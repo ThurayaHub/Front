@@ -93,7 +93,7 @@ class _RestaurantReviewsPageState extends State<RestaurantReviewsPage> {
     final localizations = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       body: Column(
         children: [
           _ReviewsHeader(
@@ -124,7 +124,7 @@ class _RestaurantReviewsPageState extends State<RestaurantReviewsPage> {
                         Text(
                           widget.data.restaurantName,
                           textAlign: TextAlign.start,
-                          style: AppTextStyles.cardTitle,
+                          style: context.styles.cardTitle,
                         ),
                         const SizedBox(height: AppSpacing.md),
                         _RatingSummary(
@@ -178,9 +178,9 @@ class _ReviewsHeader extends StatelessWidget {
       key: const ValueKey('restaurant-reviews-header'),
       height: 68,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        boxShadow: [
+      decoration: BoxDecoration(
+        color: context.colors.background,
+        boxShadow: const [
           BoxShadow(
             color: Color(0x0D1A237E),
             offset: Offset(0, 4),
@@ -205,6 +205,10 @@ class _ReviewsHeader extends StatelessWidget {
                     AppAssets.restaurantBackArrow,
                     width: 16,
                     height: 16,
+                    colorFilter: ColorFilter.mode(
+                      context.colors.primary,
+                      BlendMode.srcIn,
+                    ),
                   ),
                 ),
               ),
@@ -215,7 +219,9 @@ class _ReviewsHeader extends StatelessWidget {
               title,
               maxLines: 1,
               textAlign: TextAlign.center,
-              style: AppTextStyles.cardTitle.copyWith(color: AppColors.primary),
+              style: context.styles.cardTitle.copyWith(
+                color: context.colors.primary,
+              ),
             ),
           ),
           const SizedBox(width: 40, height: 40),
@@ -238,9 +244,9 @@ class _RatingSummary extends StatelessWidget {
     return Container(
       height: 112,
       decoration: BoxDecoration(
-        color: AppColors.panel,
+        color: context.colors.panel,
         borderRadius: BorderRadius.circular(AppSpacing.lg),
-        border: Border.all(color: AppColors.panelBorder),
+        border: Border.all(color: context.colors.panelBorder),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0D000666),
@@ -259,7 +265,7 @@ class _RatingSummary extends StatelessWidget {
               children: [
                 Text(
                   rating.toStringAsFixed(1),
-                  style: AppTextStyles.screenTitle,
+                  style: context.styles.screenTitle,
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 const RatingStars(
@@ -274,7 +280,7 @@ class _RatingSummary extends StatelessWidget {
           const SizedBox(height: AppSpacing.xxs),
           Text(
             localizations.ratingCount(reviewCount),
-            style: AppTextStyles.detailsAwardTitle,
+            style: context.styles.detailsAwardTitle,
           ),
         ],
       ),
@@ -299,9 +305,9 @@ class _ReviewCard extends StatelessWidget {
       key: ValueKey('review-card-${review.id}'),
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(AppSpacing.lg),
-        border: Border.all(color: AppColors.panelBorder),
+        border: Border.all(color: context.colors.panelBorder),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0D000666),
@@ -321,14 +327,14 @@ class _ReviewCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.start,
-                  style: AppTextStyles.reviewName,
+                  style: context.styles.reviewName,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Text(
                 formattedDate,
                 textAlign: TextAlign.end,
-                style: AppTextStyles.reviewDate,
+                style: context.styles.reviewDate,
               ),
             ],
           ),
@@ -346,7 +352,7 @@ class _ReviewCard extends StatelessWidget {
               comment,
               key: ValueKey('review-comment-${review.id}'),
               textAlign: TextAlign.start,
-              style: AppTextStyles.detailsBody,
+              style: context.styles.detailsBody,
             ),
           ],
         ],
@@ -373,7 +379,7 @@ class _EmptyReviews extends StatelessWidget {
           Text(
             localizations.noReviewsYet,
             textAlign: TextAlign.center,
-            style: AppTextStyles.screenSubtitle,
+            style: context.styles.screenSubtitle,
           ),
         ],
       ),
@@ -413,16 +419,16 @@ class _ReviewListError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.rate_review_outlined,
-              color: AppColors.textMuted,
+              color: context.colors.textMuted,
               size: 34,
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
               localizations.reviewsLoadError,
               textAlign: TextAlign.center,
-              style: AppTextStyles.screenSubtitle,
+              style: context.styles.screenSubtitle,
             ),
             const SizedBox(height: AppSpacing.sm),
             TextButton(

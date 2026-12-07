@@ -1,6 +1,8 @@
 flutter_native_splash:
   color: "#FCF9F8"
   image: "assets/branding/thuraya_splash_logo.png"
+  color_dark: "#0B0E1F"
+  image_dark: "assets/branding/thuraya_splash_logo_dark.png"
   android: true
   ios: true
   web: true
@@ -12,3 +14,6 @@ flutter_native_splash:
     color: "#FCF9F8"
     image: "assets/branding/thuraya_splash_logo.png"
     icon_background_color: "#FCF9F8"
+    color_dark: "#0B0E1F"
+    image_dark: "assets/branding/thuraya_splash_logo_dark.png"
+    icon_background_color_dark: "#0B0E1F"

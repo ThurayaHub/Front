@@ -1197,6 +1197,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'Language changed for this visit. Tap again to save it on this device.';
 
   @override
+  String get accountTheme => 'Theme';
+
+  @override
+  String get accountThemeLight => 'Light';
+
+  @override
+  String get accountThemeDark => 'Dark';
+
+  @override
+  String get accountThemeAutomatic => 'Automatic';
+
+  @override
+  String get themeSaveError =>
+      'Theme changed for this visit. Tap again to save it on this device.';
+
+  @override
   String get accountEditProfile => 'Edit profile';
 
   @override

@@ -164,7 +164,7 @@ class _CreateRestaurantReviewSheetState
                         height: 4,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: AppColors.panelBorder,
+                            color: context.colors.panelBorder,
                             borderRadius: BorderRadius.circular(4),
                           ),
                         ),
@@ -184,7 +184,7 @@ class _CreateRestaurantReviewSheetState
                                       ? l10n.profileEditReview
                                       : l10n.writeYourReview,
                                   key: const ValueKey('review-sheet-title'),
-                                  style: AppTextStyles.detailsTitle.copyWith(
+                                  style: context.styles.detailsTitle.copyWith(
                                     height: 1.12,
                                   ),
                                 ),
@@ -192,7 +192,7 @@ class _CreateRestaurantReviewSheetState
                               const SizedBox(height: AppSpacing.xxs),
                               Text(
                                 widget.restaurantName,
-                                style: AppTextStyles.detailsMetadata,
+                                style: context.styles.detailsMetadata,
                               ),
                             ],
                           ),
@@ -216,14 +216,14 @@ class _CreateRestaurantReviewSheetState
                         vertical: AppSpacing.sm,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.background,
+                        color: context.colors.background,
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: Column(
                         children: [
                           Text(
                             l10n.yourRating,
-                            style: AppTextStyles.reviewName,
+                            style: context.styles.reviewName,
                           ),
                           const SizedBox(height: AppSpacing.xxs),
                           ConstrainedBox(
@@ -258,8 +258,8 @@ class _CreateRestaurantReviewSheetState
                                                 ? Icons.star_rounded
                                                 : Icons.star_outline_rounded,
                                             color: value <= _stars
-                                                ? const Color(0xFF88680D)
-                                                : AppColors.textSecondary,
+                                                ? context.colors.ratingAccent
+                                                : context.colors.textSecondary,
                                           ),
                                         ),
                                       ),
@@ -275,8 +275,8 @@ class _CreateRestaurantReviewSheetState
                                 _ratingLabel(l10n, _stars),
                                 key: ValueKey('review-rating-label-$_stars'),
                                 textAlign: TextAlign.center,
-                                style: AppTextStyles.reviewName.copyWith(
-                                  color: AppColors.primary,
+                                style: context.styles.reviewName.copyWith(
+                                  color: context.colors.primary,
                                 ),
                               ),
                             ),
@@ -286,7 +286,7 @@ class _CreateRestaurantReviewSheetState
                     const SizedBox(height: AppSpacing.lg),
                     Text(
                       l10n.detailsOptionalComment,
-                      style: AppTextStyles.reviewName,
+                      style: context.styles.reviewName,
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     TextField(
@@ -304,17 +304,17 @@ class _CreateRestaurantReviewSheetState
                       },
                       decoration: InputDecoration(
                         hintText: l10n.reviewCommentHint,
-                        hintStyle: const TextStyle(
-                          color: AppColors.textSecondary,
+                        hintStyle: TextStyle(
+                          color: context.colors.textSecondary,
                         ),
                         filled: true,
-                        fillColor: AppColors.surface,
+                        fillColor: context.colors.surface,
                         alignLabelWithHint: true,
                         contentPadding: const EdgeInsets.all(AppSpacing.md),
-                        border: _commentBorder(AppColors.panelBorder),
-                        enabledBorder: _commentBorder(AppColors.textMuted),
+                        border: _commentBorder(context.colors.panelBorder),
+                        enabledBorder: _commentBorder(context.colors.textMuted),
                         focusedBorder: _commentBorder(
-                          AppColors.primary,
+                          context.colors.primary,
                           width: 1.5,
                         ),
                       ),
@@ -381,8 +381,8 @@ class _CreateRestaurantReviewSheetState
                         child: Text(
                           message,
                           key: const ValueKey('review-submit-error'),
-                          style: const TextStyle(
-                            color: AppColors.error,
+                          style: TextStyle(
+                            color: context.colors.error,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -409,7 +409,7 @@ class _CreateRestaurantReviewSheetState
                               child: CircularProgressIndicator(
                                 semanticsLabel: actionLabel,
                                 strokeWidth: 2.4,
-                                color: AppColors.primary,
+                                color: context.colors.primary,
                               ),
                             )
                           : Text(actionLabel),

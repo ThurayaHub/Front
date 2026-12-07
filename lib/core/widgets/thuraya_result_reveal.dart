@@ -12,7 +12,7 @@ Future<T?> showThurayaResultSheet<T>(
   useSafeArea: true,
   sheetAnimationStyle: AnimationStyle.noAnimation,
   backgroundColor: Colors.transparent,
-  barrierColor: AppColors.primary.withValues(alpha: .22),
+  barrierColor: context.colors.barrier,
   constraints: const BoxConstraints(maxWidth: 540),
   builder: (context) => SafeArea(
     top: false,
@@ -51,26 +51,28 @@ class ThurayaResultReveal extends StatefulWidget {
   static const logoDuration = Duration(milliseconds: 330);
   static const _pause = .5;
 
-  static ButtonStyle primaryActionStyle() => FilledButton.styleFrom(
-    backgroundColor: AppColors.primary,
-    foregroundColor: AppColors.onPrimary,
-    disabledBackgroundColor: AppColors.panel,
-    disabledForegroundColor: AppColors.textSecondary,
-    visualDensity: VisualDensity.standard,
-    tapTargetSize: MaterialTapTargetSize.padded,
-    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-    minimumSize: const Size.fromHeight(48),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-  );
+  static ButtonStyle primaryActionStyle(BuildContext context) =>
+      FilledButton.styleFrom(
+        backgroundColor: context.colors.primary,
+        foregroundColor: context.colors.onPrimary,
+        disabledBackgroundColor: context.colors.panel,
+        disabledForegroundColor: context.colors.textSecondary,
+        visualDensity: VisualDensity.standard,
+        tapTargetSize: MaterialTapTargetSize.padded,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        minimumSize: const Size.fromHeight(48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      );
 
-  static ButtonStyle secondaryActionStyle() => TextButton.styleFrom(
-    foregroundColor: AppColors.textSecondary,
-    visualDensity: VisualDensity.standard,
-    tapTargetSize: MaterialTapTargetSize.padded,
-    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-    minimumSize: const Size.fromHeight(48),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-  );
+  static ButtonStyle secondaryActionStyle(BuildContext context) =>
+      TextButton.styleFrom(
+        foregroundColor: context.colors.textSecondary,
+        visualDensity: VisualDensity.standard,
+        tapTargetSize: MaterialTapTargetSize.padded,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        minimumSize: const Size.fromHeight(48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      );
 
   @override
   State<ThurayaResultReveal> createState() => _ThurayaResultRevealState();
@@ -178,9 +180,9 @@ class _ThurayaResultRevealState extends State<ThurayaResultReveal>
     opacity: _surfaceOpacity,
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppColors.panelBorder),
+        border: Border.all(color: context.colors.panelBorder),
         boxShadow: const [
           BoxShadow(
             color: Color(0x14000666),
@@ -253,7 +255,9 @@ class _ThurayaResultRevealState extends State<ThurayaResultReveal>
                                               decoration: BoxDecoration(
                                                 shape: BoxShape.circle,
                                                 border: Border.all(
-                                                  color: AppColors.secondary
+                                                  color: context
+                                                      .colors
+                                                      .secondary
                                                       .withValues(alpha: 0.18),
                                                   width: 0.75,
                                                 ),
@@ -294,13 +298,13 @@ class _ThurayaResultRevealState extends State<ThurayaResultReveal>
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           if (waiting && !_reduceMotion)
-                                            const SizedBox(
+                                            SizedBox(
                                               width: 80,
                                               child: LinearProgressIndicator(
                                                 minHeight: 2,
-                                                color: AppColors.primary,
+                                                color: context.colors.primary,
                                                 backgroundColor:
-                                                    AppColors.background,
+                                                    context.colors.background,
                                               ),
                                             ),
                                           const SizedBox(height: 12),
@@ -311,7 +315,8 @@ class _ThurayaResultRevealState extends State<ThurayaResultReveal>
                                                 .textTheme
                                                 .bodyMedium
                                                 ?.copyWith(
-                                                  color: AppColors.textMuted,
+                                                  color:
+                                                      context.colors.textMuted,
                                                 ),
                                           ),
                                         ],

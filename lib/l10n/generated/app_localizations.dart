@@ -2210,6 +2210,36 @@ abstract class AppLocalizations {
   /// **'Language changed for this visit. Tap again to save it on this device.'**
   String get languageSaveError;
 
+  /// No description provided for @accountTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get accountTheme;
+
+  /// No description provided for @accountThemeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get accountThemeLight;
+
+  /// No description provided for @accountThemeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get accountThemeDark;
+
+  /// No description provided for @accountThemeAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get accountThemeAutomatic;
+
+  /// No description provided for @themeSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme changed for this visit. Tap again to save it on this device.'**
+  String get themeSaveError;
+
   /// No description provided for @accountEditProfile.
   ///
   /// In en, this message translates to:

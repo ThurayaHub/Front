@@ -86,7 +86,7 @@ void main() {
     final scaffold = tester.widget<Scaffold>(
       find.byKey(const ValueKey('thuraya-startup-screen')),
     );
-    expect(scaffold.backgroundColor, AppColors.background);
+    expect(scaffold.backgroundColor, AppColors.light.background);
     expect(find.byType(ThurayaLoadingIndicator), findsOneWidget);
   });
 }

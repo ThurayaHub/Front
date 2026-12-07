@@ -47,7 +47,7 @@ void main() {
       currentMap.attributionButtonPosition,
       AttributionButtonPosition.bottomLeft,
     );
-    expect(currentMap.attributionButtonColor, AppColors.primary);
+    expect(currentMap.attributionButtonColor, AppColors.light.primary);
     expect(currentMap.attributionButtonMargins, const Point(8, 98));
 
     // Style reloads must not bring back the dismissed strip.

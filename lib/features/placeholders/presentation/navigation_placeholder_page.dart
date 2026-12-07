@@ -16,14 +16,14 @@ class NavigationPlaceholderPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       bottomNavigationBar: ThurayaBottomNavigationBar(selectedTab: selectedTab),
       body: Center(
         child: Text(
           title,
           key: ValueKey('placeholder-${selectedTab.name}'),
           textAlign: TextAlign.center,
-          style: AppTextStyles.screenTitle,
+          style: context.styles.screenTitle,
         ),
       ),
     );

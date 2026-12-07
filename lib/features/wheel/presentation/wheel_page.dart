@@ -85,9 +85,9 @@ class _WheelPageState extends State<WheelPage>
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      barrierColor: AppColors.primary.withValues(alpha: .22),
+      barrierColor: context.colors.barrier,
       constraints: const BoxConstraints(maxWidth: 560),
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -169,7 +169,7 @@ class _WheelPageState extends State<WheelPage>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       bottomNavigationBar: const ThurayaBottomNavigationBar(
         selectedTab: ThurayaNavigationTab.wheel,
       ),
@@ -215,14 +215,14 @@ class _WheelPageState extends State<WheelPage>
                           Align(
                             alignment: AlignmentDirectional.centerStart,
                             child: BackButton(
-                              color: AppColors.primary,
+                              color: context.colors.primary,
                               onPressed: Navigator.of(context).maybePop,
                             ),
                           ),
                           Text(
                             l10n.phase4WheelTitle,
                             textAlign: TextAlign.center,
-                            style: AppTextStyles.detailsTitle.copyWith(
+                            style: context.styles.detailsTitle.copyWith(
                               fontSize: 34,
                               height: 1.13,
                             ),
@@ -238,7 +238,7 @@ class _WheelPageState extends State<WheelPage>
                                 ? const ValueKey('wheel-empty-state')
                                 : null,
                             textAlign: TextAlign.center,
-                            style: AppTextStyles.screenSubtitle,
+                            style: context.styles.screenSubtitle,
                           ),
                           const SizedBox(height: AppSpacing.md),
                           if (ready && options.isNotEmpty)
@@ -295,7 +295,7 @@ class _WheelPageState extends State<WheelPage>
                               DynamicWheel.usesOnlyColors(options.length)
                                   ? l10n.phase4WheelManyOptions
                                   : l10n.phase4WheelNumbered,
-                              style: AppTextStyles.screenSubtitle,
+                              style: context.styles.screenSubtitle,
                               textAlign: TextAlign.center,
                             ),
                           ],
@@ -306,8 +306,8 @@ class _WheelPageState extends State<WheelPage>
                               child: Text(
                                 localizedWheelError(l10n, _controller.error),
                                 textAlign: TextAlign.center,
-                                style: AppTextStyles.screenSubtitle.copyWith(
-                                  color: AppColors.error,
+                                style: context.styles.screenSubtitle.copyWith(
+                                  color: context.colors.error,
                                 ),
                               ),
                             ),
@@ -350,7 +350,7 @@ class _WheelPageState extends State<WheelPage>
         constraints: const BoxConstraints(maxWidth: 304),
         child: FilledButton.icon(
           key: ValueKey(empty ? 'wheel-manage-options' : 'wheel-spin-button'),
-          style: ThurayaResultReveal.primaryActionStyle(),
+          style: ThurayaResultReveal.primaryActionStyle(context),
           onPressed: !enabled
               ? null
               : empty

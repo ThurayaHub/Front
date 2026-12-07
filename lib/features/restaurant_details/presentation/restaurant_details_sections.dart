@@ -52,7 +52,7 @@ class _DescriptionState extends State<_Description> {
       builder: (context, constraints) {
         final style = DefaultTextStyle.of(
           context,
-        ).style.merge(AppTextStyles.detailsBody);
+        ).style.merge(context.styles.detailsBody);
         final direction = _contentDirection(context, widget.text);
         final painter = TextPainter(
           text: TextSpan(text: widget.text, style: style),
@@ -153,9 +153,9 @@ class _ThurayaSection extends StatelessWidget {
                 _SectionTitle(l10n.detailsWhatWeTried),
                 for (final (index, dish) in dishes.indexed) ...[
                   if (index > 0)
-                    const Divider(
+                    Divider(
                       height: AppSpacing.xl,
-                      color: AppColors.panelBorder,
+                      color: context.colors.panelBorder,
                     ),
                   _EditorialDish(dish: dish),
                 ],
@@ -248,23 +248,18 @@ class _NotReviewedYet extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Image.asset(
-            AppAssets.thurayaLogo,
-            height: 52,
-            cacheHeight: 208,
-            excludeFromSemantics: true,
-          ),
+          const ThurayaLogo(height: 52, semanticLabel: null),
           const SizedBox(height: AppSpacing.md),
           Text(
             l10n.detailsNoThurayaEvaluation,
             textAlign: TextAlign.center,
-            style: AppTextStyles.reviewName,
+            style: context.styles.reviewName,
           ),
           const SizedBox(height: AppSpacing.xxs),
           Text(
             l10n.detailsNoThurayaHint,
             textAlign: TextAlign.center,
-            style: AppTextStyles.detailsMetadata.copyWith(
+            style: context.styles.detailsMetadata.copyWith(
               fontSize: 14,
               height: 20 / 14,
             ),
@@ -308,7 +303,7 @@ class _EditorialDish extends StatelessWidget {
           ],
           Text(
             name,
-            style: AppTextStyles.cardTitle.copyWith(fontSize: 18),
+            style: context.styles.cardTitle.copyWith(fontSize: 18),
             textDirection: _contentDirection(context, name),
             textAlign: _pageTextAlignment(context),
           ),
@@ -316,7 +311,7 @@ class _EditorialDish extends StatelessWidget {
             const SizedBox(height: AppSpacing.xxs),
             Text(
               comment,
-              style: AppTextStyles.detailsBody,
+              style: context.styles.detailsBody,
               textDirection: _contentDirection(context, comment),
               textAlign: _pageTextAlignment(context),
             ),
@@ -356,8 +351,8 @@ class _EditorialCategories extends StatelessWidget {
                 Text(
                   _rating(ratings.average),
                   textDirection: TextDirection.ltr,
-                  style: AppTextStyles.detailsTitle.copyWith(
-                    color: AppColors.primary,
+                  style: context.styles.detailsTitle.copyWith(
+                    color: context.colors.primary,
                     fontSize: 38,
                     height: 1.1,
                   ),
@@ -365,10 +360,10 @@ class _EditorialCategories extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.outOfFive, style: AppTextStyles.reviewName),
+                    Text(l10n.outOfFive, style: context.styles.reviewName),
                     Text(
                       l10n.detailsThurayaAverage,
-                      style: AppTextStyles.detailsCaption,
+                      style: context.styles.detailsCaption,
                     ),
                   ],
                 ),
@@ -391,8 +386,8 @@ class _EditorialCategories extends StatelessWidget {
                       Expanded(
                         child: Text(
                           label,
-                          style: AppTextStyles.detailsMetadata.copyWith(
-                            color: AppColors.textPrimary,
+                          style: context.styles.detailsMetadata.copyWith(
+                            color: context.colors.textPrimary,
                           ),
                         ),
                       ),
@@ -400,14 +395,14 @@ class _EditorialCategories extends StatelessWidget {
                       Text.rich(
                         TextSpan(
                           text: _rating(value),
-                          style: AppTextStyles.cardTitle.copyWith(
-                            color: AppColors.primary,
+                          style: context.styles.cardTitle.copyWith(
+                            color: context.colors.primary,
                             fontSize: 18,
                           ),
-                          children: const [
+                          children: [
                             TextSpan(
                               text: ' / 5',
-                              style: AppTextStyles.detailsCaption,
+                              style: context.styles.detailsCaption,
                             ),
                           ],
                         ),
@@ -420,8 +415,8 @@ class _EditorialCategories extends StatelessWidget {
                     value: (value / 5).clamp(0, 1),
                     minHeight: 4,
                     borderRadius: BorderRadius.circular(2),
-                    color: AppColors.primary,
-                    backgroundColor: _DetailsStyle.selected,
+                    color: context.colors.primary,
+                    backgroundColor: context.colors.selection,
                   ),
                 ],
               ),
@@ -465,7 +460,7 @@ class _Menu extends StatelessWidget {
                 key: const ValueKey('restaurant-menu-link'),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(48, 48),
-                  side: const BorderSide(color: AppColors.textMuted),
+                  side: BorderSide(color: context.colors.textMuted),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -535,9 +530,9 @@ class _ThurayaAward extends StatelessWidget {
       key: const ValueKey('restaurant-details-editorial-award'),
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: _DetailsStyle.award,
+        color: context.colors.awardFill,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _DetailsStyle.awardEdge),
+        border: Border.all(color: context.colors.awardBorder),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -552,7 +547,7 @@ class _ThurayaAward extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
                   l10n.detailsAwardExplanation,
-                  style: AppTextStyles.detailsMetadata.copyWith(height: 1.4),
+                  style: context.styles.detailsMetadata.copyWith(height: 1.4),
                 ),
               ],
             ),
@@ -614,12 +609,12 @@ class _EditorialScore extends StatelessWidget {
       Text(
         _rating(rating),
         textDirection: TextDirection.ltr,
-        style: AppTextStyles.detailsRating.copyWith(
-          color: AppColors.primary,
+        style: context.styles.detailsRating.copyWith(
+          color: context.colors.primary,
           fontSize: featured ? 24 : 16,
         ),
       ),
-      Text(scale, style: AppTextStyles.detailsCaption),
+      Text(scale, style: context.styles.detailsCaption),
     ],
   );
 }
@@ -657,22 +652,25 @@ class _EditorialEntry extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (separated) ...[
-            const Divider(height: 1, color: AppColors.panelBorder),
+            Divider(height: 1, color: context.colors.panelBorder),
             const SizedBox(height: AppSpacing.md),
           ],
           if (note?.isNotEmpty == true) ...[
             DecoratedBox(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 border: BorderDirectional(
-                  start: BorderSide(color: Color(0xFFCDD0E4), width: 2),
+                  start: BorderSide(
+                    color: context.colors.quoteBorder,
+                    width: 2,
+                  ),
                 ),
               ),
               child: Padding(
                 padding: const EdgeInsetsDirectional.only(start: AppSpacing.md),
                 child: Text(
                   note!,
-                  style: AppTextStyles.detailsBody.copyWith(
-                    color: AppColors.textPrimary,
+                  style: context.styles.detailsBody.copyWith(
+                    color: context.colors.textPrimary,
                   ),
                   textDirection: _contentDirection(context, note),
                   textAlign: _pageTextAlignment(context),
@@ -692,14 +690,14 @@ class _EditorialEntry extends StatelessWidget {
                   localizations.formatShortDate(date.toLocal()),
                 ),
                 key: dateKey,
-                style: AppTextStyles.detailsCaption,
+                style: context.styles.detailsCaption,
               ),
               if (updated case final value?)
                 Text(
                   l10n.thurayaRatingUpdatedOn(
                     localizations.formatShortDate(value.toLocal()),
                   ),
-                  style: AppTextStyles.detailsCaption,
+                  style: context.styles.detailsCaption,
                 ),
             ],
           ),
@@ -748,7 +746,7 @@ class _Reviews extends StatelessWidget {
           SliverList.separated(
             itemCount: reviews.length,
             separatorBuilder: (_, _) =>
-                const Divider(height: 1, color: AppColors.panelBorder),
+                Divider(height: 1, color: context.colors.panelBorder),
             itemBuilder: (_, index) => _ReviewCard(reviews[index]),
           ),
         if ((status == _ReviewStatus.loading || status == _ReviewStatus.idle) &&
@@ -834,7 +832,7 @@ class _ReviewSummary extends StatelessWidget {
                   Text(
                     _rating(value),
                     textDirection: TextDirection.ltr,
-                    style: AppTextStyles.detailsTitle.copyWith(
+                    style: context.styles.detailsTitle.copyWith(
                       fontSize: 38,
                       height: 1.1,
                     ),
@@ -842,7 +840,7 @@ class _ReviewSummary extends StatelessWidget {
                   RatingStars(
                     rating: value,
                     starSize: 20,
-                    fillColor: AppColors.textSecondary,
+                    fillColor: context.colors.textSecondary,
                   ),
                 ],
               ),
@@ -851,7 +849,7 @@ class _ReviewSummary extends StatelessWidget {
         if (count > 0)
           Text(
             l10n.detailsReviewCount(count),
-            style: AppTextStyles.detailsMetadata,
+            style: context.styles.detailsMetadata,
           ),
       ],
     );
@@ -943,7 +941,7 @@ class _RatingBreakdown extends StatelessWidget {
                   children: [
                     Text(
                       numbers.formatDecimal(rating),
-                      style: AppTextStyles.detailsCaption,
+                      style: context.styles.detailsCaption,
                     ),
                     const SizedBox(width: AppSpacing.xs),
                     Expanded(
@@ -951,8 +949,8 @@ class _RatingBreakdown extends StatelessWidget {
                         value: counts[rating - 1] / total,
                         minHeight: 4,
                         borderRadius: BorderRadius.circular(4),
-                        backgroundColor: AppColors.panelBorder,
-                        color: AppColors.primary,
+                        backgroundColor: context.colors.panelBorder,
+                        color: context.colors.primary,
                       ),
                     ),
                     const SizedBox(width: AppSpacing.xs),
@@ -962,7 +960,7 @@ class _RatingBreakdown extends StatelessWidget {
                         numbers.formatDecimal(counts[rating - 1]),
                         key: ValueKey('restaurant-rating-count-$rating'),
                         textAlign: TextAlign.end,
-                        style: AppTextStyles.detailsCaption,
+                        style: context.styles.detailsCaption,
                       ),
                     ),
                   ],
@@ -989,11 +987,11 @@ class _ReviewCard extends StatelessWidget {
     final photos = _distinctPhotos(review.photos.map(_PhotoData.fromMedia));
     final initials = CircleAvatar(
       radius: 20,
-      backgroundColor: _DetailsStyle.selected,
-      foregroundColor: AppColors.primary,
+      backgroundColor: context.colors.selection,
+      foregroundColor: context.colors.primary,
       child: name.isEmpty
           ? const Icon(Icons.person_outline_rounded)
-          : Text(name.characters.first, style: AppTextStyles.reviewName),
+          : Text(name.characters.first, style: context.styles.reviewName),
     );
     return Padding(
       key: ValueKey('review-card-${review.id}'),
@@ -1023,12 +1021,12 @@ class _ReviewCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (name.isNotEmpty)
-                      Text(name, style: AppTextStyles.reviewName),
+                      Text(name, style: context.styles.reviewName),
                     Text(
                       MaterialLocalizations.of(
                         context,
                       ).formatShortDate(review.createdAtUtc.toLocal()),
-                      style: AppTextStyles.detailsCaption,
+                      style: context.styles.detailsCaption,
                     ),
                   ],
                 ),
@@ -1040,14 +1038,14 @@ class _ReviewCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.star_rounded,
                         size: 19,
-                        color: AppColors.textSecondary,
+                        color: context.colors.textSecondary,
                       ),
                       Text(
                         _rating(review.ratingOutOfFive),
-                        style: AppTextStyles.rating,
+                        style: context.styles.rating,
                       ),
                     ],
                   ),
@@ -1060,7 +1058,7 @@ class _ReviewCard extends StatelessWidget {
             Text(
               comment!,
               key: ValueKey('review-comment-${review.id}'),
-              style: AppTextStyles.detailsBody.copyWith(height: 1.5),
+              style: context.styles.detailsBody.copyWith(height: 1.5),
               textDirection: _contentDirection(context, comment),
               textAlign: _pageTextAlignment(context),
             ),
@@ -1145,7 +1143,7 @@ class _PhotoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: AppColors.panel,
+    color: context.colors.panel,
     clipBehavior: Clip.antiAlias,
     borderRadius: BorderRadius.circular(14),
     child: _OpenPhoto(
@@ -1190,7 +1188,7 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
-    child: Text(title, style: AppTextStyles.cardTitle),
+    child: Text(title, style: context.styles.cardTitle),
   );
 }
 
@@ -1205,7 +1203,7 @@ class _SkeletonBlock extends StatelessWidget {
     height: height,
     width: double.infinity,
     decoration: BoxDecoration(
-      color: AppColors.panel,
+      color: context.colors.panel,
       borderRadius: BorderRadius.circular(radius),
     ),
   );
@@ -1232,12 +1230,12 @@ class _SectionMessage extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 30, color: AppColors.primary),
+        Icon(icon, size: 30, color: context.colors.primary),
         const SizedBox(height: AppSpacing.sm),
         Text(
           title,
           textAlign: TextAlign.center,
-          style: AppTextStyles.detailsMetadata,
+          style: context.styles.detailsMetadata,
         ),
         if (action case final button?) ...[
           const SizedBox(height: AppSpacing.xxs),

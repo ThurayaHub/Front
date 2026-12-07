@@ -57,7 +57,7 @@ class RestaurantImage extends StatelessWidget {
           ? child
           : loading ??
                 ColoredBox(
-                  color: AppColors.panel,
+                  color: context.colors.panel,
                   child: Center(
                     child: SizedBox.square(
                       dimension: 22,
@@ -67,7 +67,7 @@ class RestaurantImage extends StatelessWidget {
                             : progress.cumulativeBytesLoaded /
                                   progress.expectedTotalBytes!,
                         strokeWidth: 2,
-                        color: AppColors.primary,
+                        color: context.colors.primary,
                       ),
                     ),
                   ),

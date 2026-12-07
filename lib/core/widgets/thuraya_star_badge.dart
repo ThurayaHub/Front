@@ -58,7 +58,7 @@ class ThurayaStarBadge extends StatelessWidget {
                 overflow: TextOverflow.fade,
                 softWrap: false,
                 style: TextStyle(
-                  color: AppColors.primary,
+                  color: context.colors.primary,
                   fontFamily: 'Tajawal',
                   fontSize: variant == ThurayaStarBadgeVariant.full
                       ? (size * .52).clamp(13, 16)
@@ -80,13 +80,13 @@ class ThurayaStarBadge extends StatelessWidget {
             ),
             decoration: BoxDecoration(
               color: variant == ThurayaStarBadgeVariant.full
-                  ? AppColors.background
-                  : AppColors.surface,
+                  ? context.colors.background
+                  : context.colors.surface,
               borderRadius: BorderRadius.circular(
                 variant == ThurayaStarBadgeVariant.full ? 18 : 13,
               ),
               border: Border.all(
-                color: AppColors.secondary.withValues(
+                color: context.colors.secondary.withValues(
                   alpha: variant == ThurayaStarBadgeVariant.full ? .48 : .3,
                 ),
               ),

@@ -177,7 +177,6 @@ class _DockSurface extends StatelessWidget {
 
   static const _radius = BorderRadius.all(Radius.circular(28));
   static const _itemRadius = BorderRadius.all(Radius.circular(21));
-  static const _selectionColor = Color(0xFFEBEDF8);
 
   final List<_Destination> destinations;
   final ThurayaNavigationTab selectedTab;
@@ -207,10 +206,10 @@ class _DockSurface extends StatelessWidget {
         ],
       ),
       child: Material(
-        color: AppColors.surface,
-        shape: const RoundedRectangleBorder(
+        color: context.colors.surface,
+        shape: RoundedRectangleBorder(
           borderRadius: _radius,
-          side: BorderSide(color: Color(0xFFEAE7E7)),
+          side: BorderSide(color: context.colors.panelBorder),
         ),
         clipBehavior: Clip.antiAlias,
         child: Padding(
@@ -227,10 +226,10 @@ class _DockSurface extends StatelessWidget {
                       2 * position / (destinations.length - 1) - 1,
                       0,
                     ),
-                    child: const DecoratedBox(
-                      key: ValueKey('thuraya-navigation-selection'),
+                    child: DecoratedBox(
+                      key: const ValueKey('thuraya-navigation-selection'),
                       decoration: BoxDecoration(
-                        color: _selectionColor,
+                        color: context.colors.selection,
                         borderRadius: _itemRadius,
                       ),
                     ),
@@ -286,8 +285,8 @@ class _NavigationItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foreground = Color.lerp(
-      AppColors.textSecondary,
-      AppColors.primary,
+      context.colors.textSecondary,
+      context.colors.primary,
       emphasis,
     );
     return Semantics(
@@ -299,9 +298,9 @@ class _NavigationItem extends StatelessWidget {
           onTap: onTap,
           borderRadius: _DockSurface._itemRadius,
           splashFactory: NoSplash.splashFactory,
-          highlightColor: AppColors.primary.withValues(alpha: .07),
-          focusColor: AppColors.primary.withValues(alpha: .16),
-          hoverColor: AppColors.primary.withValues(alpha: .04),
+          highlightColor: context.colors.primary.withValues(alpha: .07),
+          focusColor: context.colors.primary.withValues(alpha: .16),
+          hoverColor: context.colors.primary.withValues(alpha: .04),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 60),
             child: Padding(

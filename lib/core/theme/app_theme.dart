@@ -3,74 +3,85 @@ import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
 
 abstract final class AppTheme {
-  static ThemeData get light {
+  static final ThemeData light = _build(
+    AppColors.light,
+    Brightness.light,
+    outline: AppColors.light.secondary,
+  );
+
+  static final ThemeData dark = _build(
+    AppColors.dark,
+    Brightness.dark,
+    outline: AppColors.dark.controlBorder,
+  );
+
+  static ThemeData _build(
+    AppColors colors,
+    Brightness brightness, {
+    required Color outline,
+  }) {
+    final styles = AppTextStyles(colors);
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
-      colorScheme: AppColors.lightScheme,
-      scaffoldBackgroundColor: AppColors.background,
+      brightness: brightness,
+      colorScheme: ColorScheme(
+        brightness: brightness,
+        primary: colors.primary,
+        onPrimary: colors.onPrimary,
+        secondary: colors.secondary,
+        onSecondary: const Color(0xFF1C1B1B),
+        surface: colors.surface,
+        onSurface: colors.textPrimary,
+        error: colors.error,
+        onError: colors.onError,
+        outline: outline,
+      ),
+      scaffoldBackgroundColor: colors.background,
       fontFamily: AppTextStyles.fontFamily,
-      textTheme: AppTextStyles.textTheme.apply(
-        bodyColor: AppColors.textPrimary,
-        displayColor: AppColors.textPrimary,
+      textTheme: styles.textTheme.apply(
+        bodyColor: colors.textPrimary,
+        displayColor: colors.textPrimary,
       ),
-      dividerColor: AppColors.outline,
-      canvasColor: AppColors.surface,
-      dialogTheme: const DialogThemeData(
-        backgroundColor: AppColors.surface,
+      dividerColor: outline,
+      canvasColor: colors.surface,
+      dialogTheme: DialogThemeData(
+        backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
-        titleTextStyle: AppTextStyles.cardTitle,
-        contentTextStyle: AppTextStyles.screenSubtitle,
+        titleTextStyle: styles.cardTitle,
+        contentTextStyle: styles.screenSubtitle,
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.surface,
-        modalBackgroundColor: AppColors.surface,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: colors.surface,
+        modalBackgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
-        dragHandleColor: AppColors.textMuted,
+        dragHandleColor: colors.textMuted,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surface,
-        labelStyle: AppTextStyles.detailsMetadata,
-        floatingLabelStyle: AppTextStyles.detailsMetadata.copyWith(
-          color: AppColors.primary,
+        fillColor: colors.surface,
+        labelStyle: styles.detailsMetadata,
+        floatingLabelStyle: styles.detailsMetadata.copyWith(
+          color: colors.primary,
         ),
-        hintStyle: AppTextStyles.screenSubtitle.copyWith(
-          color: AppColors.textMuted,
-        ),
+        hintStyle: styles.screenSubtitle.copyWith(color: colors.textMuted),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.panelBorder),
+          borderSide: BorderSide(color: colors.inputBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.panelBorder),
+          borderSide: BorderSide(color: colors.inputBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide: BorderSide(color: colors.primary, width: 1.5),
         ),
       ),
-      textSelectionTheme: const TextSelectionThemeData(
-        cursorColor: AppColors.primary,
-        selectionColor: Color(0x334B52B5),
-        selectionHandleColor: AppColors.primary,
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: colors.primary,
+        selectionColor: colors.primary.withValues(alpha: .2),
+        selectionHandleColor: colors.primary,
       ),
-    );
-  }
-
-  static ThemeData get dark {
-    return ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.dark,
-      colorScheme: AppColors.darkScheme,
-      scaffoldBackgroundColor: AppColors.darkBackground,
-      fontFamily: AppTextStyles.fontFamily,
-      textTheme: AppTextStyles.textTheme.apply(
-        bodyColor: AppColors.darkTextPrimary,
-        displayColor: AppColors.darkTextPrimary,
-      ),
-      dividerColor: AppColors.darkBorder,
     );
   }
 }

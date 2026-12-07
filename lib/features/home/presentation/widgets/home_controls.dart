@@ -82,7 +82,7 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
             duration: ThurayaMotion.duration(context, ThurayaMotion.feedback),
             padding: const EdgeInsets.symmetric(horizontal: 2),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: context.colors.surface,
               borderRadius: border,
               boxShadow: const [
                 BoxShadow(
@@ -92,7 +92,9 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
                 ),
               ],
               border: Border.all(
-                color: _focus.hasFocus ? AppColors.primary : Colors.transparent,
+                color: _focus.hasFocus
+                    ? context.colors.primary
+                    : Colors.transparent,
               ),
             ),
             child: Material(
@@ -111,10 +113,10 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
                         widget.onSearch();
                       }
                     },
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.search_rounded,
                       size: 22,
-                      color: AppColors.textPrimary,
+                      color: context.colors.textPrimary,
                     ),
                   ),
                   Expanded(
@@ -134,8 +136,8 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
                       decoration: InputDecoration(
                         filled: false,
                         hintText: l10n.homeSearchHint,
-                        hintStyle: const TextStyle(
-                          color: AppColors.textSecondary,
+                        hintStyle: TextStyle(
+                          color: context.colors.textSecondary,
                         ),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
@@ -164,12 +166,12 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
                     isSelected: hasFilters,
                     style: IconButton.styleFrom(
                       foregroundColor: hasFilters
-                          ? AppColors.primary
-                          : AppColors.textSecondary,
+                          ? context.colors.primary
+                          : context.colors.textSecondary,
                     ),
                     icon: Badge(
-                      backgroundColor: HomeDesign.selection,
-                      textColor: AppColors.primary,
+                      backgroundColor: context.colors.selection,
+                      textColor: context.colors.primary,
                       isLabelVisible: hasFilters,
                       label: Text(
                         '${widget.activeFilterCount}',
@@ -223,8 +225,8 @@ class HomeResultsToolbar extends StatelessWidget {
                             ? l10n.discoveryLoadedCount(count)
                             : l10n.restaurantResultsCount(count),
                         key: const ValueKey('restaurant-result-count'),
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
+                        style: TextStyle(
+                          color: context.colors.textSecondary,
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                           height: 1.25,
@@ -241,7 +243,7 @@ class HomeResultsToolbar extends StatelessWidget {
                   bottom: 8,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: AppColors.panel,
+                      color: context.colors.panel,
                       borderRadius: BorderRadius.circular(99),
                     ),
                   ),
@@ -294,7 +296,9 @@ class _ViewOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = selected ? AppColors.primary : AppColors.textSecondary;
+    final foreground = selected
+        ? context.colors.primary
+        : context.colors.textSecondary;
     final radius = BorderRadius.circular(99);
     return Semantics(
       selected: selected,
@@ -328,7 +332,9 @@ class _ViewOption extends StatelessWidget {
                   ),
                   curve: Curves.easeOut,
                   decoration: BoxDecoration(
-                    color: selected ? HomeDesign.selection : Colors.transparent,
+                    color: selected
+                        ? context.colors.selection
+                        : Colors.transparent,
                     borderRadius: radius,
                   ),
                   child: Row(
@@ -421,9 +427,9 @@ class HomeActiveFilters extends StatelessWidget {
           if (minimum != null)
             _ActiveChip(
               label: minimum == 5 ? '5' : '$minimum+',
-              avatar: const Icon(
+              avatar: Icon(
                 Icons.star_rounded,
-                color: HomeDesign.ratingAccent,
+                color: context.colors.ratingAccent,
                 size: 17,
               ),
               ltr: true,
@@ -479,9 +485,9 @@ class _ActiveChip extends StatelessWidget {
     child: Center(
       child: InputChip(
         avatar: avatar,
-        backgroundColor: AppColors.surface,
-        side: const BorderSide(color: AppColors.panelBorder),
-        deleteIconColor: AppColors.textSecondary,
+        backgroundColor: context.colors.surface,
+        side: BorderSide(color: context.colors.panelBorder),
+        deleteIconColor: context.colors.textSecondary,
         deleteIcon: const Icon(Icons.close_rounded, size: 17),
         label: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 210),
@@ -489,10 +495,7 @@ class _ActiveChip extends StatelessWidget {
             label,
             textDirection: ltr ? TextDirection.ltr : null,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 14,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 14, color: context.colors.textSecondary),
           ),
         ),
         onDeleted: onDeleted,
@@ -542,12 +545,12 @@ class HomeResultsFeedback extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: Material(
-            color: AppColors.surface,
+            color: context.colors.surface,
             elevation: 2,
             shadowColor: HomeDesign.shadow,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(HomeDesign.cardRadius),
-              side: const BorderSide(color: AppColors.panelBorder),
+              side: BorderSide(color: context.colors.panelBorder),
             ),
             child: Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 10, 10),
@@ -558,7 +561,7 @@ class HomeResultsFeedback extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 3),
                     child: Icon(
                       error ? Icons.wifi_off_rounded : Icons.search_off_rounded,
-                      color: AppColors.textSecondary,
+                      color: context.colors.textSecondary,
                       size: 23,
                     ),
                   ),
@@ -571,14 +574,14 @@ class HomeResultsFeedback extends StatelessWidget {
                           error
                               ? l10n.searchResultsError
                               : l10n.noSearchResultsTitle,
-                          style: AppTextStyles.homeCardTitle.copyWith(
+                          style: context.styles.homeCardTitle.copyWith(
                             fontSize: 16,
                           ),
                         ),
                         if (!error)
                           Text(
                             l10n.noSearchResultsSubtitle,
-                            style: AppTextStyles.homeCategory,
+                            style: context.styles.homeCategory,
                           ),
                         if (action != null)
                           TextButton(

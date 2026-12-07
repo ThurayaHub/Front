@@ -367,7 +367,7 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
               const SizedBox(height: AppSpacing.md),
               FilledButton(
                 key: const ValueKey('profile-edit-save'),
-                style: profilePrimaryButton(),
+                style: profilePrimaryButton(context),
                 onPressed: save,
                 child: Text(submit),
               ),
@@ -383,7 +383,7 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       key: const ValueKey('profile-details-page'),
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -434,8 +434,8 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
             const SizedBox(height: AppSpacing.xs),
             Text(
               l10n.profileLoadError,
-              style: AppTextStyles.homeCategory.copyWith(
-                color: AppColors.error,
+              style: context.styles.homeCategory.copyWith(
+                color: context.colors.error,
               ),
             ),
             Align(
@@ -448,7 +448,7 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
           ],
           const SizedBox(height: AppSpacing.lg),
           Material(
-            color: AppColors.surface,
+            color: context.colors.surface,
             borderRadius: BorderRadius.circular(18),
             child: _ProfileField(
               icon: Icons.person_outline_rounded,
@@ -464,12 +464,12 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
             header: true,
             child: Text(
               l10n.profileContactsTitle,
-              style: AppTextStyles.homeCardTitle,
+              style: context.styles.homeCardTitle,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
           Material(
-            color: AppColors.surface,
+            color: context.colors.surface,
             borderRadius: BorderRadius.circular(18),
             child: Column(
               children: [
@@ -482,11 +482,11 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
                   editKey: const ValueKey('profile-edit-email'),
                   onEdit: _busy ? null : () => _changeContact(phone: false),
                 ),
-                const Divider(
+                Divider(
                   height: 1,
                   indent: 16,
                   endIndent: 16,
-                  color: AppColors.panelBorder,
+                  color: context.colors.panelBorder,
                 ),
                 _ProfileField(
                   icon: Icons.phone_outlined,
@@ -506,7 +506,7 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
             const SizedBox(height: AppSpacing.md),
             FilledButton.icon(
               key: const ValueKey('verify-email-button'),
-              style: profilePrimaryButton(),
+              style: profilePrimaryButton(context),
               onPressed: _busy || seconds > 0 ? null : _verifyExistingEmail,
               icon: const Icon(Icons.mark_email_read_outlined),
               label: Text(
@@ -570,23 +570,23 @@ class _ProfileField extends StatelessWidget {
       padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 5, 10),
       child: Row(
         children: [
-          Icon(icon, size: 21, color: AppColors.primary),
+          Icon(icon, size: 21, color: context.colors.primary),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: AppTextStyles.homeCategory),
+                Text(label, style: context.styles.homeCategory),
                 const SizedBox(height: 2),
                 if (contact)
                   ProfileContactText(
                     value: value,
-                    style: AppTextStyles.homeCardTitle,
+                    style: context.styles.homeCardTitle,
                   )
                 else
-                  Text(value, style: AppTextStyles.homeCardTitle),
+                  Text(value, style: context.styles.homeCardTitle),
                 if (supporting != null)
-                  Text(supporting!, style: AppTextStyles.homeCategory),
+                  Text(supporting!, style: context.styles.homeCategory),
                 if (verified != null) ...[
                   const SizedBox(height: 4),
                   ProfileVerificationStatus(
@@ -603,10 +603,10 @@ class _ProfileField extends StatelessWidget {
             key: editKey,
             tooltip: '${l10n.editProfileField} · $label',
             onPressed: onEdit,
-            icon: const Icon(
+            icon: Icon(
               Icons.edit_outlined,
               size: 20,
-              color: AppColors.primary,
+              color: context.colors.primary,
             ),
           ),
         ],
@@ -634,7 +634,7 @@ class _PendingContact extends StatelessWidget {
     final expired = !pending.expiresAtUtc.isAfter(DateTime.now().toUtc());
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFFEAEAF8),
+        color: context.colors.selection,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Padding(
@@ -644,19 +644,19 @@ class _PendingContact extends StatelessWidget {
           children: [
             Text(
               phone ? l10n.pendingPhoneTitle : l10n.pendingEmailTitle,
-              style: AppTextStyles.homeCardTitle,
+              style: context.styles.homeCardTitle,
             ),
             ProfileContactText(
               value: pending.value,
-              style: AppTextStyles.screenSubtitle,
+              style: context.styles.screenSubtitle,
             ),
             if (expired)
               Text(
                 phone
                     ? l10n.profilePhoneCodeExpired
                     : l10n.profileEmailLinkExpired,
-                style: AppTextStyles.homeCategory.copyWith(
-                  color: AppColors.error,
+                style: context.styles.homeCategory.copyWith(
+                  color: context.colors.error,
                 ),
               ),
             Wrap(

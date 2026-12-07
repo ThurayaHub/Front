@@ -88,7 +88,7 @@ class _RestaurantFilterSheetState extends State<RestaurantFilterSheet> {
             ),
             child: Material(
               key: const ValueKey('restaurant-filter-sheet'),
-              color: AppColors.surface,
+              color: context.colors.surface,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(HomeDesign.sheetRadius),
               ),
@@ -103,7 +103,7 @@ class _RestaurantFilterSheetState extends State<RestaurantFilterSheet> {
                       children: [
                         DecoratedBox(
                           decoration: BoxDecoration(
-                            color: AppColors.panelBorder,
+                            color: context.colors.panelBorder,
                             borderRadius: BorderRadius.circular(9),
                           ),
                           child: const SizedBox(width: 28, height: 4),
@@ -115,8 +115,8 @@ class _RestaurantFilterSheetState extends State<RestaurantFilterSheet> {
                                 header: true,
                                 child: Text(
                                   l10n.searchFiltersTitle,
-                                  style: AppTextStyles.screenTitle.copyWith(
-                                    color: AppColors.textPrimary,
+                                  style: context.styles.screenTitle.copyWith(
+                                    color: context.colors.textPrimary,
                                     fontSize: 22,
                                   ),
                                 ),
@@ -129,15 +129,15 @@ class _RestaurantFilterSheetState extends State<RestaurantFilterSheet> {
                                 excludeSemantics: true,
                                 child: Badge(
                                   label: Text('${draft.activeFilterCount}'),
-                                  backgroundColor: HomeDesign.selection,
-                                  textColor: AppColors.primary,
+                                  backgroundColor: context.colors.selection,
+                                  textColor: context.colors.primary,
                                 ),
                               ),
                             TextButton(
                               key: const ValueKey('filter-clear-all'),
                               onPressed: draft.hasFilters ? _reset : null,
                               style: TextButton.styleFrom(
-                                foregroundColor: AppColors.textSecondary,
+                                foregroundColor: context.colors.textSecondary,
                                 minimumSize: const Size(48, 48),
                               ),
                               child: Text(l10n.homeFilterReset),
@@ -192,25 +192,25 @@ class _RestaurantFilterSheetState extends State<RestaurantFilterSheet> {
                             onChanged: (value) =>
                                 setState(() => _thurayaRated = value),
                             contentPadding: EdgeInsets.zero,
-                            activeTrackColor: AppColors.primary,
-                            activeThumbColor: AppColors.surface,
-                            inactiveTrackColor: AppColors.surface,
-                            inactiveThumbColor: AppColors.textSecondary,
-                            trackOutlineColor: _switchOutline,
+                            activeTrackColor: context.colors.primary,
+                            activeThumbColor: context.colors.surface,
+                            inactiveTrackColor: context.colors.surface,
+                            inactiveThumbColor: context.colors.textSecondary,
+                            trackOutlineColor: _switchOutline(context.colors),
                             title: Text(
                               l10n.hasThurayaRatingFilter,
-                              style: AppTextStyles.homeCategory,
+                              style: context.styles.homeCategory,
                             ),
                           ),
                           const SizedBox(height: AppSpacing.md),
                           Material(
-                            color: HomeDesign.awardSurface,
+                            color: context.colors.awardSurface,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(
                                 HomeDesign.controlRadius,
                               ),
                               side: BorderSide(
-                                color: AppColors.secondary.withValues(
+                                color: context.colors.secondary.withValues(
                                   alpha: .32,
                                 ),
                               ),
@@ -228,11 +228,11 @@ class _RestaurantFilterSheetState extends State<RestaurantFilterSheet> {
                                     12,
                                     2,
                                   ),
-                              activeTrackColor: AppColors.primary,
-                              activeThumbColor: AppColors.surface,
-                              inactiveTrackColor: AppColors.surface,
-                              inactiveThumbColor: AppColors.textSecondary,
-                              trackOutlineColor: _switchOutline,
+                              activeTrackColor: context.colors.primary,
+                              activeThumbColor: context.colors.surface,
+                              inactiveTrackColor: context.colors.surface,
+                              inactiveThumbColor: context.colors.textSecondary,
+                              trackOutlineColor: _switchOutline(context.colors),
                               secondary: const ExcludeSemantics(
                                 child: ThurayaStarBadge(
                                   hasThurayaStar: true,
@@ -242,13 +242,13 @@ class _RestaurantFilterSheetState extends State<RestaurantFilterSheet> {
                               ),
                               title: Text(
                                 l10n.thurayaStar,
-                                style: AppTextStyles.homeCardTitle.copyWith(
+                                style: context.styles.homeCardTitle.copyWith(
                                   fontSize: 16,
                                 ),
                               ),
                               subtitle: Text(
                                 l10n.homeAwardHint,
-                                style: AppTextStyles.homeCategory,
+                                style: context.styles.homeCategory,
                               ),
                             ),
                           ),
@@ -325,10 +325,7 @@ class _RestaurantFilterSheetState extends State<RestaurantFilterSheet> {
     if (controller.hasLookupError && controller.priceLevels.isEmpty) {
       return Row(
         children: [
-          const Icon(
-            Icons.info_outline_rounded,
-            color: AppColors.textSecondary,
-          ),
+          Icon(Icons.info_outline_rounded, color: context.colors.textSecondary),
           const SizedBox(width: AppSpacing.xs),
           Expanded(child: Text(l10n.filterOptionsError)),
           TextButton(
@@ -383,11 +380,12 @@ class _RestaurantFilterSheetState extends State<RestaurantFilterSheet> {
   }
 }
 
-final _switchOutline = WidgetStateProperty.resolveWith<Color?>(
-  (states) => states.contains(WidgetState.selected)
-      ? AppColors.primary
-      : HomeDesign.controlBorder,
-);
+WidgetStateProperty<Color?> _switchOutline(AppColors colors) =>
+    WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.selected)
+          ? colors.primary
+          : colors.controlBorder,
+    );
 
 class _SectionHeading extends StatelessWidget {
   const _SectionHeading({required this.title});
@@ -399,7 +397,7 @@ class _SectionHeading extends StatelessWidget {
     header: true,
     child: Text(
       title,
-      style: AppTextStyles.homeCardTitle.copyWith(fontSize: 16),
+      style: context.styles.homeCardTitle.copyWith(fontSize: 16),
     ),
   );
 }

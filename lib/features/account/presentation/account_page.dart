@@ -8,6 +8,7 @@ import 'package:thuraya/core/widgets/thuraya_bottom_navigation_bar.dart';
 import 'package:thuraya/features/account/models/profile_models.dart';
 import 'package:thuraya/features/account/presentation/profile_controllers.dart';
 import 'package:thuraya/features/account/presentation/widgets/account_language_selector.dart';
+import 'package:thuraya/features/account/presentation/widgets/account_theme_selector.dart';
 import 'package:thuraya/features/account/presentation/widgets/profile_page_support.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
@@ -84,7 +85,7 @@ class _AccountPageState extends State<AccountPage> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       key: const ValueKey('account-page'),
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       bottomNavigationBar: const ThurayaBottomNavigationBar(
         selectedTab: ThurayaNavigationTab.account,
       ),
@@ -125,7 +126,7 @@ class _AccountPageState extends State<AccountPage> {
                           ],
                           if (!_isLoggingOut) ...[
                             Material(
-                              color: AppColors.surface,
+                              color: context.colors.surface,
                               borderRadius: BorderRadius.circular(20),
                               clipBehavior: Clip.antiAlias,
                               child: Column(
@@ -169,6 +170,8 @@ class _AccountPageState extends State<AccountPage> {
                             ),
                             const SizedBox(height: AppSpacing.lg),
                             const AccountLanguageSelector(),
+                            const SizedBox(height: AppSpacing.sm),
+                            const AccountThemeSelector(),
                           ],
                           const SizedBox(height: AppSpacing.sm),
                           Align(
@@ -188,7 +191,7 @@ class _AccountPageState extends State<AccountPage> {
                                 _isLoggingOut ? l10n.loggingOut : l10n.logout,
                               ),
                               style: TextButton.styleFrom(
-                                foregroundColor: AppColors.error,
+                                foregroundColor: context.colors.error,
                                 minimumSize: const Size(0, 48),
                                 visualDensity: VisualDensity.standard,
                               ),
@@ -231,7 +234,7 @@ class _AccountIdentity extends StatelessWidget {
                 header: true,
                 child: Text(
                   summary.name,
-                  style: AppTextStyles.detailsTitle.copyWith(height: 1.15),
+                  style: context.styles.detailsTitle.copyWith(height: 1.15),
                 ),
               ),
               if (summary.email?.trim().isNotEmpty == true) ...[
@@ -247,7 +250,7 @@ class _AccountIdentity extends StatelessWidget {
                 key: const ValueKey('account-edit-profile'),
                 onPressed: onEdit,
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.primary,
+                  foregroundColor: context.colors.primary,
                   padding: EdgeInsets.zero,
                   minimumSize: const Size(0, 48),
                   visualDensity: VisualDensity.standard,
@@ -281,11 +284,11 @@ class _AccountLink extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
     minTileHeight: 58,
-    leading: Icon(icon, size: 22, color: AppColors.primary),
-    title: Text(title, style: AppTextStyles.homeCardTitle),
+    leading: Icon(icon, size: 22, color: context.colors.primary),
+    title: Text(title, style: context.styles.homeCardTitle),
     subtitle: subtitle == null
         ? null
-        : Text(subtitle!, style: AppTextStyles.homeCategory),
+        : Text(subtitle!, style: context.styles.homeCategory),
     trailing: const ProfileDisclosure(),
     onTap: onTap,
   );
@@ -295,8 +298,8 @@ class _MenuDivider extends StatelessWidget {
   const _MenuDivider();
 
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsetsDirectional.only(start: 50),
-    child: Divider(height: 1, color: AppColors.panelBorder),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.only(start: 50),
+    child: Divider(height: 1, color: context.colors.panelBorder),
   );
 }

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thuraya/features/home/services/thuraya_map_style_loader.dart';
 
@@ -42,6 +42,30 @@ void main() {
       expect(style['glyphs'], contains('tiles.openfreemap.org/fonts/'));
     },
   );
+
+  test('the dark map recolors every area, road and label', () async {
+    final prepared = await ThurayaMapStyleLoader.loadForCurrentPlatform(
+      styleAsset: 'assets/map/thuraya_map_style.json',
+      platform: TargetPlatform.android,
+      dark: true,
+    );
+    final layers = (jsonDecode(prepared)['layers'] as List).cast<Map>();
+    double luminance(Object? hex) => Color(
+      0xFF000000 | int.parse((hex! as String).substring(1), radix: 16),
+    ).computeLuminance();
+
+    for (final layer in layers) {
+      final paint = layer['paint'] as Map? ?? const {};
+      for (final MapEntry(:key, :value) in paint.entries) {
+        if (!(key as String).endsWith('-color')) continue;
+        expect(
+          luminance(value),
+          key == 'text-color' ? greaterThan(.35) : lessThan(.2),
+          reason: '${layer['id']} $key',
+        );
+      }
+    }
+  });
 
   test('PBF preparation changes no style content except font-faces', () {
     const source =

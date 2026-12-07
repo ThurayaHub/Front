@@ -31,7 +31,7 @@ class WheelResultReveal extends StatelessWidget {
           Text(
             l10n.yourWheelChoice,
             textAlign: TextAlign.center,
-            style: AppTextStyles.screenSubtitle.copyWith(
+            style: context.styles.screenSubtitle.copyWith(
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -40,12 +40,12 @@ class WheelResultReveal extends StatelessWidget {
             result,
             key: const ValueKey('wheel-result-value'),
             textAlign: TextAlign.center,
-            style: AppTextStyles.detailsTitle,
+            style: context.styles.detailsTitle,
           ),
           const SizedBox(height: 24),
           FilledButton(
             key: const ValueKey('wheel-result-spin-again'),
-            style: ThurayaResultReveal.primaryActionStyle(),
+            style: ThurayaResultReveal.primaryActionStyle(context),
             onPressed: () =>
                 Navigator.pop(context, WheelResultAction.spinAgain),
             child: Text(l10n.wheelSpinAgain),
@@ -53,11 +53,11 @@ class WheelResultReveal extends StatelessWidget {
           const SizedBox(height: 4),
           TextButton(
             key: const ValueKey('wheel-result-dismiss'),
-            style: ThurayaResultReveal.secondaryActionStyle(),
+            style: ThurayaResultReveal.secondaryActionStyle(context),
             onPressed: () => Navigator.pop(context, WheelResultAction.dismiss),
             child: Text(
               l10n.wheelDismissResult,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.colors.textSecondary),
             ),
           ),
         ],

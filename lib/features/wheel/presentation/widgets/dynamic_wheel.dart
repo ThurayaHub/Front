@@ -28,18 +28,11 @@ class DynamicWheel extends StatelessWidget {
   static bool usesNumbers(int count, double diameter) =>
       count > (diameter < 280 ? 8 : _wordLimit) && count <= _numberLimit;
   static bool usesOnlyColors(int count) => count > _numberLimit;
-  static const _colors = [
-    Color(0xFFE0E4F4),
-    Color(0xFFF4EADB),
-    Color(0xFFE5E9EC),
-    Color(0xFFEEE3DA),
-    Color(0xFFEBECF7),
-    Color(0xFFF6F0E2),
-  ];
 
-  static Color optionColor(int index, int count) {
-    final slot = index % _colors.length;
-    return _colors[count > 1 && index == count - 1 && slot == 0 ? 1 : slot];
+  static Color optionColor(AppColors colors, int index, int count) {
+    final segments = colors.wheelSegments;
+    final slot = index % segments.length;
+    return segments[count > 1 && index == count - 1 && slot == 0 ? 1 : slot];
   }
 
   @override
@@ -57,6 +50,7 @@ class DynamicWheel extends StatelessWidget {
         dimension: size,
         child: CustomPaint(
           painter: _WheelPainter(
+            colors: context.colors,
             labels: labels,
             showLabels: !unlabeled,
             numbered: indexed,
@@ -84,10 +78,10 @@ class DynamicWheel extends StatelessWidget {
             Positioned(
               top: 10,
               child: DecoratedBox(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.surface,
-                  boxShadow: [
+                  color: context.colors.surface,
+                  boxShadow: const [
                     BoxShadow(
                       color: Color(0x161C1B1B),
                       blurRadius: 26,
@@ -126,9 +120,9 @@ class DynamicWheel extends StatelessWidget {
                   height: size * .205,
                   padding: EdgeInsets.all(size * .038),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: context.colors.surface,
                     shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFFE8E4E2)),
+                    border: Border.all(color: context.colors.panelBorder),
                     boxShadow: const [
                       BoxShadow(
                         color: Color(0x12000666),
@@ -141,11 +135,11 @@ class DynamicWheel extends StatelessWidget {
                 ),
               ),
             ),
-            const Positioned(
+            Positioned(
               top: 0,
               child: CustomPaint(
-                size: Size(24, 32),
-                painter: _PointerPainter(),
+                size: const Size(24, 32),
+                painter: _PointerPainter(context.colors),
               ),
             ),
           ],
@@ -156,7 +150,9 @@ class DynamicWheel extends StatelessWidget {
 }
 
 class _PointerPainter extends CustomPainter {
-  const _PointerPainter();
+  const _PointerPainter(this.colors);
+
+  final AppColors colors;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -170,22 +166,24 @@ class _PointerPainter extends CustomPainter {
       ..quadraticBezierTo(1, 5, 5, 3)
       ..close();
     canvas.drawShadow(path, const Color(0x40000666), 3, false);
-    canvas.drawPath(path, Paint()..color = AppColors.primary);
+    canvas.drawPath(path, Paint()..color = colors.primary);
     canvas.drawPath(
       path,
       Paint()
-        ..color = AppColors.surface
+        ..color = colors.surface
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5,
     );
   }
 
   @override
-  bool shouldRepaint(_PointerPainter oldDelegate) => false;
+  bool shouldRepaint(_PointerPainter oldDelegate) =>
+      colors != oldDelegate.colors;
 }
 
 class _WheelPainter extends CustomPainter {
   const _WheelPainter({
+    required this.colors,
     required this.labels,
     required this.numbered,
     required this.showLabels,
@@ -193,6 +191,7 @@ class _WheelPainter extends CustomPainter {
     required this.readingRotation,
   });
 
+  final AppColors colors;
   final List<String> labels;
   final bool numbered;
   final bool showLabels;
@@ -206,15 +205,15 @@ class _WheelPainter extends CustomPainter {
     final radius = rim - 9;
     final bounds = Rect.fromCircle(center: center, radius: radius);
     final paint = Paint();
-    canvas.drawCircle(center, rim - .5, paint..color = AppColors.surface);
-    canvas.drawCircle(center, radius, paint..color = const Color(0xFFF3EEEB));
+    canvas.drawCircle(center, rim - .5, paint..color = colors.surface);
+    canvas.drawCircle(center, radius, paint..color = colors.panel);
 
     final sweep = labels.isEmpty ? 0.0 : DynamicWheel.fullTurn / labels.length;
     if (labels.length == 1) {
       canvas.drawCircle(
         center,
         radius,
-        paint..color = DynamicWheel.optionColor(0, 1),
+        paint..color = DynamicWheel.optionColor(colors, 0, 1),
       );
     }
     for (var index = 0; labels.length > 1 && index < labels.length; index++) {
@@ -225,14 +224,14 @@ class _WheelPainter extends CustomPainter {
         ..close();
       canvas.drawPath(
         wedge,
-        paint..color = DynamicWheel.optionColor(index, labels.length),
+        paint..color = DynamicWheel.optionColor(colors, index, labels.length),
       );
       final edge = center + Offset(math.cos(start), math.sin(start)) * radius;
       canvas.drawLine(
         center,
         edge,
         paint
-          ..color = AppColors.surface
+          ..color = colors.surface
           ..strokeWidth = 1.5,
       );
     }
@@ -250,16 +249,8 @@ class _WheelPainter extends CustomPainter {
     paint
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
-    canvas.drawCircle(
-      center,
-      rim - .75,
-      paint..color = const Color(0xFFE6DFDB),
-    );
-    canvas.drawCircle(
-      center,
-      radius + .5,
-      paint..color = const Color(0xFFE3DCD9),
-    );
+    canvas.drawCircle(center, rim - .75, paint..color = colors.panelBorder);
+    canvas.drawCircle(center, radius + .5, paint..color = colors.panelBorder);
   }
 
   void _paintLabel(
@@ -277,7 +268,7 @@ class _WheelPainter extends CustomPainter {
           text: TextSpan(
             text: label,
             style: TextStyle(
-              color: AppColors.primary,
+              color: colors.primary,
               fontFamily: AppTextStyles.fontFamily,
               fontSize: fontSize,
               fontWeight: FontWeight.w700,
@@ -317,6 +308,7 @@ class _WheelPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WheelPainter oldDelegate) =>
+      colors != oldDelegate.colors ||
       numbered != oldDelegate.numbered ||
       showLabels != oldDelegate.showLabels ||
       direction != oldDelegate.direction ||

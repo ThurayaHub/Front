@@ -94,8 +94,8 @@ class _ChooseRestaurantResultState extends State<ChooseRestaurantResult> {
             Expanded(
               child: Text(
                 l10n.recommendationTitle,
-                style: AppTextStyles.screenSubtitle.copyWith(
-                  color: AppColors.primary,
+                style: context.styles.screenSubtitle.copyWith(
+                  color: context.colors.primary,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -104,9 +104,9 @@ class _ChooseRestaurantResultState extends State<ChooseRestaurantResult> {
               key: const ValueKey('choose-result-close'),
               tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
               onPressed: () => Navigator.pop(context),
-              icon: const Icon(
+              icon: Icon(
                 Icons.close_rounded,
-                color: AppColors.textSecondary,
+                color: context.colors.textSecondary,
               ),
             ),
           ],
@@ -124,9 +124,9 @@ class _ChooseRestaurantResultState extends State<ChooseRestaurantResult> {
                 key: const ValueKey('choose-photo-fallback'),
                 image: true,
                 label: l10n.noPhotosAvailable,
-                child: const ColoredBox(
-                  color: AppColors.panel,
-                  child: Center(
+                child: ColoredBox(
+                  color: context.colors.panel,
+                  child: const Center(
                     child: ThurayaLogo(
                       width: 45,
                       height: 54,
@@ -143,14 +143,14 @@ class _ChooseRestaurantResultState extends State<ChooseRestaurantResult> {
           header: true,
           child: Text(
             name,
-            style: AppTextStyles.detailsTitle.copyWith(height: 1.16),
+            style: context.styles.detailsTitle.copyWith(height: 1.16),
           ),
         ),
         if (descriptors.isNotEmpty) ...[
           const SizedBox(height: 5),
           Text(
             descriptors.join(separator),
-            style: AppTextStyles.screenSubtitle,
+            style: context.styles.screenSubtitle,
           ),
         ],
         if (area.isNotEmpty || address.isNotEmpty) ...[
@@ -158,11 +158,11 @@ class _ChooseRestaurantResultState extends State<ChooseRestaurantResult> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 2),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
                 child: Icon(
                   Icons.location_on_outlined,
-                  color: AppColors.textSecondary,
+                  color: context.colors.textSecondary,
                   size: 18,
                 ),
               ),
@@ -170,7 +170,7 @@ class _ChooseRestaurantResultState extends State<ChooseRestaurantResult> {
               Flexible(
                 child: Text(
                   area.isNotEmpty ? area : address,
-                  style: AppTextStyles.homeCategory,
+                  style: context.styles.homeCategory,
                 ),
               ),
             ],
@@ -214,7 +214,7 @@ class _ChooseRestaurantResultState extends State<ChooseRestaurantResult> {
         const SizedBox(height: 18),
         FilledButton(
           key: const ValueKey('choose-view-restaurant'),
-          style: ThurayaResultReveal.primaryActionStyle(),
+          style: ThurayaResultReveal.primaryActionStyle(context),
           onPressed: () => Navigator.of(context).pushNamed(
             AppRouteNames.restaurantDetailsFor(selection.id),
             arguments: details ?? selection.id,
@@ -246,8 +246,8 @@ class _ChooseRestaurantResultState extends State<ChooseRestaurantResult> {
             child: Text(
               l10n.directionsUnavailable,
               textAlign: TextAlign.center,
-              style: AppTextStyles.homeCategory.copyWith(
-                color: AppColors.error,
+              style: context.styles.homeCategory.copyWith(
+                color: context.colors.error,
               ),
             ),
           ),
@@ -279,9 +279,11 @@ class _ResultMetric extends StatelessWidget {
     children: [
       Text(
         label,
-        style: AppTextStyles.homeCategory.copyWith(fontWeight: FontWeight.w600),
+        style: context.styles.homeCategory.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
       ),
-      Text(value, style: AppTextStyles.homeCategory),
+      Text(value, style: context.styles.homeCategory),
     ],
   );
 }

@@ -7,6 +7,7 @@ import 'package:thuraya/app.dart';
 import 'package:thuraya/core/localization/app_locale_controller.dart';
 import 'package:thuraya/core/routing/app_route_names.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
+import 'package:thuraya/core/theme/app_theme_controller.dart';
 import 'package:thuraya/features/home/models/supported_map_region.dart';
 import 'package:thuraya/features/home/presentation/widgets/thuraya_map.dart';
 import 'package:thuraya/features/home/services/thuraya_map_style_loader.dart';
@@ -50,21 +51,39 @@ void main() {
         .setMockMethodCallHandler(mapChannel, null);
   });
 
-  testWidgets('keeps the app light when the operating system is dark', (
-    tester,
-  ) async {
+  testWidgets('follows the device theme until one is chosen', (tester) async {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-
-    await tester.pumpWidget(const ThurayaApp());
+    await tester.runAsync(
+      () => ThurayaMapStyleLoader.loadForCurrentPlatform(
+        styleAsset: ThurayaMap.customStyleAsset,
+        dark: true,
+      ),
+    );
+    FlutterSecureStorage.setMockInitialValues({});
+    final theme = AppThemeController();
+    addTearDown(theme.dispose);
+    await tester.pumpWidget(ThurayaApp(themeController: theme));
     await tester.pumpAndSettle();
 
+    final home = find.byKey(const ValueKey('home-page'));
+    final map = find.byKey(const ValueKey('home-map'));
+    final mapElement = tester.element(map);
+    expect(Theme.of(tester.element(home)).brightness, Brightness.dark);
+    expect(tester.widget<MapLibreMap>(map).styleString, contains('#10142A'));
+
+    await theme.select(ThemeMode.light);
+    await tester.pumpAndSettle();
+    expect(Theme.of(tester.element(home)).brightness, Brightness.light);
+    expect(tester.element(map), same(mapElement));
     expect(
-      Theme.of(
-        tester.element(find.byKey(const ValueKey('home-page'))),
-      ).brightness,
-      Brightness.light,
+      tester.widget<MapLibreMap>(map).styleString,
+      ThurayaMap.customStyleAsset,
     );
+    final laterLaunch = AppThemeController();
+    addTearDown(laterLaunch.dispose);
+    await laterLaunch.restore();
+    expect(laterLaunch.value, ThemeMode.light);
   });
 
   testWidgets('renders the interactive Riyadh MapLibre map on Home', (
@@ -118,7 +137,7 @@ void main() {
     expect(map.myLocationEnabled, isFalse);
     expect(map.myLocationTrackingMode, MyLocationTrackingMode.none);
     expect(map.attributionButtonPosition, AttributionButtonPosition.bottomLeft);
-    expect(map.attributionButtonColor, AppColors.primary);
+    expect(map.attributionButtonColor, AppColors.light.primary);
     expect(
       find.byKey(const ValueKey('map-attribution-notice')),
       findsOneWidget,
@@ -154,8 +173,11 @@ void main() {
         matching: find.text(label),
       ),
     );
-    expect(navigationLabel('الرئيسية').style?.color, AppColors.primary);
-    expect(navigationLabel('الترند').style?.color, AppColors.textSecondary);
+    expect(navigationLabel('الرئيسية').style?.color, AppColors.light.primary);
+    expect(
+      navigationLabel('الترند').style?.color,
+      AppColors.light.textSecondary,
+    );
   });
 
   testWidgets('Home follows the supported English device locale', (
@@ -384,7 +406,7 @@ void main() {
       ),
     );
 
-    expect(navigationLabel('الرئيسية').style?.color, AppColors.primary);
+    expect(navigationLabel('الرئيسية').style?.color, AppColors.light.primary);
 
     await tester.tap(find.byKey(const ValueKey('navigation-wheel')));
     await tester.pumpAndSettle();
@@ -404,12 +426,12 @@ void main() {
       find.byKey(const ValueKey('choose-restaurant-page')),
       findsOneWidget,
     );
-    expect(navigationLabel('اختر لي').style?.color, AppColors.primary);
+    expect(navigationLabel('اختر لي').style?.color, AppColors.light.primary);
 
     await tester.tap(find.byKey(const ValueKey('navigation-trending')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('trending-page')), findsOneWidget);
-    expect(navigationLabel('الترند').style?.color, AppColors.primary);
+    expect(navigationLabel('الترند').style?.color, AppColors.light.primary);
 
     await tester.tap(find.byKey(const ValueKey('navigation-account')));
     await tester.pumpAndSettle();
@@ -419,12 +441,15 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('login-back')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('trending-page')), findsOneWidget);
-    expect(navigationLabel('حسابي').style?.color, AppColors.textSecondary);
+    expect(
+      navigationLabel('حسابي').style?.color,
+      AppColors.light.textSecondary,
+    );
 
     await tester.tap(find.byKey(const ValueKey('navigation-home')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('home-page')), findsOneWidget);
-    expect(navigationLabel('الرئيسية').style?.color, AppColors.primary);
+    expect(navigationLabel('الرئيسية').style?.color, AppColors.light.primary);
   });
 
   testWidgets('RTL reviews retain scroll position across tabs', (tester) async {

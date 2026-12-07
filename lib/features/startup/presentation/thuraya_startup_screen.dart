@@ -7,10 +7,12 @@ class ThurayaStartupScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      key: ValueKey('thuraya-startup-screen'),
-      backgroundColor: AppColors.background,
-      body: SafeArea(child: Center(child: ThurayaLoadingIndicator(size: 176))),
+    return Scaffold(
+      key: const ValueKey('thuraya-startup-screen'),
+      backgroundColor: context.colors.background,
+      body: const SafeArea(
+        child: Center(child: ThurayaLoadingIndicator(size: 176)),
+      ),
     );
   }
 }

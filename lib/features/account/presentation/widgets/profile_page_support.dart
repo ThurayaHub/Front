@@ -56,7 +56,7 @@ class ProfilePageHeader extends StatelessWidget {
                 tooltip: AppLocalizations.of(context).back,
                 onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(Icons.arrow_back_rounded),
-                color: AppColors.primary,
+                color: context.colors.primary,
               ),
             Expanded(
               child: Column(
@@ -67,7 +67,7 @@ class ProfilePageHeader extends StatelessWidget {
                     child: Text(
                       title,
                       textAlign: TextAlign.start,
-                      style: AppTextStyles.detailsTitle,
+                      style: context.styles.detailsTitle,
                     ),
                   ),
                   if (subtitle != null) ...[
@@ -75,7 +75,7 @@ class ProfilePageHeader extends StatelessWidget {
                     Text(
                       subtitle!,
                       textAlign: TextAlign.start,
-                      style: AppTextStyles.detailsCaption,
+                      style: context.styles.detailsCaption,
                     ),
                   ],
                 ],
@@ -112,7 +112,7 @@ class ProfileDisclosure extends StatelessWidget {
         ? Icons.chevron_left_rounded
         : Icons.chevron_right_rounded,
     size: 21,
-    color: AppColors.textSecondary,
+    color: context.colors.textSecondary,
   );
 }
 
@@ -127,8 +127,8 @@ class ProfileAvatar extends StatelessWidget {
     child: SizedBox.square(
       dimension: size,
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: Color(0xFFEAEAF8),
+        decoration: BoxDecoration(
+          color: context.colors.selection,
           shape: BoxShape.circle,
         ),
         child: Center(
@@ -139,13 +139,13 @@ class ProfileAvatar extends StatelessWidget {
               child: name.trim().isEmpty
                   ? Icon(
                       Icons.person_outline_rounded,
-                      color: AppColors.primary,
+                      color: context.colors.primary,
                       size: size * .45,
                     )
                   : Text(
                       profileInitials(name),
-                      style: AppTextStyles.cardTitle.copyWith(
-                        color: AppColors.primary,
+                      style: context.styles.cardTitle.copyWith(
+                        color: context.colors.primary,
                         fontSize: size * .39,
                       ),
                     ),
@@ -175,11 +175,11 @@ class ProfileVerificationStatus extends StatelessWidget {
         verified
             ? Icons.check_circle_outline_rounded
             : Icons.info_outline_rounded,
-        color: verified ? const Color(0xFF266044) : AppColors.textSecondary,
+        color: verified ? context.colors.success : context.colors.textSecondary,
         size: 17,
       ),
       const SizedBox(width: 5),
-      Flexible(child: Text(label, style: AppTextStyles.homeCategory)),
+      Flexible(child: Text(label, style: context.styles.homeCategory)),
     ],
   );
 }
@@ -204,13 +204,14 @@ class ProfileContactText extends StatelessWidget {
   );
 }
 
-ButtonStyle profilePrimaryButton() => FilledButton.styleFrom(
-  backgroundColor: AppColors.primary,
-  foregroundColor: AppColors.onPrimary,
-  minimumSize: const Size.fromHeight(48),
-  visualDensity: VisualDensity.standard,
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-);
+ButtonStyle profilePrimaryButton(BuildContext context) =>
+    FilledButton.styleFrom(
+      backgroundColor: context.colors.primary,
+      foregroundColor: context.colors.onPrimary,
+      minimumSize: const Size.fromHeight(48),
+      visualDensity: VisualDensity.standard,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    );
 
 Future<bool> showProfileConfirmation(
   BuildContext context, {
@@ -223,10 +224,10 @@ Future<bool> showProfileConfirmation(
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(title, style: AppTextStyles.cardTitle),
-        content: Text(message, style: AppTextStyles.screenSubtitle),
+        title: Text(title, style: context.styles.cardTitle),
+        content: Text(message, style: context.styles.screenSubtitle),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -234,7 +235,7 @@ Future<bool> showProfileConfirmation(
           ),
           TextButton(
             key: actionKey,
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            style: TextButton.styleFrom(foregroundColor: context.colors.error),
             onPressed: () => Navigator.pop(context, true),
             child: Text(actionLabel),
           ),
@@ -275,7 +276,7 @@ class _SkeletonBlock extends StatelessWidget {
     return Container(
       height: height,
       decoration: BoxDecoration(
-        color: AppColors.panel,
+        color: context.colors.panel,
         borderRadius: BorderRadius.circular(22),
       ),
     );
@@ -297,16 +298,16 @@ class ProfileErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.cloud_off_rounded,
-              color: AppColors.primary,
+              color: context.colors.primary,
               size: 44,
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
               l10n.profileLoadError,
               textAlign: TextAlign.center,
-              style: AppTextStyles.cardTitle,
+              style: context.styles.cardTitle,
             ),
             const SizedBox(height: AppSpacing.lg),
             FilledButton.icon(
@@ -356,23 +357,27 @@ class ProfileEmptyState extends StatelessWidget {
                     Container(
                       width: 56,
                       height: 56,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFEAEAF8),
+                      decoration: BoxDecoration(
+                        color: context.colors.selection,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(icon, color: AppColors.primary, size: 27),
+                      child: Icon(
+                        icon,
+                        color: context.colors.primary,
+                        size: 27,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     Text(
                       title,
                       textAlign: TextAlign.center,
-                      style: AppTextStyles.cardTitle,
+                      style: context.styles.cardTitle,
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       subtitle,
                       textAlign: TextAlign.center,
-                      style: AppTextStyles.screenSubtitle,
+                      style: context.styles.screenSubtitle,
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     FilledButton.icon(

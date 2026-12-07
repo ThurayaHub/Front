@@ -126,8 +126,8 @@ class _ChooseRestaurantPageState extends State<ChooseRestaurantPage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      barrierColor: AppColors.primary.withValues(alpha: .22),
-      backgroundColor: AppColors.surface,
+      barrierColor: context.colors.barrier,
+      backgroundColor: context.colors.surface,
       constraints: const BoxConstraints(maxWidth: 560),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -143,7 +143,7 @@ class _ChooseRestaurantPageState extends State<ChooseRestaurantPage> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       key: const ValueKey('choose-restaurant-page'),
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       bottomNavigationBar: const ThurayaBottomNavigationBar(
         selectedTab: ThurayaNavigationTab.chooseRestaurant,
       ),
@@ -157,7 +157,7 @@ class _ChooseRestaurantPageState extends State<ChooseRestaurantPage> {
               child: Padding(
                 padding: const EdgeInsetsDirectional.only(start: 14, top: 8),
                 child: BackButton(
-                  color: AppColors.primary,
+                  color: context.colors.primary,
                   onPressed: Navigator.of(context).maybePop,
                 ),
               ),
@@ -224,7 +224,7 @@ class _ChooseRestaurantPageState extends State<ChooseRestaurantPage> {
                     header: true,
                     child: Text(
                       l10n.chooseRestaurant,
-                      style: AppTextStyles.detailsTitle.copyWith(
+                      style: context.styles.detailsTitle.copyWith(
                         fontSize: 34,
                         height: 1.13,
                       ),
@@ -233,7 +233,7 @@ class _ChooseRestaurantPageState extends State<ChooseRestaurantPage> {
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     l10n.phase4PickerIntro,
-                    style: AppTextStyles.screenSubtitle,
+                    style: context.styles.screenSubtitle,
                   ),
                   if (status == RecommendationStatus.noMatch) ...[
                     const SizedBox(height: AppSpacing.lg),
@@ -317,9 +317,9 @@ class _ChooseRestaurantPageState extends State<ChooseRestaurantPage> {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Material(
-                      color: AppColors.surface,
+                      color: context.colors.surface,
                       shape: RoundedRectangleBorder(
-                        side: const BorderSide(color: AppColors.panelBorder),
+                        side: BorderSide(color: context.colors.inputBorder),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       clipBehavior: Clip.antiAlias,
@@ -329,16 +329,16 @@ class _ChooseRestaurantPageState extends State<ChooseRestaurantPage> {
                           selected.isEmpty ? l10n.allNeighborhoods : selected,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.screenSubtitle.copyWith(
+                          style: context.styles.screenSubtitle.copyWith(
                             color: selected.isEmpty
-                                ? AppColors.textSecondary
-                                : AppColors.primary,
+                                ? context.colors.textSecondary
+                                : context.colors.primary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        trailing: const Icon(
+                        trailing: Icon(
                           Icons.keyboard_arrow_down_rounded,
-                          color: AppColors.textSecondary,
+                          color: context.colors.textSecondary,
                         ),
                         onTap: editingEnabled ? _showNeighborhoods : null,
                       ),
@@ -352,7 +352,7 @@ class _ChooseRestaurantPageState extends State<ChooseRestaurantPage> {
               child: FilledButton.icon(
                 key: const ValueKey('choose-submit'),
                 onPressed: editingEnabled ? _request : null,
-                style: ThurayaResultReveal.primaryActionStyle(),
+                style: ThurayaResultReveal.primaryActionStyle(context),
                 icon: loading
                     ? const SizedBox.square(
                         dimension: 18,
@@ -392,9 +392,9 @@ class _PreferenceHeading extends StatelessWidget {
     header: true,
     child: Row(
       children: [
-        Icon(icon, size: 20, color: AppColors.primary),
+        Icon(icon, size: 20, color: context.colors.primary),
         const SizedBox(width: 9),
-        Flexible(child: Text(label, style: AppTextStyles.homeCardTitle)),
+        Flexible(child: Text(label, style: context.styles.homeCardTitle)),
       ],
     ),
   );
@@ -422,13 +422,13 @@ class _PickerNotice extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.panel,
+        color: context.colors.panel,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: AppColors.primary, size: 22),
+          Icon(icon, color: context.colors.primary, size: 22),
           const SizedBox(width: AppSpacing.sm),
           Flexible(
             child: Column(
@@ -437,11 +437,11 @@ class _PickerNotice extends StatelessWidget {
               children: [
                 Text(
                   message,
-                  style: AppTextStyles.homeCardTitle.copyWith(fontSize: 16),
+                  style: context.styles.homeCardTitle.copyWith(fontSize: 16),
                 ),
                 if (detail != null) ...[
                   const SizedBox(height: 4),
-                  Text(detail!, style: AppTextStyles.homeCategory),
+                  Text(detail!, style: context.styles.homeCategory),
                 ],
                 if (action != null)
                   TextButton(onPressed: onAction, child: Text(action!)),
@@ -479,7 +479,7 @@ class _NeighborhoodSheet extends StatelessWidget {
                       Expanded(
                         child: Text(
                           l10n.phase4Neighborhoods,
-                          style: AppTextStyles.cardTitle,
+                          style: context.styles.cardTitle,
                         ),
                       ),
                       IconButton(
@@ -487,9 +487,9 @@ class _NeighborhoodSheet extends StatelessWidget {
                           context,
                         ).closeButtonTooltip,
                         onPressed: () => Navigator.pop(context),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.close_rounded,
-                          color: AppColors.textSecondary,
+                          color: context.colors.textSecondary,
                         ),
                       ),
                     ],
@@ -503,13 +503,13 @@ class _NeighborhoodSheet extends StatelessWidget {
                     onChanged: controller.updateNeighborhoodQuery,
                     decoration: InputDecoration(
                       hintText: l10n.searchNeighborhood,
-                      hintStyle: AppTextStyles.homeCategory,
+                      hintStyle: context.styles.homeCategory,
                       prefixIcon: const Icon(Icons.search_rounded),
                       filled: true,
-                      fillColor: AppColors.background,
+                      fillColor: context.colors.background,
                       enabledBorder: OutlineInputBorder(
-                        borderSide: const BorderSide(
-                          color: AppColors.panelBorder,
+                        borderSide: BorderSide(
+                          color: context.colors.inputBorder,
                         ),
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -546,7 +546,7 @@ class _NeighborhoodSheet extends StatelessWidget {
                               padding: const EdgeInsets.all(AppSpacing.screen),
                               child: Text(
                                 l10n.noNeighborhoodResults,
-                                style: AppTextStyles.screenSubtitle,
+                                style: context.styles.screenSubtitle,
                               ),
                             );
                           }
@@ -572,7 +572,7 @@ class _NeighborhoodSheet extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
                   child: FilledButton(
                     key: const ValueKey('choose-neighborhood-done'),
-                    style: ThurayaResultReveal.primaryActionStyle(),
+                    style: ThurayaResultReveal.primaryActionStyle(context),
                     onPressed: () => Navigator.pop(context),
                     child: Text(l10n.wheelDismissResult),
                   ),

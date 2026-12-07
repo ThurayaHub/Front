@@ -86,7 +86,7 @@ class _ProfileFavoritesPageState extends State<ProfileFavoritesPage> {
     final language = Localizations.localeOf(context).languageCode;
     return Scaffold(
       key: const ValueKey('profile-favorites-page'),
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -159,7 +159,7 @@ class _ProfileFavoritesPageState extends State<ProfileFavoritesPage> {
                               children: [
                                 Text(
                                   restaurant.localizedName(language),
-                                  style: AppTextStyles.homeCardTitle,
+                                  style: context.styles.homeCardTitle,
                                 ),
                                 if (metadata.isNotEmpty) ...[
                                   const SizedBox(height: 4),
@@ -167,7 +167,7 @@ class _ProfileFavoritesPageState extends State<ProfileFavoritesPage> {
                                     metadata.join(
                                       language == 'ar' ? '، ' : ' · ',
                                     ),
-                                    style: AppTextStyles.homeCategory,
+                                    style: context.styles.homeCategory,
                                   ),
                                 ],
                                 if (rating != null ||
@@ -214,10 +214,10 @@ class _ProfileFavoritesPageState extends State<ProfileFavoritesPage> {
                                         strokeWidth: 2,
                                       ),
                                     )
-                                  : const Icon(
+                                  : Icon(
                                       Icons.favorite_rounded,
                                       size: 21,
-                                      color: AppColors.primary,
+                                      color: context.colors.primary,
                                     ),
                             ),
                           );

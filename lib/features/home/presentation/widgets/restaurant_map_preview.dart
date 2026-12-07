@@ -231,12 +231,12 @@ class _RestaurantPreviewStatusCard extends StatelessWidget {
       key: ValueKey(
         hasError ? 'restaurant-preview-error' : 'restaurant-preview-loading',
       ),
-      color: AppColors.surface,
+      color: context.colors.surface,
       elevation: 3,
       shadowColor: HomeDesign.shadow,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(HomeDesign.cardRadius),
-        side: const BorderSide(color: AppColors.panelBorder),
+        side: BorderSide(color: context.colors.panelBorder),
       ),
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 5, 8),
@@ -245,23 +245,23 @@ class _RestaurantPreviewStatusCard extends StatelessWidget {
           children: [
             DecoratedBox(
               decoration: BoxDecoration(
-                color: AppColors.panel,
+                color: context.colors.panel,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(10),
                 child: isLoading
-                    ? const SizedBox.square(
+                    ? SizedBox.square(
                         dimension: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: AppColors.primary,
+                          color: context.colors.primary,
                         ),
                       )
-                    : const Icon(
+                    : Icon(
                         Icons.wifi_off_rounded,
                         size: 20,
-                        color: AppColors.textSecondary,
+                        color: context.colors.textSecondary,
                       ),
               ),
             ),
@@ -276,13 +276,13 @@ class _RestaurantPreviewStatusCard extends StatelessWidget {
                       restaurant.localizedName(language),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.homeCardTitle,
+                      style: context.styles.homeCardTitle,
                     ),
                     Text(
                       isLoading
                           ? l10n.loadingRestaurantDetails
                           : l10n.restaurantDetailsUnavailable,
-                      style: AppTextStyles.homeCategory,
+                      style: context.styles.homeCategory,
                     ),
                     if (hasError)
                       TextButton(

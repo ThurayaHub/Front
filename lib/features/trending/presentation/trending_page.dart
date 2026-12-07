@@ -56,7 +56,7 @@ class _TrendingPageState extends State<TrendingPage> {
     return Scaffold(
       key: const ValueKey('trending-page'),
       extendBody: true,
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       bottomNavigationBar: const ThurayaBottomNavigationBar(
         selectedTab: ThurayaNavigationTab.trending,
       ),
@@ -163,7 +163,7 @@ class _PageIntro extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.start,
-          style: AppTextStyles.screenTitle,
+          style: context.styles.screenTitle,
         ),
         const SizedBox(height: AppSpacing.xxs),
         Text(
@@ -171,7 +171,7 @@ class _PageIntro extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.start,
-          style: AppTextStyles.screenSubtitle,
+          style: context.styles.screenSubtitle,
         ),
       ],
     );
@@ -187,9 +187,9 @@ class _TrendingHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       key: const ValueKey('trending-header'),
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        boxShadow: [
+      decoration: BoxDecoration(
+        color: context.colors.background,
+        boxShadow: const [
           BoxShadow(
             color: Color(0x0D1A237E),
             offset: Offset(0, 4),
@@ -220,6 +220,10 @@ class _TrendingHeader extends StatelessWidget {
                       AppAssets.backArrow,
                       width: 16,
                       height: 16,
+                      colorFilter: ColorFilter.mode(
+                        context.colors.primary,
+                        BlendMode.srcIn,
+                      ),
                     ),
                   ),
                 ),
@@ -277,7 +281,7 @@ class _TrendingCard extends StatelessWidget {
           '${l10n.trendingRankLabel(restaurant.trendRank)}, '
           '${restaurant.name}',
       child: Material(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(24),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -320,7 +324,7 @@ class _TrendingCard extends StatelessWidget {
                                 restaurant.name,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.homeCardTitle,
+                                style: context.styles.homeCardTitle,
                               ),
                             ),
                             if (restaurant.hasThurayaStar) ...[
@@ -341,7 +345,7 @@ class _TrendingCard extends StatelessWidget {
                             metadata.join('  •  '),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.cardMetadata.copyWith(
+                            style: context.styles.cardMetadata.copyWith(
                               fontSize: 13,
                             ),
                           ),
@@ -352,7 +356,7 @@ class _TrendingCard extends StatelessWidget {
                             description,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.detailsCaption.copyWith(
+                            style: context.styles.detailsCaption.copyWith(
                               height: 1.45,
                             ),
                           ),
@@ -378,10 +382,14 @@ class _RankBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = switch (rank) {
-      1 => (AppColors.secondary, AppColors.primary, AppColors.surface),
-      2 => (const Color(0xFFE8E8EC), AppColors.primary, AppColors.surface),
-      3 => (const Color(0xFFE7C7A9), AppColors.primary, AppColors.surface),
-      _ => (AppColors.primary, AppColors.surface, AppColors.secondary),
+      1 => (context.colors.secondary, AppColors.navy, context.colors.surface),
+      2 => (const Color(0xFFE8E8EC), AppColors.navy, context.colors.surface),
+      3 => (const Color(0xFFE7C7A9), AppColors.navy, context.colors.surface),
+      _ => (
+        context.colors.primary,
+        context.colors.surface,
+        context.colors.secondary,
+      ),
     };
     return Container(
       key: ValueKey('trending-rank-$rank'),
@@ -441,7 +449,7 @@ class _TrendingLoading extends StatelessWidget {
           Container(
             height: 148,
             decoration: BoxDecoration(
-              color: AppColors.panel,
+              color: context.colors.panel,
               borderRadius: BorderRadius.circular(24),
             ),
           ),
@@ -468,13 +476,13 @@ class _TrendingEmpty extends StatelessWidget {
             Container(
               width: 82,
               height: 82,
-              decoration: const BoxDecoration(
-                color: Color(0xFFEDEDF7),
+              decoration: BoxDecoration(
+                color: context.colors.selection,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.trending_up_rounded,
-                color: AppColors.primary,
+                color: context.colors.primary,
                 size: 38,
               ),
             ),
@@ -482,7 +490,7 @@ class _TrendingEmpty extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: AppTextStyles.cardTitle,
+              style: context.styles.cardTitle,
             ),
           ],
         ),
@@ -524,16 +532,16 @@ class _TrendingError extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.cloud_off_rounded,
-                    color: AppColors.primary,
+                    color: context.colors.primary,
                     size: 44,
                   ),
                   const SizedBox(height: AppSpacing.md),
                   Text(
                     message,
                     textAlign: TextAlign.center,
-                    style: AppTextStyles.cardTitle,
+                    style: context.styles.cardTitle,
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   FilledButton.icon(

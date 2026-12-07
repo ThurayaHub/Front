@@ -4,11 +4,6 @@ import 'package:thuraya/features/home/models/restaurant_map_marker.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 abstract final class HomeDesign {
-  static const mapCanvas = Color(0xFFF8F6F1);
-  static const selection = Color(0xFFECEEF9);
-  static const controlBorder = Color(0xFF918A86);
-  static const awardSurface = Color(0xFFFBF5E4);
-  static const ratingAccent = Color(0xFF795A18);
   static const shadow = Color(0x1A26201D);
   static const controlRadius = 16.0;
   static const searchRadius = 18.0;

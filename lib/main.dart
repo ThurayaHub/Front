@@ -5,6 +5,7 @@ import 'package:thuraya/app.dart';
 import 'package:thuraya/core/auth/auth_session_controller.dart';
 import 'package:thuraya/core/localization/app_locale_controller.dart';
 import 'package:thuraya/core/network/api_client.dart';
+import 'package:thuraya/core/theme/app_theme_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,13 +17,15 @@ Future<void> main() async {
   }
   final authController = AuthSessionController.instance;
   final localeController = AppLocaleController();
+  final themeController = AppThemeController();
   ApiClient.defaultAuthorizationDelegate = authController;
   final sessionRestoration = authController.restoreSession();
-  await localeController.restore();
+  await Future.wait([localeController.restore(), themeController.restore()]);
   runApp(
     ThurayaApp(
       authController: authController,
       localeController: localeController,
+      themeController: themeController,
     ),
   );
   await sessionRestoration;

@@ -16,11 +16,11 @@ Future<T?> showProfileSheet<T>(BuildContext context, WidgetBuilder builder) =>
       useSafeArea: true,
       isScrollControlled: true,
       enableDrag: false,
-      barrierColor: AppColors.primary.withValues(alpha: .22),
+      barrierColor: context.colors.barrier,
       sheetAnimationStyle: ThurayaMotion.reduce(context)
           ? AnimationStyle.noAnimation
           : null,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -60,13 +60,13 @@ class ProfileSheetLayout extends StatelessWidget {
               Row(
                 children: [
                   if (icon != null) ...[
-                    Icon(icon, size: 23, color: AppColors.primary),
+                    Icon(icon, size: 23, color: context.colors.primary),
                     const SizedBox(width: AppSpacing.sm),
                   ],
                   Expanded(
                     child: Semantics(
                       header: true,
-                      child: Text(title, style: AppTextStyles.cardTitle),
+                      child: Text(title, style: context.styles.cardTitle),
                     ),
                   ),
                   IconButton(
@@ -74,9 +74,9 @@ class ProfileSheetLayout extends StatelessWidget {
                       context,
                     ).closeButtonTooltip,
                     onPressed: busy ? null : () => Navigator.pop(context),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.close_rounded,
-                      color: AppColors.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                 ],
@@ -219,12 +219,12 @@ class _ProfileContactSheetState extends State<ProfileContactSheet> {
           children: [
             Text(
               _phone ? l10n.profilePhoneSheetHint : l10n.profileEmailSheetHint,
-              style: AppTextStyles.screenSubtitle,
+              style: context.styles.screenSubtitle,
             ),
             const SizedBox(height: AppSpacing.xs),
             ProfileContactText(
               value: pending.value,
-              style: AppTextStyles.homeCardTitle,
+              style: context.styles.homeCardTitle,
             ),
             if (_phone) ...[
               const SizedBox(height: AppSpacing.md),
@@ -257,10 +257,10 @@ class _ProfileContactSheetState extends State<ProfileContactSheet> {
                 liveRegion: true,
                 child: Text(
                   message ?? _feedback!,
-                  style: AppTextStyles.homeCategory.copyWith(
+                  style: context.styles.homeCategory.copyWith(
                     color: message == null
-                        ? AppColors.textSecondary
-                        : AppColors.error,
+                        ? context.colors.textSecondary
+                        : context.colors.error,
                   ),
                 ),
               ),
@@ -270,7 +270,7 @@ class _ProfileContactSheetState extends State<ProfileContactSheet> {
               key: ValueKey(
                 _phone ? 'profile-verify-phone' : 'profile-check-email',
               ),
-              style: profilePrimaryButton(),
+              style: profilePrimaryButton(context),
               onPressed: _busy || (_phone && expired)
                   ? null
                   : _phone

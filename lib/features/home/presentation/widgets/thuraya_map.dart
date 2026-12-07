@@ -92,7 +92,7 @@ class _ThurayaMapState extends State<ThurayaMap>
   bool _isLocating = false;
   bool _showAttributionNotice = true;
   late Future<String> _mapStyle;
-  String? _styleLanguage;
+  (String, bool)? _styleKey;
   Size? _mapViewportSize;
   late final AnimationController _selectionAnimation;
   double _markerImagePixelRatio = 1;
@@ -119,11 +119,13 @@ class _ThurayaMapState extends State<ThurayaMap>
   void didChangeDependencies() {
     super.didChangeDependencies();
     final language = Localizations.localeOf(context).languageCode;
-    if (_styleLanguage == language) return;
-    _styleLanguage = language;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    if (_styleKey == (language, dark)) return;
+    _styleKey = (language, dark);
     _mapStyle = ThurayaMapStyleLoader.loadForCurrentPlatform(
       styleAsset: ThurayaMap.customStyleAsset,
       languageCode: language,
+      dark: dark,
     );
   }
 
@@ -246,6 +248,7 @@ class _ThurayaMapState extends State<ThurayaMap>
       await RestaurantMarkerLayer.install(
         controller,
         imagePixelRatio: _markerImagePixelRatio,
+        colors: context.colors,
       );
       if (!mounted || _mapController != controller || !_isStyleLoaded) {
         return;
@@ -609,7 +612,7 @@ class _ThurayaMapState extends State<ThurayaMap>
         sheetAnimationStyle: ThurayaMotion.reduce(context)
             ? AnimationStyle.noAnimation
             : null,
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(HomeDesign.sheetRadius),
@@ -639,7 +642,7 @@ class _ThurayaMapState extends State<ThurayaMap>
                       key: ValueKey('map-place-choice-${place.id}'),
                       leading: Icon(
                         HomeDesign.placeIcon(place.placeType),
-                        color: AppColors.textSecondary,
+                        color: context.colors.textSecondary,
                       ),
                       trailing: place.hasThurayaStar
                           ? const ThurayaStarBadge(
@@ -946,7 +949,7 @@ class _ThurayaMapState extends State<ThurayaMap>
               builder: (context, snapshot) {
                 if (!snapshot.hasData &&
                     snapshot.connectionState != ConnectionState.done) {
-                  return const ColoredBox(color: HomeDesign.mapCanvas);
+                  return ColoredBox(color: context.colors.mapCanvas);
                 }
 
                 if (snapshot.hasError) {
@@ -1024,7 +1027,7 @@ class _ThurayaMapState extends State<ThurayaMap>
                     ),
                     // MapLibre reads linked provider credits from the source TileJSON
                     // and opens its built-in attribution UI when the (i) is tapped.
-                    attributionButtonColor: AppColors.primary,
+                    attributionButtonColor: context.colors.primary,
                   ),
                 );
               },
@@ -1042,10 +1045,10 @@ class _ThurayaMapState extends State<ThurayaMap>
                     alignment: Alignment.centerLeft,
                     child: Material(
                       key: const ValueKey('map-attribution-notice'),
-                      color: AppColors.surface,
+                      color: context.colors.surface,
                       borderRadius: BorderRadius.circular(8),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 4,
                         ),
@@ -1053,7 +1056,7 @@ class _ThurayaMapState extends State<ThurayaMap>
                           'OpenFreeMap · © OpenMapTiles\n© OpenStreetMap contributors',
                           textDirection: TextDirection.ltr,
                           style: TextStyle(
-                            color: AppColors.textSecondary,
+                            color: context.colors.textSecondary,
                             fontSize: 11,
                           ),
                         ),
@@ -1068,12 +1071,12 @@ class _ThurayaMapState extends State<ThurayaMap>
                 right: 14,
                 child: Material(
                   key: const ValueKey('home-current-location'),
-                  color: AppColors.surface,
+                  color: context.colors.surface,
                   elevation: 2,
                   shadowColor: HomeDesign.shadow,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(15),
-                    side: const BorderSide(color: HomeDesign.controlBorder),
+                    side: BorderSide(color: context.colors.controlBorder),
                   ),
                   child: IconButton(
                     tooltip: _isLocating
@@ -1083,16 +1086,16 @@ class _ThurayaMapState extends State<ThurayaMap>
                         ? null
                         : _moveToCurrentLocation,
                     icon: _isLocating
-                        ? const SizedBox.square(
+                        ? SizedBox.square(
                             dimension: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: AppColors.primary,
+                              color: context.colors.primary,
                             ),
                           )
                         : const Icon(Icons.my_location_rounded, size: 21),
                     style: IconButton.styleFrom(
-                      foregroundColor: AppColors.primary,
+                      foregroundColor: context.colors.primary,
                       minimumSize: const Size.square(HomeDesign.target),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(15),

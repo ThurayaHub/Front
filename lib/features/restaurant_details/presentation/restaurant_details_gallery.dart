@@ -156,8 +156,8 @@ class _HeroGallery extends StatelessWidget {
             key: const ValueKey('restaurant-details-view-all-photos'),
             onPressed: onViewAll,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.surface,
-              foregroundColor: AppColors.primary,
+              backgroundColor: context.colors.surface,
+              foregroundColor: context.colors.primary,
               minimumSize: const Size(48, 36),
               tapTargetSize: MaterialTapTargetSize.padded,
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
@@ -243,7 +243,7 @@ class _PhotoControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: onDark ? const Color(0xFF322E2F) : AppColors.surface,
+    color: onDark ? const Color(0xFF322E2F) : context.colors.surface,
     type: MaterialType.circle,
     elevation: onDark ? 0 : 1,
     shadowColor: const Color(0x381C1B1B),
@@ -253,7 +253,7 @@ class _PhotoControl extends StatelessWidget {
         tooltip: label,
         onPressed: onPressed,
         constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-        color: onDark ? Colors.white : AppColors.primary,
+        color: onDark ? Colors.white : context.colors.primary,
         iconSize: 21,
         icon: child,
       ),
@@ -269,22 +269,16 @@ class _PhotoPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: branded ? const Color(0xFFF1ECE9) : AppColors.panel,
+    color: branded ? context.colors.photoFallback : context.colors.panel,
     child: Center(
       child: Semantics(
         label: label,
         image: true,
         child: branded
-            ? Image.asset(
-                AppAssets.thurayaLogo,
-                width: 49,
-                height: 57,
-                fit: BoxFit.contain,
-                excludeFromSemantics: true,
-              )
-            : const Icon(
+            ? const ThurayaLogo(width: 49, height: 57, semanticLabel: null)
+            : Icon(
                 Icons.image_outlined,
-                color: AppColors.textSecondary,
+                color: context.colors.textSecondary,
                 size: 29,
               ),
       ),
@@ -298,14 +292,14 @@ class _DetailPhoto extends StatelessWidget {
     this.fit = BoxFit.cover,
     this.decodeForLayout = false,
     this.brandedFallback = false,
-    this.loading = const ColoredBox(color: AppColors.panel),
+    this.loading,
   });
 
   final _PhotoData photo;
   final BoxFit fit;
   final bool decodeForLayout;
   final bool brandedFallback;
-  final Widget loading;
+  final Widget? loading;
 
   @override
   Widget build(BuildContext context) {
@@ -329,7 +323,7 @@ class _DetailPhoto extends StatelessWidget {
       builder: (context, constraints) => RestaurantImage(
         source: photo.url,
         fallback: fallback,
-        loading: loading,
+        loading: loading ?? ColoredBox(color: context.colors.panel),
         fit: fit,
         alignment: alignment,
         // On Web, an uploads host may serve public images without CORS headers.

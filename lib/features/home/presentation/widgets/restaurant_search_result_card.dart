@@ -53,7 +53,7 @@ class RestaurantSearchResultCard extends StatelessWidget {
 
     return Material(
       key: ValueKey('restaurant-result-${restaurant.id}'),
-      color: AppColors.surface,
+      color: context.colors.surface,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -111,19 +111,19 @@ class RestaurantSearchResultCard extends StatelessWidget {
                           runSpacing: 2,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Text(venueType, style: AppTextStyles.homeCategory),
+                            Text(venueType, style: context.styles.homeCategory),
                             if (neighborhood.isNotEmpty)
                               Text(
                                 neighborhood,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.homeCategory,
+                                style: context.styles.homeCategory,
                               ),
                             if (price.isNotEmpty)
                               Text(
                                 price,
                                 textDirection: TextDirection.ltr,
-                                style: AppTextStyles.homeCategory,
+                                style: context.styles.homeCategory,
                               ),
                           ],
                         ),
@@ -149,8 +149,8 @@ class RestaurantSearchResultCard extends StatelessWidget {
                               if (thuraya == null && editorial != null)
                                 Text(
                                   '${l10n.thurayaRatingLabel} ${editorial.toStringAsFixed(1)} ${l10n.outOfTen}',
-                                  style: AppTextStyles.detailsCaption.copyWith(
-                                    color: AppColors.primary,
+                                  style: context.styles.detailsCaption.copyWith(
+                                    color: context.colors.primary,
                                   ),
                                 ),
                             ],
@@ -170,7 +170,7 @@ class RestaurantSearchResultCard extends StatelessWidget {
                             ? Icons.chevron_left_rounded
                             : Icons.chevron_right_rounded,
                         size: 19,
-                        color: AppColors.textSecondary,
+                        color: context.colors.textSecondary,
                       ),
                     ),
                 ],
@@ -202,7 +202,7 @@ class _MatchedName extends StatelessWidget {
     final start = needle.isEmpty || haystack.length != name.length
         ? -1
         : haystack.indexOf(needle);
-    final style = AppTextStyles.homeCardTitle.copyWith(height: 1.16);
+    final style = context.styles.homeCardTitle.copyWith(height: 1.16);
     if (start < 0) {
       return Text(
         name,
@@ -217,9 +217,9 @@ class _MatchedName extends StatelessWidget {
           TextSpan(text: name.substring(0, start)),
           TextSpan(
             text: name.substring(start, start + needle.length),
-            style: const TextStyle(
-              color: AppColors.primary,
-              backgroundColor: HomeDesign.selection,
+            style: TextStyle(
+              color: context.colors.primary,
+              backgroundColor: context.colors.selection,
             ),
           ),
           TextSpan(text: name.substring(start + needle.length)),

@@ -225,7 +225,7 @@ class _LoginPageState extends State<LoginPage> {
 
     return Scaffold(
       key: const ValueKey('login-page'),
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
@@ -270,21 +270,21 @@ class _LoginPageState extends State<LoginPage> {
                   Text(
                     localizations.authenticationWelcome,
                     textAlign: TextAlign.center,
-                    style: AppTextStyles.screenTitle,
+                    style: context.styles.screenTitle,
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: AppTextStyles.cardTitle.copyWith(
-                      color: AppColors.primary,
+                    style: context.styles.cardTitle.copyWith(
+                      color: context.colors.primary,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     subtitle,
                     textAlign: TextAlign.center,
-                    style: AppTextStyles.screenSubtitle,
+                    style: context.styles.screenSubtitle,
                   ),
                   SizedBox(
                     height: useCompactHeader ? AppSpacing.lg : AppSpacing.xl,
@@ -292,9 +292,9 @@ class _LoginPageState extends State<LoginPage> {
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.lg),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: context.colors.surface,
                       borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: AppColors.panelBorder),
+                      border: Border.all(color: context.colors.panelBorder),
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x141A237E),
@@ -381,7 +381,7 @@ class _LoginPageState extends State<LoginPage> {
           Text(
             localizations.otpSentTo(_phoneController.text.trim()),
             textAlign: TextAlign.center,
-            style: AppTextStyles.cardMetadata,
+            style: context.styles.cardMetadata,
           ),
           const SizedBox(height: AppSpacing.md),
           _AuthTextField(
@@ -449,7 +449,7 @@ class _LoginPageState extends State<LoginPage> {
               vertical: AppSpacing.sm,
             ),
             decoration: BoxDecoration(
-              color: AppColors.panel,
+              color: context.colors.panel,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Directionality(
@@ -457,8 +457,8 @@ class _LoginPageState extends State<LoginPage> {
               child: Text(
                 _phoneController.text.trim(),
                 textAlign: TextAlign.center,
-                style: AppTextStyles.homeCardTitle.copyWith(
-                  color: AppColors.primary,
+                style: context.styles.homeCardTitle.copyWith(
+                  color: context.colors.primary,
                 ),
               ),
             ),
@@ -585,8 +585,8 @@ class _AuthTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextFormField(
       controller: controller,
-      style: AppTextStyles.homeCardTitle.copyWith(fontWeight: FontWeight.w500),
-      cursorColor: AppColors.primary,
+      style: context.styles.homeCardTitle.copyWith(fontWeight: FontWeight.w500),
+      cursorColor: context.colors.primary,
       keyboardType: keyboardType,
       textDirection: textDirection,
       textAlign: TextAlign.start,
@@ -599,30 +599,30 @@ class _AuthTextField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        labelStyle: AppTextStyles.detailsMetadata,
-        floatingLabelStyle: AppTextStyles.detailsMetadata.copyWith(
-          color: AppColors.primary,
+        labelStyle: context.styles.detailsMetadata,
+        floatingLabelStyle: context.styles.detailsMetadata.copyWith(
+          color: context.colors.primary,
         ),
-        hintStyle: AppTextStyles.screenSubtitle.copyWith(
-          color: AppColors.textMuted,
+        hintStyle: context.styles.screenSubtitle.copyWith(
+          color: context.colors.textMuted,
         ),
         filled: true,
-        fillColor: AppColors.background,
+        fillColor: context.colors.background,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.md,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.panelBorder),
+          borderSide: BorderSide(color: context.colors.inputBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.panelBorder),
+          borderSide: BorderSide(color: context.colors.inputBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide: BorderSide(color: context.colors.primary, width: 1.5),
         ),
       ),
     );
@@ -648,25 +648,27 @@ class _PrimaryAuthButton extends StatelessWidget {
       child: FilledButton(
         onPressed: isLoading ? null : onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.onPrimary,
-          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.7),
+          backgroundColor: context.colors.primary,
+          foregroundColor: context.colors.onPrimary,
+          disabledBackgroundColor: context.colors.primary.withValues(
+            alpha: 0.7,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
         ),
         child: isLoading
-            ? const SizedBox.square(
+            ? SizedBox.square(
                 dimension: 22,
                 child: CircularProgressIndicator(
-                  color: AppColors.onPrimary,
+                  color: context.colors.onPrimary,
                   strokeWidth: 2,
                 ),
               )
             : Text(
                 label,
-                style: AppTextStyles.homeCardTitle.copyWith(
-                  color: AppColors.onPrimary,
+                style: context.styles.homeCardTitle.copyWith(
+                  color: context.colors.onPrimary,
                 ),
               ),
       ),
@@ -685,13 +687,15 @@ class _AuthError extends StatelessWidget {
       key: const ValueKey('auth-error'),
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.error.withValues(alpha: 0.08),
+        color: context.colors.error.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         message,
         textAlign: TextAlign.start,
-        style: AppTextStyles.cardMetadata.copyWith(color: AppColors.error),
+        style: context.styles.cardMetadata.copyWith(
+          color: context.colors.error,
+        ),
       ),
     );
   }
