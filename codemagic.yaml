@@ -32,9 +32,12 @@ workflows:
 
       - name: Build signed Thuraya IPA
         script: |
+          # App Store Connect rejects a build number it has already received.
+          # Codemagic raises PROJECT_BUILD_NUMBER on every build, and the offset
+          # keeps the result above build 6, the last one numbered by hand.
           flutter build ipa --release \
             --build-name=1.0.0 \
-            --build-number=6 \
+            --build-number=$((PROJECT_BUILD_NUMBER + 10)) \
             --dart-define=API_BASE_URL=https://api.thurayard.com \
             --export-options-plist=/Users/builder/export_options.plist
 
