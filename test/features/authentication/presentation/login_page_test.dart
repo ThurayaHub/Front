@@ -8,11 +8,36 @@ import 'package:thuraya/core/auth/auth_session_store.dart';
 import 'package:thuraya/core/auth/models/auth_models.dart';
 import 'package:thuraya/core/network/api_client.dart';
 import 'package:thuraya/core/routing/app_route_names.dart';
+import 'package:thuraya/core/routing/app_router.dart';
+import 'package:thuraya/core/theme/app_theme.dart';
 import 'package:thuraya/core/widgets/thuraya_logo.dart';
-import 'package:thuraya/features/authentication/presentation/login_page.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 void main() {
+  testWidgets(
+    'guests can read both documents without losing their phone entry',
+    (tester) async {
+      final controller = _controller(_LoginGateway(isNewUser: false));
+      await tester.pumpWidget(_LoginTestApp(controller: controller));
+      await tester.tap(find.byKey(const ValueKey('open-login')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('login-phone')),
+        '0500000000',
+      );
+      for (final title in ['سياسة الخصوصية', 'الشروط والأحكام']) {
+        await tester.ensureVisible(find.text(title));
+        await tester.tap(find.text(title));
+        await tester.pumpAndSettle();
+        expect(find.text('thuraya.rd@gmail.com'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('profile-page-back')));
+        await tester.pumpAndSettle();
+        expect(find.text('0500000000'), findsOneWidget);
+        expect(controller.isAuthenticated, isFalse);
+      }
+    },
+  );
+
   testWidgets('logs in an existing phone user and returns to the caller', (
     tester,
   ) async {
@@ -23,6 +48,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('open-login')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('login-page')), findsOneWidget);
+    expect(find.byType(Checkbox), findsNothing);
     expect(
       find.byKey(const ValueKey('authentication-thuraya-logo')),
       findsOneWidget,
@@ -42,6 +68,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('login-otp-step')), findsOneWidget);
+    expect(find.byType(Checkbox), findsNothing);
     await tester.enterText(find.byKey(const ValueKey('login-otp')), '123456');
     await tester.tap(find.byKey(const ValueKey('otp-submit')));
     await tester.pumpAndSettle();
@@ -85,6 +112,31 @@ void main() {
       find.byKey(const ValueKey('registration-email')),
       'new@example.com',
     );
+    final agreement = find.byKey(const ValueKey('registration-agreement'));
+    expect(tester.widget<CheckboxListTile>(agreement).value, isFalse);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(gateway.registration, isNull);
+    expect(find.text('يرجى تحديد خانة الموافقة للمتابعة.'), findsOneWidget);
+    await tester.ensureVisible(agreement);
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel('أوافق على سياسة الخصوصية والشروط والأحكام'),
+      findsOneWidget,
+    );
+    await tester.tap(agreement);
+    await tester.pumpAndSettle();
+    expect(find.text('يرجى تحديد خانة الموافقة للمتابعة.'), findsNothing);
+    for (final title in ['سياسة الخصوصية', 'الشروط والأحكام']) {
+      await tester.ensureVisible(find.text(title));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(title));
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('profile-page-back')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<CheckboxListTile>(agreement).value, isTrue);
+    }
     await tester.ensureVisible(
       find.byKey(const ValueKey('registration-submit')),
     );
@@ -99,6 +151,81 @@ void main() {
     ));
     expect(controller.isAuthenticated, isTrue);
     expect(find.byKey(const ValueKey('login-page')), findsNothing);
+  });
+
+  testWidgets('registration links preserve details and consent in dark mode', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final gateway = _LoginGateway(isNewUser: true);
+    final controller = _controller(gateway);
+    await tester.pumpWidget(
+      _LoginTestApp(
+        controller: controller,
+        locale: const Locale('en'),
+        themeMode: ThemeMode.dark,
+      ),
+    );
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> verify(String phone) async {
+      await tester.enterText(find.byKey(const ValueKey('login-phone')), phone);
+      await tap(find.byKey(const ValueKey('login-submit')));
+      await tester.enterText(find.byKey(const ValueKey('login-otp')), '123456');
+      await tap(find.byKey(const ValueKey('otp-submit')));
+    }
+
+    await tap(find.byKey(const ValueKey('open-login')));
+    await verify('0511111111');
+    await tester.enterText(
+      find.byKey(const ValueKey('registration-name')),
+      'Sara',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('registration-email')),
+      'sara@example.com',
+    );
+    final agreement = find.byKey(const ValueKey('registration-agreement'));
+    bool isChecked() => tester.widget<CheckboxListTile>(agreement).value!;
+    expect(Theme.of(tester.element(agreement)).brightness, Brightness.dark);
+    expect(isChecked(), isFalse);
+    await tap(find.byKey(const ValueKey('registration-submit')));
+    expect(
+      find.text('Please check the box to agree and continue.'),
+      findsOneWidget,
+    );
+    expect(gateway.registration, isNull);
+    for (final (link, heading) in [
+      ('Privacy Policy', 'What you share when you browse'),
+      ('Terms and Conditions', 'Using Thuraya'),
+    ]) {
+      final checked = isChecked();
+      await tap(find.text(link));
+      expect(find.text(heading), findsOneWidget);
+      await tap(find.byKey(const ValueKey('profile-page-back')));
+      expect(isChecked(), checked);
+      expect(find.text('Sara'), findsOneWidget);
+      expect(find.text('sara@example.com'), findsOneWidget);
+      await tap(agreement);
+    }
+    expect(isChecked(), isFalse);
+    await tap(find.byKey(const ValueKey('registration-submit')));
+    expect(gateway.registration, isNull);
+    await tap(agreement);
+    expect(isChecked(), isTrue);
+    await tap(find.byKey(const ValueKey('registration-change-phone')));
+    await verify('0522222222');
+    expect(isChecked(), isFalse);
+    expect(controller.isAuthenticated, isFalse);
   });
 
   testWidgets('branded authentication header fits a compact phone', (
@@ -253,6 +380,11 @@ void main() {
       find.byKey(const ValueKey('registration-email')),
       'x@x.com',
     );
+    final agreement = find.byKey(const ValueKey('registration-agreement'));
+    await tester.ensureVisible(agreement);
+    await tester.pumpAndSettle();
+    await tester.tap(agreement);
+    await tester.pumpAndSettle();
     await tester.ensureVisible(
       find.byKey(const ValueKey('registration-submit')),
     );
@@ -260,6 +392,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('البريد الإلكتروني مستخدم بالفعل'), findsOneWidget);
+    expect(tester.widget<CheckboxListTile>(agreement).value, isTrue);
     expect(find.text('Registration could not be completed.'), findsNothing);
     expect(find.byKey(const ValueKey('login-page')), findsOneWidget);
   });
@@ -275,16 +408,25 @@ AuthSessionController _controller(_LoginGateway gateway) {
 }
 
 class _LoginTestApp extends StatelessWidget {
-  const _LoginTestApp({required this.controller});
+  const _LoginTestApp({
+    required this.controller,
+    this.locale = const Locale('ar'),
+    this.themeMode = ThemeMode.light,
+  });
 
   final AuthSessionController controller;
+  final Locale locale;
+  final ThemeMode themeMode;
 
   @override
   Widget build(BuildContext context) {
     return AuthScope(
       controller: controller,
       child: MaterialApp(
-        locale: const Locale('ar'),
+        locale: locale,
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: themeMode,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: const [
           AppLocalizations.delegate,
@@ -302,10 +444,7 @@ class _LoginTestApp extends StatelessWidget {
             ),
           ),
         ),
-        onGenerateRoute: (settings) => MaterialPageRoute<bool>(
-          builder: (_) => const LoginPage(),
-          settings: settings,
-        ),
+        onGenerateRoute: AppRouter.onGenerateRoute,
       ),
     );
   }

@@ -67,6 +67,13 @@ class ThurayaMapStyleLoader {
       }
     }
     if (dark) {
+      // GL JS renders the credits outside Flutter. Follow the selected map
+      // theme even when it differs from the browser's color scheme.
+      if (kIsWeb) {
+        final source = style['sources']['openmaptiles'];
+        source['attribution'] =
+            '<span class="thuraya-dark">${source['attribution']}</span>';
+      }
       for (final layer in (style['layers'] as List).whereType<Map>()) {
         _darken(layer);
       }

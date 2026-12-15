@@ -7,6 +7,7 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/routing/app_route_names.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
+import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/core/theme/thuraya_motion.dart';
 import 'package:thuraya/core/widgets/thuraya_star_badge.dart';
 import 'package:thuraya/features/home/models/restaurant_map_marker.dart';
@@ -221,7 +222,7 @@ class _ThurayaMapState extends State<ThurayaMap>
     _isMarkerLayerReady = false;
     _selectionAnimation.stop();
     _pendingSelectionScale = null;
-    if (_showAttributionNotice) {
+    if (!kIsWeb && _showAttributionNotice) {
       _attributionNoticeTimer?.cancel();
       // OSM permits collapsing visible credits after five seconds. The native
       // information button keeps the source and licence links available.
@@ -800,7 +801,7 @@ class _ThurayaMapState extends State<ThurayaMap>
 
   void _dismissAttributionNotice() {
     _attributionNoticeTimer?.cancel();
-    if (mounted && _showAttributionNotice) {
+    if (!kIsWeb && mounted && _showAttributionNotice) {
       setState(() => _showAttributionNotice = false);
     }
   }
@@ -1025,17 +1026,13 @@ class _ThurayaMapState extends State<ThurayaMap>
                       8,
                       widget.padding.bottom + 8,
                     ),
-                    // MapLibre reads linked provider credits from the source TileJSON
-                    // and opens its built-in attribution UI when the (i) is tapped.
+                    // Native MapLibre opens the provider links from its (i) button.
                     attributionButtonColor: context.colors.primary,
                   ),
                 );
               },
             ),
-            if (!kIsWeb &&
-                widget.showOverlays &&
-                _showAttributionNotice &&
-                _selectedRestaurant == null)
+            if (!kIsWeb && widget.showOverlays)
               Positioned(
                 left: 44,
                 right: 68,
@@ -1045,20 +1042,24 @@ class _ThurayaMapState extends State<ThurayaMap>
                     alignment: Alignment.centerLeft,
                     child: Material(
                       key: const ValueKey('map-attribution-notice'),
-                      color: context.colors.surface,
-                      borderRadius: BorderRadius.circular(8),
+                      color: context.colors.surface.withValues(alpha: .94),
+                      elevation: 2,
+                      shadowColor: HomeDesign.shadow,
+                      borderRadius: BorderRadius.circular(16),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 4,
                         ),
                         child: Text(
-                          'OpenFreeMap · © OpenMapTiles\n© OpenStreetMap contributors',
+                          // The schema credit stays visible alongside the
+                          // native links when the initial OSM notice closes.
+                          _showAttributionNotice && _selectedRestaurant == null
+                              ? '© OpenMapTiles.org · © OpenStreetMap'
+                              : '© OpenMapTiles.org',
                           textDirection: TextDirection.ltr,
-                          style: TextStyle(
-                            color: context.colors.textSecondary,
-                            fontSize: 11,
-                          ),
+                          textAlign: TextAlign.center,
+                          style: context.styles.detailsCaption,
                         ),
                       ),
                     ),

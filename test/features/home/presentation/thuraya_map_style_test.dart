@@ -30,6 +30,16 @@ void main() {
     expect(layers.length, (style['layers'] as List<dynamic>).length);
   });
 
+  test('short map credits link to both required sources', () {
+    final credit = style['sources']['openmaptiles']['attribution'] as String;
+    expect(credit, contains('href="https://openmaptiles.org/"'));
+    expect(credit, contains('href="https://www.openstreetmap.org/copyright"'));
+    expect(
+      credit.replaceAll(RegExp('<[^>]*>'), ''),
+      '© OpenMapTiles · © OpenStreetMap',
+    );
+  });
+
   test('provides Arabic font files for native complex-text shaping', () {
     final fontFaces = style['font-faces'] as Map<String, dynamic>;
 

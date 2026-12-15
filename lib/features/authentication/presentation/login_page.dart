@@ -4,6 +4,7 @@ import 'package:thuraya/core/auth/auth_scope.dart';
 import 'package:thuraya/core/auth/auth_session_controller.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/network/api_client.dart';
+import 'package:thuraya/core/routing/app_route_names.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/core/widgets/thuraya_logo.dart';
@@ -314,6 +315,10 @@ class _LoginPageState extends State<LoginPage> {
                       },
                     ),
                   ),
+                  if (_step == _LoginStep.phone) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    _LegalLinks(enabled: !_isSubmitting),
+                  ],
                 ],
               ),
             ),
@@ -532,11 +537,55 @@ class _LoginPageState extends State<LoginPage> {
             },
             onSubmitted: (_) => _submitRegistration(),
           ),
+          const SizedBox(height: AppSpacing.sm),
+          FormField<bool>(
+            initialValue: false,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            validator: (accepted) => accepted == true
+                ? null
+                : localizations.registrationAgreementRequired,
+            builder: (field) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Material(
+                  type: MaterialType.transparency,
+                  child: CheckboxListTile(
+                    key: const ValueKey('registration-agreement'),
+                    contentPadding: EdgeInsets.zero,
+                    minTileHeight: 48,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: field.value,
+                    isError: field.hasError,
+                    onChanged: _isSubmitting ? null : field.didChange,
+                    checkboxShape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    title: Text(
+                      localizations.registrationAgreement,
+                      semanticsLabel: localizations.registrationAgreementLabel,
+                      style: context.styles.detailsMetadata,
+                    ),
+                  ),
+                ),
+                _LegalLinks(enabled: !_isSubmitting, underline: true),
+                if (field.errorText case final message?)
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      message,
+                      style: context.styles.homeCategory.copyWith(
+                        color: context.colors.error,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           if (_errorMessage != null) ...[
             const SizedBox(height: AppSpacing.sm),
             _AuthError(message: _errorMessage!),
           ],
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.sm),
           _PrimaryAuthButton(
             key: const ValueKey('registration-submit'),
             label: localizations.createAccount,
@@ -551,6 +600,42 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _LegalLinks extends StatelessWidget {
+  const _LegalLinks({required this.enabled, this.underline = false});
+
+  final bool enabled;
+  final bool underline;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      children: [
+        for (final (title, route) in [
+          (l10n.privacyPolicy, AppRouteNames.privacyPolicy),
+          (l10n.termsAndConditions, AppRouteNames.termsAndConditions),
+        ])
+          TextButton(
+            onPressed: enabled
+                ? () => Navigator.of(context).pushNamed(route)
+                : null,
+            child: Text(
+              title,
+              style: underline
+                  ? const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      decoration: TextDecoration.underline,
+                      decorationThickness: 1.5,
+                    )
+                  : null,
+            ),
+          ),
+      ],
     );
   }
 }

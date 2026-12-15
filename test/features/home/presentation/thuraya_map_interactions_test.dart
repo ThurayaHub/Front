@@ -24,9 +24,6 @@ void main() {
   late List<Map<String, dynamic>> hitFeatures;
   late List<Map<String, dynamic>> leaves;
 
-  // Rasterization runs on the real engine before entering a fake widget clock.
-  setUpAll(RestaurantMarkerImages.load);
-
   setUp(() async {
     calls = [];
     hitFeatures = [];
@@ -504,6 +501,10 @@ Future<_Harness> _mount(
   _Config initial, {
   String locale = 'ar',
 }) async {
+  // Rasterize the native count sprites at the test view's actual density.
+  await tester.runAsync(
+    () => RestaurantMarkerImages.load(digitScale: tester.view.devicePixelRatio),
+  );
   if (locale == 'en') {
     await tester.runAsync(
       () => ThurayaMapStyleLoader.loadForCurrentPlatform(

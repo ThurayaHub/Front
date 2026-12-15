@@ -99,6 +99,8 @@ void main() {
       final count =
           layer(RestaurantMarkerLayer.clusterCountLayerId)['properties'] as Map;
       expect(count['text-anchor'], 'center');
+      expect(count['text-translate'], [-1.0, 2.5]);
+      expect(count['text-translate-anchor'], 'viewport');
       expect(count['text-allow-overlap'], true);
       expect(count['text-field'], RestaurantMarkerLayer.clusterCountField);
       expect(calls.where((c) => c.method == 'style#addImage').length, 20);
@@ -256,6 +258,24 @@ void main() {
     },
   );
 
+  test('native count size stays constant across display densities', () async {
+    for (final density in [2.0, 2.625, 3.0]) {
+      final images = await RestaurantMarkerImages.load(digitScale: density);
+      expect(
+        await RestaurantMarkerImages.load(digitScale: density),
+        same(images),
+      );
+      final codec = await ui.instantiateImageCodec(
+        images['${RestaurantMarkerImages.digitPrefix}6']!,
+      );
+      final frame = await codec.getNextFrame();
+      expect(frame.image.width / density, closeTo(9, .2));
+      expect(frame.image.height / density, closeTo(24, .2));
+      frame.image.dispose();
+      codec.dispose();
+    }
+  });
+
   test(
     'caches ten distinct transparent 192px artwork sprites and ten digits',
     () async {
@@ -270,7 +290,7 @@ void main() {
         final frame = await codec.getNextFrame();
         expect(
           frame.image.width,
-          entry.key.startsWith(RestaurantMarkerImages.digitPrefix) ? 30 : 192,
+          entry.key.startsWith(RestaurantMarkerImages.digitPrefix) ? 27 : 192,
         );
         expect(
           frame.image.height,

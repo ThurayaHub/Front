@@ -43,7 +43,11 @@ abstract final class RestaurantMarkerLayer {
     double imagePixelRatio = 1,
     AppColors colors = AppColors.light,
   }) async {
-    final images = await RestaurantMarkerImages.load();
+    // Native renders inline images at their intrinsic size. Match their
+    // density to the display, independently of the 3x marker artwork.
+    final images = await RestaurantMarkerImages.load(
+      digitScale: imagePixelRatio,
+    );
     for (final image in images.entries) {
       if (!kIsWeb ||
           !image.key.startsWith(RestaurantMarkerImages.digitPrefix)) {
@@ -139,20 +143,12 @@ abstract final class RestaurantMarkerLayer {
                 100000,
                 9,
               ]
-            : [
-                '*',
-                24 * imagePixelRatio / RestaurantMarkerImages.rasterScale,
-                [
-                  'min',
-                  1,
-                  [
-                    '/',
-                    33,
-                    ['*', RestaurantMarkerImages.digitWidth, _countLength],
-                  ],
-                ],
-              ],
+            : RestaurantMarkerImages.digitHeight,
         textAnchor: 'center',
+        // MapLibre centers the inline text line, including the image padding
+        // and baseline. Align the visible IBM Plex digits with the circle.
+        textTranslate: kIsWeb ? null : const [-1.0, 2.5],
+        textTranslateAnchor: 'viewport',
         textJustify: 'center',
         textMaxWidth: 100,
         textPadding: 0,

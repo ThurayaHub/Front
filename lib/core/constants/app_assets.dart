@@ -4,6 +4,7 @@ abstract final class AppAssets {
   static const String icons = 'assets/icons';
 
   static const String thurayaLogo = '$branding/thuraya_logo.png';
+  static const String thurayaLogoDark = '$branding/thuraya_logo_dark.png';
   static const String thurayaStar = '$images/awards/thuraya_star.png';
 
   static const String trendingRestaurantInterior =

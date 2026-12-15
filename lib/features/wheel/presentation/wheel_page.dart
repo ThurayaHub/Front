@@ -3,12 +3,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:thuraya/core/auth/authentication_guard.dart';
-import 'package:thuraya/core/constants/app_assets.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/core/theme/thuraya_motion.dart';
 import 'package:thuraya/core/widgets/thuraya_bottom_navigation_bar.dart';
+import 'package:thuraya/core/widgets/thuraya_logo.dart';
 import 'package:thuraya/core/widgets/thuraya_result_reveal.dart';
 import 'package:thuraya/features/wheel/models/wheel_models.dart';
 import 'package:thuraya/features/wheel/presentation/widgets/dynamic_wheel.dart';
@@ -51,9 +51,9 @@ class _WheelPageState extends State<WheelPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    unawaited(precacheImage(ThurayaLogo.imageOf(context), context));
     if (_initialized) return;
     _initialized = true;
-    unawaited(precacheImage(const AssetImage(AppAssets.thurayaLogo), context));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_initialize());
     });

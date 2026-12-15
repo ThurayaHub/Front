@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:thuraya/core/routing/app_route_names.dart';
 import 'package:thuraya/features/account/presentation/account_page.dart';
+import 'package:thuraya/features/account/presentation/legal_document_page.dart';
 import 'package:thuraya/features/account/presentation/profile_details_page.dart';
 import 'package:thuraya/features/account/presentation/profile_favorites_page.dart';
 import 'package:thuraya/features/account/presentation/profile_reviews_page.dart';
@@ -49,6 +50,18 @@ abstract final class AppRouter {
       case AppRouteNames.profileReviews:
         return MaterialPageRoute<void>(
           builder: (_) => const ProfileReviewsPage(),
+          settings: settings,
+        );
+      case AppRouteNames.privacyPolicy:
+        return MaterialPageRoute<void>(
+          builder: (_) =>
+              const LegalDocumentPage(document: LegalDocument.privacy),
+          settings: settings,
+        );
+      case AppRouteNames.termsAndConditions:
+        return MaterialPageRoute<void>(
+          builder: (_) =>
+              const LegalDocumentPage(document: LegalDocument.terms),
           settings: settings,
         );
       case AppRouteNames.trending:

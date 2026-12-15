@@ -10,6 +10,8 @@ import 'package:thuraya/core/auth/models/auth_models.dart';
 import 'package:thuraya/core/localization/app_locale_controller.dart';
 import 'package:thuraya/core/network/api_client.dart';
 import 'package:thuraya/core/routing/app_route_names.dart';
+import 'package:thuraya/core/routing/app_router.dart';
+import 'package:thuraya/core/theme/app_theme.dart';
 import 'package:thuraya/features/account/models/profile_models.dart';
 import 'package:thuraya/features/account/presentation/account_page.dart';
 import 'package:thuraya/features/account/presentation/profile_controllers.dart';
@@ -20,6 +22,98 @@ import 'package:thuraya/features/account/services/profile_service.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 void main() {
+  for (final (language, mode, width) in [
+    ('ar', ThemeMode.dark, 320.0),
+    ('en', ThemeMode.light, 720.0),
+  ]) {
+    testWidgets(
+      'account opens both legal documents in $language and preserves the profile',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 680);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final gateway = _ProfileGateway();
+        final auth = await _authenticatedController();
+        final controller = AccountSummaryController(gateway: gateway);
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          AuthScope(
+            controller: auth,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: mode,
+              locale: Locale(language),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              onGenerateRoute: AppRouter.onGenerateRoute,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(width < 400 ? 1.5 : 1),
+                ),
+                child: child!,
+              ),
+              home: AccountPage(controller: controller),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final account = tester.element(find.byType(AccountPage));
+        final ar = language == 'ar';
+        for (final (title, lastHeading) in [
+          (
+            ar ? 'سياسة الخصوصية' : 'Privacy Policy',
+            ar ? 'حقوقك وتقديم الشكاوى' : 'Your rights and complaints',
+          ),
+          (
+            ar ? 'الشروط والأحكام' : 'Terms and Conditions',
+            ar ? 'التعديلات والنزاعات' : 'Changes and disputes',
+          ),
+        ]) {
+          await tester.scrollUntilVisible(
+            find.text(title),
+            160,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(title));
+          await tester.pumpAndSettle();
+          final header = tester.element(find.text(title));
+          expect(
+            Directionality.of(header),
+            ar ? TextDirection.rtl : TextDirection.ltr,
+          );
+          expect(
+            Theme.of(header).brightness,
+            mode == ThemeMode.dark ? Brightness.dark : Brightness.light,
+          );
+          expect(find.text('thuraya.rd@gmail.com'), findsOneWidget);
+          await tester.ensureVisible(find.text(lastHeading));
+          await tester.pumpAndSettle();
+          expect(find.text(lastHeading).hitTestable(), findsOneWidget);
+          final strings = AppLocalizations.of(header);
+          if (title == strings.termsAndConditions) {
+            final policyLink = find.text(strings.privacyPolicy);
+            await tester.ensureVisible(policyLink);
+            await tester.pumpAndSettle();
+            await tester.tap(policyLink);
+            await tester.pumpAndSettle();
+            expect(find.text(strings.privacyIntro), findsOneWidget);
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+            expect(policyLink.hitTestable(), findsOneWidget);
+          }
+          await tester.tap(find.byKey(const ValueKey('profile-page-back')));
+          await tester.pumpAndSettle();
+          expect(tester.element(find.byType(AccountPage)), same(account));
+        }
+        expect(gateway.summaryRequests, 1);
+        expect(auth.isAuthenticated, isTrue);
+      },
+    );
+  }
+
   testWidgets('account summary is Arabic, useful, and never exposes UserId', (
     tester,
   ) async {

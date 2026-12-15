@@ -1400,6 +1400,24 @@ abstract class AppLocalizations {
   /// **'Create account'**
   String get createAccount;
 
+  /// No description provided for @registrationAgreement.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to the following'**
+  String get registrationAgreement;
+
+  /// No description provided for @registrationAgreementLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to the Privacy Policy and Terms and Conditions'**
+  String get registrationAgreementLabel;
+
+  /// No description provided for @registrationAgreementRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check the box to agree and continue.'**
+  String get registrationAgreementRequired;
+
   /// No description provided for @changePhoneNumber.
   ///
   /// In en, this message translates to:
@@ -2401,6 +2419,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your review was updated.'**
   String get profileReviewUpdated;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get privacyPolicy;
+
+  /// No description provided for @termsAndConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms and Conditions'**
+  String get termsAndConditions;
+
+  /// No description provided for @privacyComplaint.
+  ///
+  /// In en, this message translates to:
+  /// **'File a complaint with SDAIA'**
+  String get privacyComplaint;
+
+  /// No description provided for @legalLinkUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the link. You can copy it below.'**
+  String get legalLinkUnavailable;
+
+  /// No description provided for @privacyIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'thuraya.rd operates Thuraya and is responsible for how the app and website use your personal data. You can browse restaurants and cafés without an account. You can also explore the map without sharing your device’s location.\n\nYour choices. You can opt out of location access and photo sharing independently. If you decline, you can still search by neighborhood or post a rating without photos.\n\nEmail us about privacy, support or a report.'**
+  String get privacyIntro;
+
+  /// No description provided for @privacyBrowsingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you share when you browse'**
+  String get privacyBrowsingTitle;
+
+  /// No description provided for @privacyBrowsing.
+  ///
+  /// In en, this message translates to:
+  /// **'Search and map. We send the words you search for, selected filters and the boundaries of the area being viewed to our server to return results. Map providers receive requests for that area. These requests can indicate where you are if you center the map on yourself.\n\nCurrent location. When you ask to find your location and grant permission, your device supplies a position, which may be precise. Thuraya uses that position to check service coverage and center the map. The app does not request continuous background tracking. You can withdraw permission in your device or browser settings and move the map manually.\n\nRecent searches. Your device or browser saves up to eight recent searches. You can remove individual entries or clear the list from search. This clears the local list only. We also store your language, theme and sign-in session locally so the app remembers them.'**
+  String get privacyBrowsing;
+
+  /// No description provided for @privacyAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you share when you sign in'**
+  String get privacyAccountTitle;
+
+  /// No description provided for @privacyAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'To register, we require a Saudi mobile number, a name and an email address. We use a one-time SMS code to verify the number. We process verification status, account identifiers, contact changes and verification requests to manage access. We send links when you ask to verify or change your email address.\n\nWithout these details, you can still browse, but you cannot create an account, post reviews, save favorites or use an account-linked wheel.'**
+  String get privacyAccount;
+
+  /// No description provided for @privacyPublicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What others can see'**
+  String get privacyPublicTitle;
+
+  /// No description provided for @privacyPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews are public. If you post a rating, your account name, profile photo if available, rating, date, comment and selected photos can appear immediately. Visitors can see reviews without signing in. Photos may also appear in the venue’s gallery. Your phone number and email are not part of the public review.\n\nComments and photos are optional. We process the photos you select to create display copies. Check images for faces, receipts and personal details before posting. Others can save public content, and we cannot recall copies they control.'**
+  String get privacyPublic;
+
+  /// No description provided for @privacyFeaturesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How other features use data'**
+  String get privacyFeaturesTitle;
+
+  /// No description provided for @privacyFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites and choices. We associate favorites, wheel options and spin results with your account. Removing an option excludes it from future spins but can leave earlier results in the record. Keep private information out of option names.\n\n“Choose a Restaurant” picks at random from listings matching your selected categories, price levels and neighborhoods. The wheel randomly selects an active option. These are suggestions. They do not affect your eligibility for a service.\n\nSecurity and support. Our servers receive connection details such as IP addresses, browser or app information, request times and errors. We use session records and verification attempts to protect accounts and limit abuse. For support or reports, we use your contact details, message and relevant evidence to investigate and reply.'**
+  String get privacyFeatures;
+
+  /// No description provided for @privacyBasisTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why we may use this information'**
+  String get privacyBasisTitle;
+
+  /// No description provided for @privacyBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'Providing the service. We rely on our agreement with you to deliver the features you request, including searches, account access, saved choices and publishing reviews. We rely on consent for optional location access. You can also email us to withdraw consent.\n\nProtection and legal duties. Where permitted, we rely on legitimate interests to protect the service and address abuse, after weighing your rights and excluding sensitive data. We also use data to comply with legal obligations. We will explain any new, unrelated purpose before using your data for it and obtain consent where required.'**
+  String get privacyBasis;
+
+  /// No description provided for @privacySharingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who receives your information'**
+  String get privacySharingTitle;
+
+  /// No description provided for @privacySharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosting and storage providers process service records and images for us. Authentica handles mobile verification. Google’s Gmail service handles verification emails and support correspondence. We share information with authorities when legally required.\n\nOpenFreeMap and providers of web scripts and fonts may receive your IP address and resource requests. If you open directions, menus or the share sheet, the destination service or recipient may receive the venue details you send. External services apply their own policies.\n\nInternational processing. Hosting, email and map services may process data outside Saudi Arabia. For transfers we arrange, we limit data to what is necessary and use the protections required by Saudi law.'**
+  String get privacySharing;
+
+  /// No description provided for @privacyStorageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage and deletion'**
+  String get privacyStorageTitle;
+
+  /// No description provided for @privacyStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'We store records in a database and photos in file storage. We use access controls, encrypted connections and hashed session renewal tokens. We keep account data and saved choices while needed for your account, reviews while published, and security and support records only while needed to investigate issues or meet legal duties.\n\nWhen no longer needed, we delete the data or irreversibly anonymize it. Records required by law or pending court proceedings are retained only for the required period.'**
+  String get privacyStorage;
+
+  /// No description provided for @privacyRightsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rights and complaints'**
+  String get privacyRightsTitle;
+
+  /// No description provided for @privacyRights.
+  ///
+  /// In en, this message translates to:
+  /// **'You may ask how we use your data, access it and obtain a readable copy. You may also ask us to correct, complete, update or, where applicable, destroy it. You can withdraw consent at any time without affecting earlier lawful use. A legal guardian may act where required.\n\nEmail {email} to exercise a right or request deletion of your account and associated data, including reviews and photos. Identify the account and the request. Never send a verification code. We may verify your identity. We will explain any limits. Signing out does not delete your account.\n\nWe act without delay, within 30 days. Where permitted, we may extend by up to 30 more days with advance notice and reasons. You can also file a complaint with SDAIA within 90 days of the incident or learning of it. We will publish updates here and seek fresh consent when required.'**
+  String privacyRights(String email);
+
+  /// No description provided for @termsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'These terms govern your use of the Thuraya app and website, operated by thuraya.rd.\n\nBy accepting these terms, you agree to follow them. Read the Privacy Policy to understand how we use your data. Where we need your consent to process data, we ask for it separately. If you do not agree to these terms, do not use Thuraya.'**
+  String get termsIntro;
+
+  /// No description provided for @termsUseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Using Thuraya'**
+  String get termsUseTitle;
+
+  /// No description provided for @termsUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Thuraya helps you discover restaurants and cafés. You can explore the map, search listings and read reviews as a guest. Sign in to save favorites, publish reviews or manage your wheel.\n\nYou must have legal capacity to enter this agreement. If a guardian’s authorization is required, your legal guardian must approve and supervise your use of the service. We may request evidence of that authority when necessary.'**
+  String get termsUse;
+
+  /// No description provided for @termsAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account'**
+  String get termsAccountTitle;
+
+  /// No description provided for @termsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a Saudi mobile number you control and give accurate registration details. Keep your contact information up to date. Never share a sign-in code or a verification link. If you suspect someone else is using your account, contact us promptly.'**
+  String get termsAccount;
+
+  /// No description provided for @termsChoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choosing a venue'**
+  String get termsChoiceTitle;
+
+  /// No description provided for @termsChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'“Choose a Restaurant” randomly selects from listings that match your filters. The wheel picks randomly from your active options. Neither makes a booking or places an order. A suggestion may repeat, and some filters may return no match.\n\nThe Thuraya Star is an editorial distinction. It is separate from our numerical evaluations and community ratings. Trending positions can change. None of these signals guarantees the quality, safety or availability of a venue.'**
+  String get termsChoice;
+
+  /// No description provided for @termsReviewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting reviews and photos'**
+  String get termsReviewsTitle;
+
+  /// No description provided for @termsReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'You must agree to these terms before posting. Review a place only if you have firsthand experience of it. You may post one review per venue and include a comment and up to three photos. Your rating can affect the venue’s community score.\n\nYour account name, profile photo if available, rating, date, comment and photos may become public immediately. Photos may also appear in the venue’s gallery. Check the whole image before uploading it.'**
+  String get termsReviews;
+
+  /// No description provided for @termsCommunityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Community rules'**
+  String get termsCommunityTitle;
+
+  /// No description provided for @termsCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Be honest. Describe your own experience. Do not post fake reviews, accept rewards for a particular rating, coordinate ratings, impersonate anyone or review a business you own or work for. Disclose any personal or commercial connection that could influence your opinion.\n\nRespect others. You may criticize a meal or service. Do not threaten, harass, discriminate, promote hatred or violence, make knowingly false accusations, or post sexually explicit, exploitative or unlawful material. Content that harms or exploits children is prohibited.\n\nProtect privacy. Share only material you have the right to publish. Obtain permission from identifiable people or obscure them. Do not post private conversations, personal contact details, payment information or receipts showing identifying details.\n\nUse the service fairly. Do not send spam, advertise through reviews, manipulate rankings, harvest personal data, misuse verification codes, interfere with the service or evade account restrictions.'**
+  String get termsCommunity;
+
+  /// No description provided for @termsReportingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporting a problem'**
+  String get termsReportingTitle;
+
+  /// No description provided for @termsReporting.
+  ///
+  /// In en, this message translates to:
+  /// **'To report a review, photo, account, rights violation or incorrect listing, email {email}. Include the venue, a description of the item, the reason and any relevant evidence. Redact unrelated personal details. You do not need a Thuraya account to report a problem.'**
+  String termsReporting(String email);
+
+  /// No description provided for @termsContentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Content rights'**
+  String get termsContentTitle;
+
+  /// No description provided for @termsContent.
+  ///
+  /// In en, this message translates to:
+  /// **'You retain your rights in what you post. You grant thuraya.rd a non-exclusive, worldwide, royalty-free license to store, reproduce, resize and display that content to operate Thuraya. Providers working for us may use it only for those purposes. We may show a review photo in a venue gallery without presenting it as an official venue photo.\n\nThis license ends when we remove the content, except for copies we must retain by law. Others may already have copied public posts. Thuraya’s branding, software, editorial material and maps belong to their respective rights holders. Respect the licenses and attributions displayed in the service.'**
+  String get termsContent;
+
+  /// No description provided for @termsEnforcementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enforcement, appeals and leaving'**
+  String get termsEnforcementTitle;
+
+  /// No description provided for @termsEnforcement.
+  ///
+  /// In en, this message translates to:
+  /// **'We may review reports, remove content or restrict accounts to address violations, protect users or comply with the law. Serious risks may require immediate action. To ask us to reconsider, email us the decision and your reasons. We will review the context and reply where permitted.\n\nYou may stop using Thuraya at any time. Email {email} to request removal of your content or deletion of your account and associated data. We may verify account ownership. The Privacy Policy explains retention and your rights.'**
+  String termsEnforcement(String email);
+
+  /// No description provided for @termsVenuesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Venues and outside services'**
+  String get termsVenuesTitle;
+
+  /// No description provided for @termsVenues.
+  ///
+  /// In en, this message translates to:
+  /// **'Menus, prices, hours and map details may change. Confirm them with the venue, especially ingredients, allergens and dietary requirements. When you open an external menu or directions, the other service’s terms apply. Venues are responsible for their own offerings. We remain responsible for our obligations under applicable law.'**
+  String get termsVenues;
+
+  /// No description provided for @termsChangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes and disputes'**
+  String get termsChangesTitle;
+
+  /// No description provided for @termsChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'We will publish updated terms and notify you of material changes before they apply, obtaining renewed agreement where required. Saudi law governs these terms, subject to mandatory protections. You can contact us to resolve a concern or refer it to the competent authority or court. Nothing here limits rights or liability that the law does not allow us to exclude.'**
+  String get termsChanges;
 }
 
 class _AppLocalizationsDelegate

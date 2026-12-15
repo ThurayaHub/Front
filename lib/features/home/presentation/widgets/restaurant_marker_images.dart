@@ -22,7 +22,7 @@ abstract final class RestaurantMarkerImages {
   // 3x keeps the compressed map symbols crisp while they scale.
   static const rasterScale = 3.0;
   static const countFontSize = 15.0;
-  static const digitWidth = 10.0;
+  static const digitWidth = 9.0;
   static const digitHeight = 24.0;
 
   static const assets = <String, String>{
@@ -38,15 +38,14 @@ abstract final class RestaurantMarkerImages {
     clusterWithStar: 'cluster_background_with_star.svg',
   };
 
-  static Future<Map<String, Uint8List>>? _images;
-  static Map<String, Uint8List>? _loadedImages;
+  static final _images = <double, Future<Map<String, Uint8List>>>{};
+  static Future<void>? _font;
 
-  static Future<Map<String, Uint8List>> load() {
-    final loaded = _loadedImages;
-    return loaded == null ? _images ??= _load() : SynchronousFuture(loaded);
-  }
+  static Future<Map<String, Uint8List>> load({
+    double digitScale = rasterScale,
+  }) => _images[digitScale] ??= _load(digitScale);
 
-  static Future<Map<String, Uint8List>> _load() async {
+  static Future<Map<String, Uint8List>> _load(double digitScale) async {
     try {
       final images = <String, Uint8List>{};
       for (final entry in assets.entries) {
@@ -64,11 +63,7 @@ abstract final class RestaurantMarkerImages {
       }
       // Native inline images lay out any cluster count in the bundled font,
       // including offline and on the iOS PBF path. Only ten sprites are needed.
-      final font = FontLoader('IBM Plex Sans Arabic')
-        ..addFont(
-          rootBundle.load('assets/fonts/IBMPlexSansArabic-SemiBold.ttf'),
-        );
-      await font.load();
+      await (_font ??= _loadCountFont());
       for (var digit = 0; digit < 10; digit++) {
         final painter = TextPainter(
           text: TextSpan(
@@ -93,14 +88,28 @@ abstract final class RestaurantMarkerImages {
                 (digitHeight - painter.height) / 2,
               ),
             ),
+            scale: digitScale,
           );
         } finally {
           painter.dispose();
         }
       }
-      return _loadedImages = Map.unmodifiable(images);
+      final loaded = Map<String, Uint8List>.unmodifiable(images);
+      _images[digitScale] = SynchronousFuture(loaded);
+      return loaded;
     } catch (_) {
-      _images = null; // Allow a subsequent map to retry a failed asset load.
+      _images.remove(digitScale);
+      rethrow;
+    }
+  }
+
+  static Future<void> _loadCountFont() async {
+    final font = FontLoader('IBM Plex Sans Arabic')
+      ..addFont(rootBundle.load('assets/fonts/IBMPlexSansArabic-SemiBold.ttf'));
+    try {
+      await font.load();
+    } catch (_) {
+      _font = null;
       rethrow;
     }
   }
@@ -108,15 +117,16 @@ abstract final class RestaurantMarkerImages {
   static Future<Uint8List> _png(
     double width,
     double height,
-    void Function(Canvas) paint,
-  ) async {
+    void Function(Canvas) paint, {
+    double scale = rasterScale,
+  }) async {
     final recorder = ui.PictureRecorder();
-    paint(Canvas(recorder)..scale(rasterScale));
+    paint(Canvas(recorder)..scale(scale));
     final picture = recorder.endRecording();
     try {
       final image = await picture.toImage(
-        (width * rasterScale).round(),
-        (height * rasterScale).round(),
+        (width * scale).round(),
+        (height * scale).round(),
       );
       try {
         final data = await image.toByteData(format: ui.ImageByteFormat.png);

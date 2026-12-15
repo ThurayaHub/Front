@@ -71,10 +71,19 @@ void main() {
     final mapElement = tester.element(map);
     expect(Theme.of(tester.element(home)).brightness, Brightness.dark);
     expect(tester.widget<MapLibreMap>(map).styleString, contains('#10142A'));
+    final credit = find.byKey(const ValueKey('map-attribution-notice'));
+    expect(
+      tester.widget<Material>(credit).color,
+      AppColors.dark.surface.withValues(alpha: .94),
+    );
 
     await theme.select(ThemeMode.light);
     await tester.pumpAndSettle();
     expect(Theme.of(tester.element(home)).brightness, Brightness.light);
+    expect(
+      tester.widget<Material>(credit).color,
+      AppColors.light.surface.withValues(alpha: .94),
+    );
     expect(tester.element(map), same(mapElement));
     expect(
       tester.widget<MapLibreMap>(map).styleString,
@@ -142,10 +151,7 @@ void main() {
       find.byKey(const ValueKey('map-attribution-notice')),
       findsOneWidget,
     );
-    expect(
-      find.text('OpenFreeMap · © OpenMapTiles\n© OpenStreetMap contributors'),
-      findsOneWidget,
-    );
+    expect(find.text('© OpenMapTiles.org · © OpenStreetMap'), findsOneWidget);
     expect(map.onStyleLoadedCallback, isNotNull);
     expect(map.onCameraMove, isNotNull);
     expect(map.onCameraIdle, isNotNull);

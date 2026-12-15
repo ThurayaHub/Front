@@ -20,6 +20,40 @@ void main() {
     expect(image.width, 120);
   });
 
+  testWidgets('logo follows theme changes without moving or recoloring', (
+    tester,
+  ) async {
+    Future<void> showLogo(Brightness brightness) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(brightness: brightness),
+          themeAnimationDuration: Duration.zero,
+          home: const Center(child: ThurayaLogo(width: 38, height: 44)),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    final image = find.byType(Image);
+    await showLogo(Brightness.light);
+    final bounds = tester.getRect(image);
+    await showLogo(Brightness.dark);
+    final dark = tester.widget<Image>(image);
+    expect(dark.image, const AssetImage(AppAssets.thurayaLogoDark));
+    expect(dark.semanticLabel, 'Thuraya');
+    expect(dark.fit, BoxFit.contain);
+    expect(dark.color, isNull);
+    expect(find.byType(ColorFiltered), findsNothing);
+    expect(tester.getRect(image), bounds);
+
+    await showLogo(Brightness.light);
+    expect(
+      tester.widget<Image>(image).image,
+      const AssetImage(AppAssets.thurayaLogo),
+    );
+    expect(tester.getRect(image), bounds);
+  });
+
   testWidgets('loading indicator uses subtle fade and scale transitions', (
     tester,
   ) async {

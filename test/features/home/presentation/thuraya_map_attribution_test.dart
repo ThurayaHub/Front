@@ -35,12 +35,15 @@ void main() {
     final map = await _loadMap(tester);
     final notice = find.byKey(const ValueKey('map-attribution-notice'));
     expect(notice, findsOneWidget);
-    expect(find.textContaining('© OpenStreetMap contributors'), findsOneWidget);
+    final fullCredit = find.text('© OpenMapTiles.org · © OpenStreetMap');
+    final shortCredit = find.text('© OpenMapTiles.org');
+    expect(fullCredit, findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 4999));
-    expect(notice, findsOneWidget);
+    expect(fullCredit, findsOneWidget);
     await tester.pump(const Duration(milliseconds: 1));
-    expect(notice, findsNothing);
+    expect(fullCredit, findsNothing);
+    expect(shortCredit, findsOneWidget);
 
     final currentMap = tester.widget<MapLibreMap>(find.byType(MapLibreMap));
     expect(
@@ -53,11 +56,11 @@ void main() {
     // Style reloads must not bring back the dismissed strip.
     map.onStyleLoadedCallback!();
     await tester.pumpAndSettle();
-    expect(notice, findsNothing);
+    expect(shortCredit, findsOneWidget);
   });
 
   testWidgets(
-    'map tap dismisses the initial credits without changing gestures',
+    'map tap shortens the credit without changing gestures on narrow maps',
     (tester) async {
       tester.view.physicalSize = const Size(320, 640);
       tester.view.devicePixelRatio = 1;
@@ -73,7 +76,8 @@ void main() {
 
       map.onMapClick!(const Point(160, 320), const LatLng(24.71, 46.67));
       await tester.pump();
-      expect(notice, findsNothing);
+      expect(find.textContaining('OpenStreetMap'), findsNothing);
+      expect(find.text('© OpenMapTiles.org'), findsOneWidget);
       expect(map.zoomGesturesEnabled, isTrue);
       expect(map.scrollGesturesEnabled, isTrue);
       expect(map.doubleClickZoomEnabled, isTrue);

@@ -172,6 +172,38 @@ class _AccountPageState extends State<AccountPage> {
                             const AccountLanguageSelector(),
                             const SizedBox(height: AppSpacing.sm),
                             const AccountThemeSelector(),
+                            const SizedBox(height: AppSpacing.lg),
+                            Material(
+                              color: context.colors.surface,
+                              borderRadius: BorderRadius.circular(20),
+                              clipBehavior: Clip.antiAlias,
+                              child: Column(
+                                children: [
+                                  _AccountLink(
+                                    key: const ValueKey(
+                                      'account-privacy-policy',
+                                    ),
+                                    icon: Icons.privacy_tip_outlined,
+                                    title: l10n.privacyPolicy,
+                                    onTap: () => Navigator.of(
+                                      context,
+                                    ).pushNamed(AppRouteNames.privacyPolicy),
+                                  ),
+                                  const _MenuDivider(),
+                                  _AccountLink(
+                                    key: const ValueKey(
+                                      'account-terms-and-conditions',
+                                    ),
+                                    icon: Icons.description_outlined,
+                                    title: l10n.termsAndConditions,
+                                    onTap: () =>
+                                        Navigator.of(context).pushNamed(
+                                          AppRouteNames.termsAndConditions,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ],
                           const SizedBox(height: AppSpacing.sm),
                           Align(

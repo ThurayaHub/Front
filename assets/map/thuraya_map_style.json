@@ -11,6 +11,7 @@
     },
     "openmaptiles": {
       "type": "vector",
+      "attribution": "<a href=\"https://openmaptiles.org/\" target=\"_blank\" rel=\"noopener\">© OpenMapTiles</a> · <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">© OpenStreetMap</a>",
       "url": "https://tiles.openfreemap.org/planet"
     }
   },
