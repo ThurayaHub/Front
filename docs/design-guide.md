@@ -144,6 +144,8 @@ screens outside the active phase must be scoped or opt-in.
 4. Run `flutter analyze` and the affected tests.
 5. Add a line to the change log below.
 
+Step-by-step plan with ready prompts: `docs/design-roadmap.md`.
+
 Design skills available in `.agents/skills/`: `flutter-ui-design` (Flutter art
 direction, tokens, states, visual verification) and `frontend-design`.
 Read `flutter-ui-design/SKILL.md` and its `references/` before a redesign.
