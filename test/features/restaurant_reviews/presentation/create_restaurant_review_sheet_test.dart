@@ -52,7 +52,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('review-submit-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('سبق أن أضفت مراجعة لهذا المطعم.'), findsOneWidget);
+    expect(
+      find.text('سبق أن قيّمت هذا الفرع. يمكنك تعديل تقييمك من حسابك.'),
+      findsOneWidget,
+    );
     expect(find.text('raw server error'), findsNothing);
     expect(
       tester

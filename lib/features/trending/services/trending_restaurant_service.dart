@@ -15,7 +15,7 @@ class TrendingRestaurantService implements TrendingRestaurantGateway {
 
   @override
   Future<List<TrendingRestaurantDto>> getTrending() async {
-    final data = await _apiClient.getResultData('/api/restaurants/trending');
+    final data = await _apiClient.getResultData('/api/v2/restaurants/trending');
     if (data is! List) {
       throw const ApiException('The trending restaurants response is invalid.');
     }

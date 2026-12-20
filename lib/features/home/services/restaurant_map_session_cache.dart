@@ -29,6 +29,13 @@ class RestaurantMapSessionCache {
       LinkedHashMap();
   final Map<_FetchKey, Future<void>> _inFlight = {};
 
+  static final revision = ValueNotifier<int>(0);
+  static int get _revision => revision.value;
+  static void invalidate() => revision.value++;
+  int _seenRevision = _revision;
+  int _generation = 0;
+  DateTime _expires = DateTime.now().add(const Duration(minutes: 2));
+
   int _networkRequestCount = 0;
   int _cacheHitCount = 0;
   int _cacheMissCount = 0;
@@ -39,6 +46,9 @@ class RestaurantMapSessionCache {
     required String resultSignature,
     required RestaurantMapCellLoader loader,
   }) async {
+    if (_seenRevision != _revision || !DateTime.now().isBefore(_expires)) {
+      clear();
+    }
     final requestedBounds = visibleBounds.expandedBy(
       viewportBufferFraction,
       constrainedTo: cacheExtent,
@@ -92,7 +102,7 @@ class RestaurantMapSessionCache {
       try {
         await request;
       } finally {
-        _inFlight.remove(fetchKey);
+        if (identical(_inFlight[fetchKey], request)) _inFlight.remove(fetchKey);
       }
     }
 
@@ -111,7 +121,9 @@ class RestaurantMapSessionCache {
       resultSignature,
       cellCount: _cellCoordinatesFor(fetchBounds).length,
     );
+    final generation = _generation;
     final restaurants = await loader(fetchBounds);
+    if (generation != _generation || _seenRevision != _revision) return;
     stopwatch.stop();
 
     final fetchedCells = _cellCoordinatesFor(fetchBounds);
@@ -160,7 +172,7 @@ class RestaurantMapSessionCache {
       if (restaurants == null) continue;
       _cells[key] = restaurants;
       for (final restaurant in restaurants) {
-        restaurantsById[restaurant.id] = restaurant;
+        restaurantsById[restaurant.markerId] = restaurant;
       }
     }
     final result = restaurantsById.values.toList(growable: false)
@@ -249,6 +261,9 @@ class RestaurantMapSessionCache {
   int get cacheMissCount => _cacheMissCount;
 
   void clear() {
+    _generation++;
+    _seenRevision = _revision;
+    _expires = DateTime.now().add(const Duration(minutes: 2));
     _cells.clear();
     _inFlight.clear();
   }

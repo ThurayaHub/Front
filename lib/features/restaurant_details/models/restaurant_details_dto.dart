@@ -1,5 +1,12 @@
+import 'package:thuraya/features/restaurant_details/models/branch.dart';
+
 class RestaurantDetailsDto {
   const RestaurantDetailsDto({
+    this.sharedRevision,
+    this.branch,
+    this.branches = const [],
+    this.visitedBranch,
+    this.logoUrl,
     required this.id,
     required this.name,
     required this.nameArabic,
@@ -29,6 +36,11 @@ class RestaurantDetailsDto {
     this.communityPhotos = const [],
   });
 
+  final String? sharedRevision;
+  final RestaurantBranch? branch;
+  final List<BranchLabel> branches;
+  final BranchLabel? visitedBranch;
+  final String? logoUrl;
   final int id;
   final String name;
   final String? nameArabic;
@@ -59,6 +71,19 @@ class RestaurantDetailsDto {
 
   factory RestaurantDetailsDto.fromJson(Map<String, dynamic> json) {
     return RestaurantDetailsDto(
+      sharedRevision: json['sharedRevision'] as String?,
+      branch: json['branch'] is Map
+          ? RestaurantBranch.fromJson(json['branch'] as Map)
+          : null,
+      visitedBranch: json['visitedBranch'] is Map
+          ? BranchLabel.fromJson(json['visitedBranch'] as Map)
+          : null,
+      branches:
+          (json['branches'] as List?)
+              ?.map((e) => BranchLabel.fromJson(e as Map))
+              .toList(growable: false) ??
+          const [],
+      logoUrl: json['logoUrl'] as String?,
       id: _requiredNumber(json, 'id').toInt(),
       name: _requiredString(json, 'name'),
       nameArabic: json['nameArabic'] as String?,
@@ -94,6 +119,78 @@ class RestaurantDetailsDto {
           ? RestaurantEditorialDto.fromJson(_requiredMap(json, 'editorial'))
           : null,
       communityPhotos: RestaurantMediaDto.listFromJson(json['communityPhotos']),
+    );
+  }
+
+  RestaurantDetailsDto withFavorite(bool favorite) =>
+      _copyWith(favorite: favorite);
+
+  // Retain the shared sections when the server confirms their revision is unchanged.
+  RestaurantDetailsDto withBranch(Map<String, dynamic> snapshot) =>
+      _copyWith(snapshot: snapshot);
+
+  RestaurantDetailsDto _copyWith({
+    Map<String, dynamic>? snapshot,
+    bool? favorite,
+  }) {
+    final location = snapshot == null ? null : _requiredMap(snapshot, 'branch');
+    return RestaurantDetailsDto(
+      id: id,
+      name: name,
+      nameArabic: nameArabic,
+      description: description,
+      descriptionArabic: descriptionArabic,
+      priceLevelId: priceLevelId,
+      priceLevelName: priceLevelName,
+      statusId: statusId,
+      statusName: statusName,
+      trendRank: trendRank,
+      hasThurayaStar: hasThurayaStar,
+      categories: categories,
+      photos: photos,
+      badges: badges,
+      adminRatings: adminRatings,
+      thurayaReviewSummary: thurayaReviewSummary,
+      isFavorite: favorite ?? isFavorite,
+      content: content,
+      sharedRevision: sharedRevision,
+      branches: branches,
+      visitedBranch: visitedBranch,
+      logoUrl: logoUrl,
+      branch: location == null ? branch : RestaurantBranch.fromJson(location),
+      address: location == null
+          ? address
+          : _requiredString(location, 'address'),
+      latitude: location == null
+          ? latitude
+          : _requiredNumber(location, 'latitude').toDouble(),
+      longitude: location == null
+          ? longitude
+          : _requiredNumber(location, 'longitude').toDouble(),
+      googleMapsUrl: snapshot == null
+          ? googleMapsUrl
+          : _requiredString(snapshot, 'googleMapsUrl'),
+      neighborhoodId: location == null
+          ? neighborhoodId
+          : location['neighborhoodId'] as int?,
+      neighborhoodNameAr: location == null
+          ? neighborhoodNameAr
+          : location['neighborhoodNameAr'] as String?,
+      neighborhoodNameEn: location == null
+          ? neighborhoodNameEn
+          : location['neighborhoodNameEn'] as String?,
+      communityPhotos: snapshot == null
+          ? communityPhotos
+          : RestaurantMediaDto.listFromJson(snapshot['communityPhotos']),
+      reviewSummary: snapshot == null
+          ? reviewSummary
+          : RestaurantReviewSummaryDto(
+              userRatingAverage: (snapshot['userRatingAverage'] as num?)
+                  ?.toDouble(),
+              reviewCount: _requiredNumber(snapshot, 'reviewCount').toInt(),
+              adminRatingAverage: reviewSummary.adminRatingAverage,
+              adminRatingCount: reviewSummary.adminRatingCount,
+            ),
     );
   }
 

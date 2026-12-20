@@ -3,6 +3,7 @@ import 'package:thuraya/features/restaurants/models/restaurant_review.dart';
 
 class RestaurantReviewsData {
   const RestaurantReviewsData({
+    this.branchId,
     required this.restaurantId,
     required this.restaurantName,
     required this.rating,
@@ -22,6 +23,7 @@ class RestaurantReviewsData {
     );
   }
 
+  final int? branchId;
   final int restaurantId;
   final String restaurantName;
   final double rating;

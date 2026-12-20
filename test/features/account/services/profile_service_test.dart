@@ -13,6 +13,10 @@ void main() {
 
     server.listen((request) async {
       paths.add(request.uri.path);
+      if (request.uri.path == '/api/profile/favorites' ||
+          request.uri.path == '/api/profile/reviews') {
+        expect(request.uri.queryParameters['branchAware'], 'true');
+      }
       final data = switch (request.uri.path) {
         '/api/profile' => {
           'userId': 7,

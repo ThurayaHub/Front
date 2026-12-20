@@ -103,13 +103,19 @@ class ProfileService implements ProfileGateway {
 
   @override
   Future<List<ProfileFavoriteRestaurantDto>> getFavorites() async {
-    final data = await _apiClient.getResultData('/api/profile/favorites');
+    final data = await _apiClient.getResultData(
+      '/api/profile/favorites',
+      queryParameters: const {'branchAware': 'true'},
+    );
     return _requiredList(data, ProfileFavoriteRestaurantDto.fromJson);
   }
 
   @override
   Future<List<ProfileReviewDto>> getReviews() async {
-    final data = await _apiClient.getResultData('/api/profile/reviews');
+    final data = await _apiClient.getResultData(
+      '/api/profile/reviews',
+      queryParameters: const {'branchAware': 'true'},
+    );
     return _requiredList(data, ProfileReviewDto.fromJson);
   }
 

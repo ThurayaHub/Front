@@ -80,9 +80,12 @@ class _CreateRestaurantReviewSheetState
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _errorMessage = error.statusCode == 409
-            ? AppLocalizations.of(context).reviewDuplicateError
-            : AppLocalizations.of(context).reviewSubmitError;
+        final l10n = AppLocalizations.of(context);
+        _errorMessage = error.errors.contains('branch_unavailable')
+            ? l10n.branchUnavailable
+            : error.statusCode == 409
+            ? l10n.reviewDuplicateError
+            : l10n.reviewSubmitError;
       });
     } catch (_) {
       if (!mounted) return;

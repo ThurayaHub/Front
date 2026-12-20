@@ -51,7 +51,12 @@ class _ProfileReviewsPageState extends State<ProfileReviewsPage> {
     final saved = await showProfileSheet<bool>(
       context,
       (_) => CreateRestaurantReviewSheet(
-        restaurantName: review.localizedRestaurantName(language),
+        restaurantName:
+            review.branch?.title(
+              review.localizedRestaurantName(language),
+              language,
+            ) ??
+            review.localizedRestaurantName(language),
         initialStars: review.rating,
         initialComment: review.comment,
         onSubmit: (stars, comment) async {
@@ -151,10 +156,15 @@ class _ProfileReviewsPageState extends State<ProfileReviewsPage> {
                           return ProfileRestaurantTile(
                             key: ValueKey('profile-review-${review.reviewId}'),
                             photoUrl: review.restaurantMainPhotoUrl,
-                            onOpen: () => Navigator.of(context).pushNamed(
-                              AppRouteNames.restaurantDetailsFor(id),
-                              arguments: id,
-                            ),
+                            onOpen: !review.available
+                                ? null
+                                : () => Navigator.of(context).pushNamed(
+                                    AppRouteNames.restaurantDetailsFor(
+                                      id,
+                                      branchId: review.branch?.id,
+                                    ),
+                                    arguments: id,
+                                  ),
                             details: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -163,6 +173,14 @@ class _ProfileReviewsPageState extends State<ProfileReviewsPage> {
                                   style: context.styles.homeCardTitle,
                                 ),
                                 const SizedBox(height: 4),
+                                if (review.branch?.label(language).isNotEmpty ==
+                                    true)
+                                  Text(
+                                    review.branch!.label(language),
+                                    style: context.styles.homeCategory,
+                                  ),
+                                if (!review.available)
+                                  Text(l10n.branchUnavailable),
                                 Text(date, style: context.styles.homeCategory),
                                 const SizedBox(height: 5),
                                 HomeVenueRating(
@@ -176,7 +194,9 @@ class _ProfileReviewsPageState extends State<ProfileReviewsPage> {
                               key: ValueKey(
                                 'profile-edit-review-${review.reviewId}',
                               ),
-                              onPressed: () => _edit(review),
+                              onPressed: review.available
+                                  ? () => _edit(review)
+                                  : null,
                               tooltip: l10n.profileEditReview,
                               constraints: const BoxConstraints.tightFor(
                                 width: 48,

@@ -580,7 +580,10 @@ class _TestApp extends StatelessWidget {
 
 class _SearchPreviewDetailsService extends RestaurantDetailsService {
   @override
-  Future<RestaurantDetailsDto> getDetails(int restaurantId) async {
+  Future<RestaurantDetailsDto> getDetails(
+    int restaurantId, {
+    int? branchId,
+  }) async {
     return RestaurantDetailsDto.fromJson({
       ...restaurantDetailsData,
       'id': restaurantId,

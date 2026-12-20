@@ -141,6 +141,12 @@ class _ProfileFavoritesPageState extends State<ProfileFavoritesPage> {
                           );
                           final price = restaurant.priceLevelName?.trim() ?? '';
                           final metadata = [
+                            if (!restaurant.available) l10n.branchUnavailable,
+                            if (restaurant.branchCount > 1)
+                              l10n.branchCountLabel(restaurant.branchCount),
+                            if (restaurant.branch?.label(language).isNotEmpty ==
+                                true)
+                              restaurant.branch!.label(language),
                             if (neighborhood.isNotEmpty) neighborhood,
                             if (price.isNotEmpty)
                               HomeDesign.priceLabel(l10n, price),
@@ -153,7 +159,9 @@ class _ProfileFavoritesPageState extends State<ProfileFavoritesPage> {
                           return ProfileRestaurantTile(
                             key: ValueKey('favorite-$id'),
                             photoUrl: restaurant.mainPhotoUrl,
-                            onOpen: () => _open(id),
+                            onOpen: restaurant.available
+                                ? () => _open(id)
+                                : null,
                             details: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [

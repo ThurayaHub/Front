@@ -20,6 +20,12 @@ class CurrentCoordinates {
 
   final double latitude;
   final double longitude;
+
+  String? distanceKm(double? lat, double? lng) {
+    if (lat == null || lng == null) return null;
+    return (Geolocator.distanceBetween(latitude, longitude, lat, lng) / 1000)
+        .toStringAsFixed(1);
+  }
 }
 
 class CurrentLocationService {

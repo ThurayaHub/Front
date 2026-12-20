@@ -70,7 +70,13 @@ abstract final class AppRouter {
           settings: settings,
         );
       case AppRouteNames.restaurantDetails:
-        final suppliedArgument = settings.arguments;
+        final argument = settings.arguments;
+        final target = argument is RestaurantTarget ? argument : null;
+        final suppliedArgument = target == null
+            ? argument
+            : target.details?.id == target.restaurantId
+            ? target.details
+            : target.restaurantId;
         final restaurantId = switch (suppliedArgument) {
           Restaurant restaurant => restaurant.id,
           RestaurantDetailsDto details => details.id,
@@ -90,9 +96,31 @@ abstract final class AppRouter {
             settings: const RouteSettings(name: AppRouteNames.home),
           );
         }
-        final detailsArgument = suppliedArgument ?? restaurantId;
+        final routeId = uri?.queryParameters['id'];
+        if (routeId != null && int.tryParse(routeId) != restaurantId) {
+          return MaterialPageRoute<void>(builder: (_) => const HomePage());
+        }
+        final rawBranch =
+            uri?.queryParameters['branchId'] ?? target?.branchId.toString();
+        final branchId = rawBranch == null
+            ? (suppliedArgument is RestaurantDetailsDto
+                  ? suppliedArgument.branch?.id
+                  : null)
+            : int.tryParse(rawBranch);
+        if (rawBranch != null && (branchId == null || branchId <= 0)) {
+          return MaterialPageRoute<void>(builder: (_) => const HomePage());
+        }
+        final detailsArgument =
+            branchId != null &&
+                (suppliedArgument is! RestaurantDetailsDto ||
+                    suppliedArgument.branch?.id != branchId)
+            ? restaurantId
+            : suppliedArgument ?? restaurantId;
         final detailsSettings = RouteSettings(
-          name: AppRouteNames.restaurantDetailsFor(restaurantId),
+          name: AppRouteNames.restaurantDetailsFor(
+            restaurantId,
+            branchId: branchId,
+          ),
           arguments: detailsArgument,
         );
         return MaterialPageRoute<void>(
@@ -101,9 +129,12 @@ abstract final class AppRouter {
               restaurant: restaurant,
             ),
             RestaurantDetailsDto details => RestaurantDetailsPage.fromDetails(
+              origin: target?.origin,
               details: details,
             ),
             int restaurantId => RestaurantDetailsPage.fromId(
+              origin: target?.origin,
+              branchId: branchId,
               restaurantId: restaurantId,
             ),
             _ => RestaurantDetailsPage.fromId(restaurantId: restaurantId),

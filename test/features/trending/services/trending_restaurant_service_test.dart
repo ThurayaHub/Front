@@ -51,7 +51,7 @@ void main() {
     final restaurants = await service.getTrending();
 
     expect(requestedMethod, 'GET');
-    expect(requestedUri?.path, '/api/restaurants/trending');
+    expect(requestedUri?.path, '/api/v2/restaurants/trending');
     expect(restaurants, hasLength(1));
     final restaurant = restaurants.single;
     expect(restaurant.id, 42);

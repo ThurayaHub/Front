@@ -154,6 +154,39 @@ void main() {
   );
 
   test(
+    'overlapping branches keep distinct feature IDs and a shared restaurant ID',
+    () {
+      final siblings = [
+        for (final id in [71, 83])
+          RestaurantMapMarker.fromJson({
+            'id': 42,
+            'branchId': id,
+            'name': 'Cafe',
+            'branchName': 'Branch $id',
+            'branchNameArabic': 'الموقع $id',
+            'latitude': 24.71,
+            'longitude': 46.67,
+            'hasThurayaStar': true,
+            'placeType': 'cafe',
+          }),
+      ];
+      final features =
+          (RestaurantMarkerLayer.featureCollection(siblings, 'ar')['features']
+                  as List)
+              .cast<Map>();
+      expect(features.map((f) => f['id']), [71, 83]);
+      for (final feature in features) {
+        final props = feature['properties'] as Map;
+        expect(props['restaurantId'], 42);
+        expect(props['branchId'], feature['id']);
+        expect(props['name'], contains('الموقع'));
+        expect(props['thurayaStarCount'], 1);
+        expect(props['markerImage'], RestaurantMarkerImages.cafeStar);
+      }
+    },
+  );
+
+  test(
     'ratings never grant the official award; localized features retain coordinates',
     () {
       for (final star in [false, true]) {
@@ -236,7 +269,7 @@ void main() {
         ],
         [
           '!=',
-          ['get', 'restaurantId'],
+          ['get', 'branchId'],
           9,
         ],
       ]);

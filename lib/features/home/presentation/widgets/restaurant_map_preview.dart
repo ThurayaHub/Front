@@ -10,6 +10,7 @@ import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/features/home/models/restaurant_map_marker.dart';
 import 'package:thuraya/features/home/presentation/widgets/home_design.dart';
 import 'package:thuraya/features/home/presentation/widgets/restaurant_map_preview_card.dart';
+import 'package:thuraya/features/home/services/restaurant_map_session_cache.dart';
 import 'package:thuraya/features/restaurant_details/models/restaurant_details_dto.dart';
 import 'package:thuraya/features/restaurant_details/services/restaurant_details_service.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
@@ -34,6 +35,7 @@ class RestaurantMapPreview extends StatefulWidget {
 
 class _RestaurantMapPreviewState extends State<RestaurantMapPreview> {
   late final RestaurantDetailsService _detailsService;
+  late final StreamSubscription<RestaurantFavoriteDto> _favorites;
   late final bool _ownsDetailsService;
   RestaurantDetailsDto? _details;
   bool? _isFavorite;
@@ -46,6 +48,18 @@ class _RestaurantMapPreviewState extends State<RestaurantMapPreview> {
   @override
   void initState() {
     super.initState();
+    RestaurantMapSessionCache.revision.addListener(_refresh);
+    _favorites = RestaurantDetailsService.favoriteChanges.listen((favorite) {
+      if (!mounted ||
+          favorite.restaurantId != widget.restaurant.id ||
+          favorite.userId != AuthScope.read(context).user?.id) {
+        return;
+      }
+      setState(() {
+        _favoriteUserId = favorite.userId;
+        _isFavorite = favorite.isFavorite;
+      });
+    });
     _ownsDetailsService = widget.detailsService == null;
     _detailsService = widget.detailsService ?? RestaurantDetailsService();
     unawaited(_loadDetails());
@@ -54,7 +68,7 @@ class _RestaurantMapPreviewState extends State<RestaurantMapPreview> {
   @override
   void didUpdateWidget(covariant RestaurantMapPreview oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.restaurant.id != widget.restaurant.id) {
+    if (oldWidget.restaurant.markerId != widget.restaurant.markerId) {
       _details = null;
       _isFavorite = null;
       _favoriteUserId = null;
@@ -64,10 +78,17 @@ class _RestaurantMapPreviewState extends State<RestaurantMapPreview> {
     }
   }
 
+  void _refresh() {
+    if (mounted) unawaited(_loadDetails());
+  }
+
   Future<void> _loadDetails() async {
     final requestGeneration = ++_requestGeneration;
     try {
-      final details = await _detailsService.getDetails(widget.restaurant.id);
+      final details = await _detailsService.getDetails(
+        widget.restaurant.id,
+        branchId: widget.restaurant.branch?.id,
+      );
       if (!mounted || requestGeneration != _requestGeneration) {
         return;
       }
@@ -123,6 +144,7 @@ class _RestaurantMapPreviewState extends State<RestaurantMapPreview> {
       return;
     }
 
+    final marker = widget.restaurant;
     setState(() => _isUpdatingFavorite = true);
     try {
       final currentUserId = AuthScope.read(context).user?.id;
@@ -134,9 +156,10 @@ class _RestaurantMapPreviewState extends State<RestaurantMapPreview> {
 
       if (_favoriteUserId != currentUserId || _isFavorite == null) {
         final refreshedDetails = await _detailsService.getDetails(
-          widget.restaurant.id,
+          marker.id,
+          branchId: marker.branch?.id,
         );
-        if (!mounted) {
+        if (!mounted || widget.restaurant.markerId != marker.markerId) {
           return;
         }
         _details = refreshedDetails;
@@ -147,10 +170,10 @@ class _RestaurantMapPreviewState extends State<RestaurantMapPreview> {
       }
 
       final result = await _detailsService.setFavorite(
-        widget.restaurant.id,
+        marker.id,
         isFavorite: !(_isFavorite ?? false),
       );
-      if (!mounted) {
+      if (!mounted || widget.restaurant.markerId != marker.markerId) {
         return;
       }
       setState(() {
@@ -177,6 +200,8 @@ class _RestaurantMapPreviewState extends State<RestaurantMapPreview> {
 
   @override
   void dispose() {
+    _favorites.cancel();
+    RestaurantMapSessionCache.revision.removeListener(_refresh);
     _requestGeneration++;
     if (_ownsDetailsService) {
       _detailsService.close();
@@ -192,7 +217,15 @@ class _RestaurantMapPreviewState extends State<RestaurantMapPreview> {
         restaurant: details,
         isFavorite: _isFavorite,
         isUpdatingFavorite: _isUpdatingFavorite,
-        onTap: () => widget.onTap(details),
+        onTap: () {
+          if (_isUpdatingFavorite) return;
+          final favorite = _isFavorite;
+          widget.onTap(
+            favorite == null || favorite == details.isFavorite
+                ? details
+                : details.withFavorite(favorite),
+          );
+        },
         onFavoriteTap: _handleFavoriteTap,
         onClose: widget.onClose,
       );

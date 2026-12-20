@@ -18,7 +18,7 @@ class ChooseRestaurantService implements ChooseRestaurantGateway {
     ChooseRestaurantRequest request,
   ) async {
     final data = await _apiClient.postResultData(
-      '/api/restaurants/choose',
+      '/api/v2/restaurants/choose',
       body: request.toJson(),
     );
     if (data is! Map) {

@@ -193,7 +193,7 @@ class _TestReviewService extends RestaurantReviewService {
   final List<int> requests = [];
 
   @override
-  Future<List<RestaurantReview>> getReviews(int restaurantId) {
+  Future<List<RestaurantReview>> getReviews(int restaurantId, {int? branchId}) {
     requests.add(restaurantId);
     return loader(restaurantId);
   }

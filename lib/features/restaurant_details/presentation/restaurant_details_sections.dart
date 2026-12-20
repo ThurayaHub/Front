@@ -100,7 +100,12 @@ class _DescriptionState extends State<_Description> {
 }
 
 class _ThurayaSection extends StatelessWidget {
-  const _ThurayaSection({required this.data, required this.gutter});
+  const _ThurayaSection({
+    required this.data,
+    required this.gutter,
+    this.details,
+  });
+  final RestaurantDetailsDto? details;
 
   final _ViewData data;
   final double gutter;
@@ -139,6 +144,18 @@ class _ThurayaSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (details?.visitedBranch case final visit?) ...[
+                Text(
+                  visit.id == details?.branch?.id
+                      ? l10n.visitedThisBranch
+                      : l10n.visitedOtherBranch(visit.label(l10n.localeName)),
+                  key: const ValueKey('visit-notice'),
+                  style: context.styles.detailsBody.copyWith(
+                    color: context.colors.primary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
               if (data.description.isNotEmpty) ...[
                 _SectionTitle(l10n.overviewTab),
                 const SizedBox(height: AppSpacing.xs),
@@ -708,7 +725,9 @@ class _EditorialEntry extends StatelessWidget {
 }
 
 class _Reviews extends StatelessWidget {
+  final int? branchId;
   const _Reviews({
+    this.branchId,
     required this.data,
     required this.gutter,
     required this.reviews,
@@ -729,7 +748,9 @@ class _Reviews extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return _SectionScroll(
       key: const ValueKey('restaurant-reviews-list'),
-      storageKey: 'restaurant-reviews-scroll',
+      storageKey: branchId == null
+          ? 'restaurant-reviews-scroll'
+          : 'restaurant-reviews-scroll-$branchId',
       gutter: gutter,
       slivers: [
         SliverToBoxAdapter(
@@ -1074,7 +1095,8 @@ class _ReviewCard extends StatelessWidget {
 }
 
 class _Photos extends StatelessWidget {
-  const _Photos({required this.photos, required this.gutter});
+  final int? branchId;
+  const _Photos({this.branchId, required this.photos, required this.gutter});
 
   final List<_PhotoData> photos;
   final double gutter;
@@ -1083,7 +1105,9 @@ class _Photos extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return _SectionScroll(
-      storageKey: 'restaurant-photos-scroll',
+      storageKey: branchId == null
+          ? 'restaurant-photos-scroll'
+          : 'restaurant-photos-scroll-$branchId',
       gutter: gutter,
       slivers: [
         if (photos.isEmpty)

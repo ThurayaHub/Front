@@ -13,12 +13,14 @@ class RestaurantSearchResultCard extends StatelessWidget {
     super.key,
     required this.restaurant,
     required this.onTap,
+    this.distance,
     this.query = '',
   });
 
   final RestaurantMapMarker restaurant;
   final VoidCallback onTap;
   final String query;
+  final String? distance;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +54,7 @@ class RestaurantSearchResultCard extends StatelessWidget {
               : l10n.homeRestaurantType);
 
     return Material(
-      key: ValueKey('restaurant-result-${restaurant.id}'),
+      key: ValueKey('restaurant-result-${restaurant.markerId}'),
       color: context.colors.surface,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
@@ -96,7 +98,7 @@ class RestaurantSearchResultCard extends StatelessWidget {
                               const SizedBox(width: AppSpacing.xxs),
                               ThurayaStarBadge(
                                 key: ValueKey(
-                                  'restaurant-result-thuraya-star-${restaurant.id}',
+                                  'restaurant-result-thuraya-star-${restaurant.markerId}',
                                 ),
                                 hasThurayaStar: true,
                                 size: 21,
@@ -112,11 +114,18 @@ class RestaurantSearchResultCard extends StatelessWidget {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(venueType, style: context.styles.homeCategory),
-                            if (neighborhood.isNotEmpty)
+                            if (neighborhood.isNotEmpty &&
+                                neighborhood !=
+                                    restaurant.branch?.label(language))
                               Text(
                                 neighborhood,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
+                                style: context.styles.homeCategory,
+                              ),
+                            if (distance != null)
+                              Text(
+                                distance!,
                                 style: context.styles.homeCategory,
                               ),
                             if (price.isNotEmpty)

@@ -33,6 +33,7 @@ class RestaurantSearchController extends ChangeNotifier {
   List<RestaurantLookupItemDto> categories = const [];
   bool isLoading = false;
   bool hasSearchError = false;
+  bool needsZoom = false;
   bool isLoadingLookups = false;
   bool hasLookupError = false;
   bool isDiscovering = false;
@@ -52,6 +53,10 @@ class RestaurantSearchController extends ChangeNotifier {
   bool _resultsArePaged = false;
   // Changes only for a new search/filter intent, never for viewport refreshes.
   int cameraFitRequestId = 0;
+  DateTime? _lastSearch;
+  bool get resultsAreStale =>
+      _lastSearch != null &&
+      DateTime.now().difference(_lastSearch!) >= const Duration(minutes: 2);
 
   bool get hasCurrentResults =>
       _resultsFilterSignature == filters.cacheSignature;
@@ -161,6 +166,7 @@ class RestaurantSearchController extends ChangeNotifier {
     hasMoreError = false;
     isLoading = false;
     hasSearchError = false;
+    needsZoom = false;
     if (clearResults) {
       results = const [];
       _resultsFilterSignature = null;
@@ -200,6 +206,11 @@ class RestaurantSearchController extends ChangeNotifier {
       return;
     }
     await search(force: true);
+  }
+
+  void refreshAfterReview() {
+    _inFlightRequestSignature = null;
+    unawaited(search(force: true));
   }
 
   Future<void> search({bool force = false}) async {
@@ -244,6 +255,7 @@ class RestaurantSearchController extends ChangeNotifier {
     isLoadingMore = false;
     hasMoreError = false;
     hasSearchError = false;
+    needsZoom = false;
     notifyListeners();
     try {
       final page = paged == null
@@ -258,6 +270,7 @@ class RestaurantSearchController extends ChangeNotifier {
             )
           : await paged.loadSearchPage(filters, searchBounds);
       if (requestGeneration != _requestGeneration) return;
+      _lastSearch = DateTime.now();
       results = _mergeResults(const [], page.items);
       _resultsFilterSignature = filters.cacheSignature;
       _resultsIncludeListMetadata = includeListMetadata || paged != null;
@@ -265,8 +278,9 @@ class RestaurantSearchController extends ChangeNotifier {
       _nextAfterId = page.nextAfterId;
       _resultBounds = searchBounds;
       hasSearchError = false;
-    } catch (_) {
+    } catch (error) {
       if (requestGeneration != _requestGeneration) return;
+      needsZoom = error is MapDensityException;
       hasSearchError = true;
     } finally {
       if (requestGeneration == _requestGeneration) {
@@ -316,9 +330,10 @@ class RestaurantSearchController extends ChangeNotifier {
     List<RestaurantMapMarker> previous,
     List<RestaurantMapMarker> incoming,
   ) => {
-    for (final venue in previous) venue.id: venue,
+    for (final venue in previous) venue.markerId: venue,
     for (final venue in incoming)
-      if (!filters.hasThurayaStar || venue.hasThurayaStar) venue.id: venue,
+      if (!filters.hasThurayaStar || venue.hasThurayaStar)
+        venue.markerId: venue,
   }.values.toList(growable: false);
 
   Future<void> clearAll() => applyFilters(RestaurantSearchFilters());

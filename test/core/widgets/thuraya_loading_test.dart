@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thuraya/core/constants/app_assets.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
@@ -7,6 +11,38 @@ import 'package:thuraya/core/widgets/thuraya_logo.dart';
 import 'package:thuraya/features/startup/presentation/thuraya_startup_screen.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('light and dark artwork have identical silhouettes', () async {
+    Future<(int, int, ByteData)> decode(String path) async {
+      final data = await rootBundle.load(path);
+      final codec = await ui.instantiateImageCodec(Uint8List.sublistView(data));
+      addTearDown(codec.dispose);
+      final image = (await codec.getNextFrame()).image;
+      addTearDown(image.dispose);
+      final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      return (image.width, image.height, rgba!);
+    }
+
+    for (final (lightPath, darkPath) in [
+      (AppAssets.thurayaLogo, AppAssets.thurayaLogoDark),
+      (
+        '${AppAssets.branding}/thuraya_splash_logo.png',
+        '${AppAssets.branding}/thuraya_splash_logo_dark.png',
+      ),
+    ]) {
+      final (width, height, light) = await decode(lightPath);
+      final (darkWidth, darkHeight, dark) = await decode(darkPath);
+      expect((darkWidth, darkHeight), (width, height), reason: darkPath);
+      // The palette may change, but every pixel must retain its opacity.
+      for (var i = 3; i < light.lengthInBytes; i += 4) {
+        if (light.getUint8(i) != dark.getUint8(i)) {
+          fail('$darkPath has a different silhouette at pixel ${i ~/ 4}');
+        }
+      }
+    }
+  });
+
   testWidgets('ThurayaLogo uses the shared official branding asset', (
     tester,
   ) async {

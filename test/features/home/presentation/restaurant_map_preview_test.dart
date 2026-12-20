@@ -52,8 +52,13 @@ void main() {
   ) async {
     final service = _PreviewDetailsService();
     final controller = _authController();
+    RestaurantDetailsDto? opened;
     await tester.pumpWidget(
-      _previewApp(service: service, authController: controller),
+      _previewApp(
+        service: service,
+        authController: controller,
+        onDetailsTap: (value) => opened = value,
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -70,6 +75,9 @@ void main() {
     expect(service.detailsRequests, 2);
     expect(service.favoriteTargets, [true]);
     expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('restaurant-preview-card')));
+    expect(opened?.isFavorite, isTrue);
+    expect(service.detailsRequests, 2);
   });
 
   testWidgets('cancelling login leaves favorite unchanged', (tester) async {
@@ -153,7 +161,10 @@ class _PreviewDetailsService extends RestaurantDetailsService {
   final List<bool> favoriteTargets = [];
 
   @override
-  Future<RestaurantDetailsDto> getDetails(int restaurantId) async {
+  Future<RestaurantDetailsDto> getDetails(
+    int restaurantId, {
+    int? branchId,
+  }) async {
     detailsRequests++;
     return RestaurantDetailsDto.fromJson({
       ...restaurantDetailsData,

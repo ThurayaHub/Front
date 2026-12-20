@@ -559,6 +559,6 @@ Future<void> _dispose(WidgetTester tester, _Harness harness) async {
 
 class _NoDetails extends RestaurantDetailsService {
   @override
-  Future<RestaurantDetailsDto> getDetails(int id) async =>
+  Future<RestaurantDetailsDto> getDetails(int id, {int? branchId}) async =>
       throw StateError('No details in map interaction tests');
 }

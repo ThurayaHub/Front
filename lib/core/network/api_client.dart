@@ -128,18 +128,23 @@ class ApiClient {
     return _resultData(response);
   }
 
-  Future<Object?> putResultData(String path, {Object? body}) async {
+  Future<Object?> putResultData(
+    String path, {
+    Object? body,
+    Map<String, String> queryParameters = const {},
+  }) async {
     final response = await _requestJson(
       'PUT',
       path,
       body: body,
-      queryParameters: const {},
+      queryParameters: queryParameters,
     );
     return _resultData(response);
   }
 
   Future<Object?> postMultipartResultData(
     String path, {
+    Map<String, String> queryParameters = const {},
     required Map<String, String> fields,
     required List<http.MultipartFile> Function() files,
     Duration? timeout,
@@ -147,7 +152,7 @@ class ApiClient {
     final response = await _requestJson(
       'POST',
       path,
-      queryParameters: const {},
+      queryParameters: queryParameters,
       timeout: timeout,
       buildRequest: (uri) => http.MultipartRequest('POST', uri)
         ..fields.addAll(fields)

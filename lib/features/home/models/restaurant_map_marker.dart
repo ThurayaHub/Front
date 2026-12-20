@@ -1,7 +1,9 @@
+import 'package:thuraya/features/restaurant_details/models/branch.dart';
 import 'package:thuraya/features/restaurant_details/models/restaurant_details_dto.dart';
 
 class RestaurantMapMarker {
   const RestaurantMapMarker({
+    this.branch,
     required this.id,
     required this.name,
     this.nameArabic,
@@ -27,7 +29,9 @@ class RestaurantMapMarker {
     this.address = '',
   });
 
+  final BranchLabel? branch;
   final int id;
+  int get markerId => branch?.id ?? id;
   final String name;
   final String? nameArabic;
   final double latitude;
@@ -53,6 +57,7 @@ class RestaurantMapMarker {
 
   factory RestaurantMapMarker.fromJson(Map<String, dynamic> json) {
     return RestaurantMapMarker(
+      branch: BranchLabel.fromSummary(json),
       id: _requiredNumber(json, 'id').toInt(),
       name: _requiredString(json, 'name'),
       nameArabic: json['nameArabic'] as String?,
@@ -84,11 +89,11 @@ class RestaurantMapMarker {
   }
 
   String localizedName(String languageCode) {
-    final arabicName = nameArabic?.trim();
-    if (languageCode == 'ar' && arabicName != null && arabicName.isNotEmpty) {
-      return arabicName;
-    }
-    return name.trim();
+    final arabic = nameArabic?.trim();
+    final title = languageCode == 'ar' && arabic != null && arabic.isNotEmpty
+        ? arabic
+        : name.trim();
+    return branch?.title(title, languageCode) ?? title;
   }
 
   String localizedNeighborhood(String languageCode) {
@@ -99,8 +104,13 @@ class RestaurantMapMarker {
         ? neighborhoodNameEn
         : neighborhoodNameAr;
     final value = primary?.trim();
-    if (value != null && value.isNotEmpty) return value;
-    return fallback?.trim() ?? '';
+    final neighborhood = (value != null && value.isNotEmpty)
+        ? value
+        : fallback?.trim() ?? '';
+    return neighborhood.toLowerCase() ==
+            branch?.label(languageCode).toLowerCase()
+        ? ''
+        : neighborhood;
   }
 
   static num _requiredNumber(Map<String, dynamic> json, String key) {

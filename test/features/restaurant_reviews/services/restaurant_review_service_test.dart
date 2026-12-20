@@ -8,6 +8,91 @@ import 'package:thuraya/core/network/api_client.dart';
 import 'package:thuraya/features/restaurant_reviews/services/restaurant_review_service.dart';
 
 void main() {
+  test('an old API cannot silently accept a branch-specific review', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final requested = <String>[];
+    server.listen((request) async {
+      requested.add(request.method);
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode({
+          'success': true,
+          'data': {'branchReviews': false},
+        }),
+      );
+      await request.response.close();
+    });
+    final api = ApiClient(
+      baseUrl: 'http://127.0.0.1:${server.port}',
+      authorizationDelegate: _AuthorizationDelegate(),
+    );
+    addTearDown(api.close);
+    await expectLater(
+      RestaurantReviewService(
+        apiClient: api,
+      ).createReview(restaurantId: 1, branchId: 17, stars: 5, comment: ''),
+      throwsA(isA<ApiException>()),
+    );
+    expect(requested, ['GET']);
+  });
+
+  test(
+    'review reads and edits use the same branch without a legacy fallback',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final requested = <String>[];
+      server.listen((request) async {
+        await request.drain<void>();
+        final capability = request.uri.path.endsWith('capabilities');
+        if (!capability) requested.add('${request.method} ${request.uri}');
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode({
+            'success': true,
+            'data': capability
+                ? {'branchReviews': true}
+                : [
+                    {
+                      'id': 91,
+                      'restaurantId': 1,
+                      'branchId': 18,
+                      'stars': 4,
+                      'reviewerName': 'Guest',
+                      'createdAtUtc': '2026-01-01T00:00:00Z',
+                    },
+                  ],
+          }),
+        );
+        await request.response.close();
+      });
+      final api = ApiClient(
+        baseUrl: 'http://127.0.0.1:${server.port}',
+        authorizationDelegate: _AuthorizationDelegate(),
+      );
+      addTearDown(api.close);
+      final service = RestaurantReviewService(apiClient: api);
+      await expectLater(
+        service.getReviews(1, branchId: 17),
+        throwsA(isA<ApiException>()),
+      );
+      expect((await service.getReviews(1, branchId: 18)).single.branchId, 18);
+      await service.updateReview(
+        restaurantId: 1,
+        branchId: 18,
+        reviewId: 91,
+        stars: 5,
+        comment: '',
+      );
+      expect(requested, [
+        'GET /api/restaurants/1/user-reviews?branchId=17',
+        'GET /api/restaurants/1/user-reviews?branchId=18',
+        'PUT /api/restaurants/1/user-reviews/91?branchId=18',
+      ]);
+    },
+  );
+
   test(
     'posts the integer rating and trimmed comment with Bearer auth',
     () async {
@@ -70,7 +155,19 @@ void main() {
     final authorizations = <String?>[];
     final requestBodies = <String>[];
     server.listen((request) async {
+      if (request.uri.path == '/api/v2/restaurants/capabilities') {
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode({
+            'success': true,
+            'data': {'branchReviews': true},
+          }),
+        );
+        await request.response.close();
+        return;
+      }
       expect(request.uri.path, '/api/restaurants/42/user-reviews/with-photos');
+      expect(request.uri.queryParameters['branchId'], '77');
       expect(request.headers.contentType!.mimeType, 'multipart/form-data');
       authorizations.add(
         request.headers.value(HttpHeaders.authorizationHeader),
@@ -95,6 +192,7 @@ void main() {
     await RestaurantReviewService(apiClient: apiClient).createReviewWithPhotos(
       restaurantId: 42,
       stars: 4,
+      branchId: 77,
       comment: ' ',
       photos: [
         XFile.fromData(

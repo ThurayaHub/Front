@@ -371,6 +371,7 @@ class ReviewsController extends ChangeNotifier {
       _ownedReviewService = service;
       _reviewUpdater = (review, stars, comment) => service.updateReview(
         restaurantId: review.restaurantId,
+        branchId: review.branch?.id,
         reviewId: review.reviewId,
         stars: stars,
         comment: comment,

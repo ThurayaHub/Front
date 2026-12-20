@@ -4,10 +4,62 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thuraya/core/network/api_client.dart';
 import 'package:thuraya/features/restaurant_details/services/restaurant_details_service.dart';
+import 'package:thuraya/features/restaurant_details/models/restaurant_details_dto.dart';
 
 import '../../../fixtures/restaurant_details_fixture.dart';
 
 void main() {
+  test(
+    'switching requests only the chosen branch and retains shared sections',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final paths = <String>[];
+      server.listen((request) async {
+        paths.add(request.uri.path);
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'sharedRevision': 'same',
+              'branch': {
+                'id': 23,
+                'restaurantId': 42,
+                'address': 'South',
+                'latitude': 24.6,
+                'longitude': 46.7,
+              },
+              'googleMapsUrl': 'https://example.com/south',
+              'reviewCount': 0,
+              'communityPhotos': [],
+            },
+          }),
+        );
+        await request.response.close();
+      });
+      final api = ApiClient(baseUrl: 'http://127.0.0.1:${server.port}');
+      addTearDown(api.close);
+      final before = RestaurantDetailsDto.fromJson({
+        ...restaurantDetailsData,
+        'sharedRevision': 'same',
+        'branch': {'id': 15},
+        'communityPhotos': [
+          {'url': 'https://example.com/north.jpg'},
+        ],
+      });
+      final after = await RestaurantDetailsService(
+        apiClient: api,
+      ).selectBranch(before, 23);
+      expect(after.branch?.id, 23);
+      expect(after.thurayaReviewSummary, same(before.thurayaReviewSummary));
+      expect(after.communityPhotos, isEmpty);
+      expect(after.reviewSummary.userRatingAverage, isNull);
+      expect(after.address, 'South');
+      expect(paths, ['/api/v2/restaurants/42/branches/23']);
+    },
+  );
+
   test('requests the ID endpoint and parses the actual details DTO', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
@@ -27,7 +79,7 @@ void main() {
 
     final details = await service.getDetails(42);
 
-    expect(requestedUri?.path, '/api/restaurants/42');
+    expect(requestedUri?.path, '/api/v2/restaurants/42');
     expect(details.id, 42);
     expect(details.name, 'Riyadh Table');
     expect(details.nameArabic, 'مائدة الرياض');

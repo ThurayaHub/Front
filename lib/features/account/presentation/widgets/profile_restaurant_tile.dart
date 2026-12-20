@@ -15,7 +15,7 @@ class ProfileRestaurantTile extends StatelessWidget {
   });
 
   final String? photoUrl;
-  final VoidCallback onOpen;
+  final VoidCallback? onOpen;
   final Widget details;
   final Widget action;
   final Widget? footer;

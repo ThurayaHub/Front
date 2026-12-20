@@ -414,7 +414,7 @@
   "submitReview": "Submit review",
   "reviewCreatedSuccess": "Your review was added successfully",
   "reviewSubmitError": "Your review could not be submitted right now. Please try again.",
-  "reviewDuplicateError": "You have already reviewed this restaurant.",
+  "reviewDuplicateError": "You have already reviewed this branch. You can edit your review in your account.",
   "editProfileField": "Edit",
   "saveChanges": "Save changes",
   "cancel": "Cancel",
@@ -539,7 +539,7 @@
   "termsChoiceTitle": "Choosing a venue",
   "termsChoice": "“Choose a Restaurant” randomly selects from listings that match your filters. The wheel picks randomly from your active options. Neither makes a booking or places an order. A suggestion may repeat, and some filters may return no match.\n\nThe Thuraya Star is an editorial distinction. It is separate from our numerical evaluations and community ratings. Trending positions can change. None of these signals guarantees the quality, safety or availability of a venue.",
   "termsReviewsTitle": "Posting reviews and photos",
-  "termsReviews": "You must agree to these terms before posting. Review a place only if you have firsthand experience of it. You may post one review per venue and include a comment and up to three photos. Your rating can affect the venue’s community score.\n\nYour account name, profile photo if available, rating, date, comment and photos may become public immediately. Photos may also appear in the venue’s gallery. Check the whole image before uploading it.",
+  "termsReviews": "You must agree to these terms before posting. Review a place only if you have firsthand experience of it. You may post one review per branch and include a comment and up to three photos. Your rating can affect the venue’s community score.\n\nYour account name, profile photo if available, rating, date, comment and photos may become public immediately. Photos may also appear in the venue’s gallery. Check the whole image before uploading it.",
   "termsCommunityTitle": "Community rules",
   "termsCommunity": "Be honest. Describe your own experience. Do not post fake reviews, accept rewards for a particular rating, coordinate ratings, impersonate anyone or review a business you own or work for. Disclose any personal or commercial connection that could influence your opinion.\n\nRespect others. You may criticize a meal or service. Do not threaten, harass, discriminate, promote hatred or violence, make knowingly false accusations, or post sexually explicit, exploitative or unlawful material. Content that harms or exploits children is prohibited.\n\nProtect privacy. Share only material you have the right to publish. Obtain permission from identifiable people or obscure them. Do not post private conversations, personal contact details, payment information or receipts showing identifying details.\n\nUse the service fairly. Do not send spam, advertise through reviews, manipulate rankings, harvest personal data, misuse verification codes, interfere with the service or evade account restrictions.",
   "termsReportingTitle": "Reporting a problem",
@@ -565,5 +565,47 @@
   "termsVenuesTitle": "Venues and outside services",
   "termsVenues": "Menus, prices, hours and map details may change. Confirm them with the venue, especially ingredients, allergens and dietary requirements. When you open an external menu or directions, the other service’s terms apply. Venues are responsible for their own offerings. We remain responsible for our obligations under applicable law.",
   "termsChangesTitle": "Changes and disputes",
-  "termsChanges": "We will publish updated terms and notify you of material changes before they apply, obtaining renewed agreement where required. Saudi law governs these terms, subject to mandatory protections. You can contact us to resolve a concern or refer it to the competent authority or court. Nothing here limits rights or liability that the law does not allow us to exclude."
+  "termsChanges": "We will publish updated terms and notify you of material changes before they apply, obtaining renewed agreement where required. Saudi law governs these terms, subject to mandatory protections. You can contact us to resolve a concern or refer it to the competent authority or court. Nothing here limits rights or liability that the law does not allow us to exclude.",
+  "branchContacts": "Contact this branch",
+  "branchHoursAndContacts": "Hours and contact details",
+  "branchZoomIn": "Zoom in or narrow your filters to see individual branches.",
+  "branchSelector": "Choose a branch",
+  "branchUnavailable": "Branch currently unavailable",
+  "branchHours": "Opening hours",
+  "branchClosed": "Closed",
+  "branchNextDay": "next day",
+  "branchCountLabel": "Branches · {count}",
+  "visitedThisBranch": "Thuraya visited this branch.",
+  "visitedOtherBranch": "Thuraya reviewed this restaurant at the {name} branch.",
+  "@branchCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@visitedOtherBranch": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "branchSun": "Sunday",
+  "branchMon": "Monday",
+  "branchTue": "Tuesday",
+  "branchWed": "Wednesday",
+  "branchThu": "Thursday",
+  "branchFri": "Friday",
+  "branchSat": "Saturday",
+  "branchAllDay": "Open 24 hours",
+  "branchContactError": "Unable to open this contact method.",
+  "branchDistance": "{distance} km",
+  "@branchDistance": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  }
 }

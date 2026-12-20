@@ -69,7 +69,10 @@ class _RestaurantReviewsPageState extends State<RestaurantReviewsPage> {
       setState(() => _status = _ReviewListStatus.loading);
     }
     try {
-      final reviews = await _reviewService.getReviews(widget.data.restaurantId);
+      final reviews = await _reviewService.getReviews(
+        widget.data.restaurantId,
+        branchId: widget.data.branchId,
+      );
       if (!mounted) return;
       setState(() {
         _reviews = reviews

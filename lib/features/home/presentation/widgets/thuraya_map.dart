@@ -31,6 +31,7 @@ class ThurayaMap extends StatefulWidget {
     this.region = SupportedMapRegions.riyadh,
     this.padding = EdgeInsets.zero,
     this.onMapCreated,
+    this.onLocation,
     this.locationService = const CurrentLocationService(),
     this.restaurantMapService,
     this.restaurantDetailsService,
@@ -48,6 +49,7 @@ class ThurayaMap extends StatefulWidget {
   final SupportedMapRegion region;
   final EdgeInsets padding;
   final MapCreatedCallback? onMapCreated;
+  final ValueChanged<CurrentCoordinates>? onLocation;
   final CurrentLocationService locationService;
   final RestaurantMapService? restaurantMapService;
   final RestaurantDetailsService? restaurantDetailsService;
@@ -76,6 +78,7 @@ class _ThurayaMapState extends State<ThurayaMap>
   Timer? _markerDebounce;
   Timer? _attributionNoticeTimer;
   Map<int, RestaurantMapMarker> _visibleRestaurantMarkers = const {};
+  CurrentCoordinates? _origin;
   RestaurantMapMarker? _selectedRestaurant;
   late double _currentZoom;
   int _markerRequestGeneration = 0;
@@ -137,8 +140,9 @@ class _ThurayaMapState extends State<ThurayaMap>
       _pendingFitIntent = ++_cameraIntent;
     }
     // A parent echoing a native marker selection must not focus it twice.
-    if (oldWidget.selectedRestaurant?.id != widget.selectedRestaurant?.id &&
-        _selectedRestaurant?.id != widget.selectedRestaurant?.id) {
+    if (oldWidget.selectedRestaurant?.markerId !=
+            widget.selectedRestaurant?.markerId &&
+        _selectedRestaurant?.markerId != widget.selectedRestaurant?.markerId) {
       _setSelection(widget.selectedRestaurant);
     }
     final fitIntent = _takeFitIntent();
@@ -391,14 +395,16 @@ class _ThurayaMapState extends State<ThurayaMap>
       }
       await RestaurantMarkerLayer.update(controller, markers, languageCode);
       if (!mounted || _mapController != controller) return;
-      final markersById = {for (final marker in markers) marker.id: marker};
+      final markersById = {
+        for (final marker in markers) marker.markerId: marker,
+      };
       _sourceRevision++;
       setState(() {
         _visibleRestaurantMarkers = markersById;
         // A viewport refresh may omit the selected place. Its separate source
         // must keep the highlight and preview until the user dismisses it.
         _selectedRestaurant =
-            markersById[_selectedRestaurant?.id] ?? _selectedRestaurant;
+            markersById[_selectedRestaurant?.markerId] ?? _selectedRestaurant;
       });
       await RestaurantMarkerLayer.updateSelected(
         controller,
@@ -507,7 +513,8 @@ class _ThurayaMapState extends State<ThurayaMap>
       if (!isCluster) {
         final places = _placesFromFeatures(features);
         final tapped = _visibleRestaurantMarkers[int.tryParse(featureId)];
-        if (tapped != null && !places.any((place) => place.id == tapped.id)) {
+        if (tapped != null &&
+            !places.any((place) => place.markerId == tapped.markerId)) {
           places.insert(0, tapped);
         }
         if (places.length > 1) {
@@ -588,13 +595,15 @@ class _ThurayaMapState extends State<ThurayaMap>
     for (final feature in features.whereType<Map>()) {
       final properties = feature['properties'];
       final id = properties is Map
-          ? properties['restaurantId'] ?? feature['id']
+          ? properties['branchId'] ??
+                properties['restaurantId'] ??
+                feature['id']
           : feature['id'];
       final place =
           _visibleRestaurantMarkers[id is num
               ? id.toInt()
               : int.tryParse('$id')];
-      if (place != null) places[place.id] = place;
+      if (place != null) places[place.markerId] = place;
     }
     return places.values.toList();
   }
@@ -640,7 +649,7 @@ class _ThurayaMapState extends State<ThurayaMap>
                   itemBuilder: (context, index) {
                     final place = places[index];
                     return ListTile(
-                      key: ValueKey('map-place-choice-${place.id}'),
+                      key: ValueKey('map-place-choice-${place.markerId}'),
                       leading: Icon(
                         HomeDesign.placeIcon(place.placeType),
                         color: context.colors.textSecondary,
@@ -675,7 +684,7 @@ class _ThurayaMapState extends State<ThurayaMap>
 
   void _setSelection(RestaurantMapMarker? restaurant, {bool notify = false}) {
     if (!mounted) return;
-    final changed = _selectedRestaurant?.id != restaurant?.id;
+    final changed = _selectedRestaurant?.markerId != restaurant?.markerId;
     _selectionAnimation.stop();
     _pendingSelectionScale = null;
     final revision = ++_selectionRevision;
@@ -815,8 +824,18 @@ class _ThurayaMapState extends State<ThurayaMap>
     unawaited(
       Navigator.of(context)
           .pushNamed(
-            AppRouteNames.restaurantDetailsFor(details.id),
-            arguments: details,
+            AppRouteNames.restaurantDetailsFor(
+              details.id,
+              branchId: details.branch?.id,
+            ),
+            arguments: details.branch == null
+                ? details
+                : RestaurantTarget(
+                    details.id,
+                    details.branch!.id,
+                    origin: _origin,
+                    details: details,
+                  ),
           )
           .whenComplete(() => _isOpeningRestaurantDetails = false),
     );
@@ -850,6 +869,8 @@ class _ThurayaMapState extends State<ThurayaMap>
         return;
       }
 
+      _origin = coordinates;
+      widget.onLocation?.call(coordinates);
       // Use one absolute, non-animated update. On iOS, animateCamera uses a
       // fly-to transition that can be interrupted or advance only partway,
       // making repeated taps appear necessary after the map has been panned.
@@ -1158,7 +1179,7 @@ class _ThurayaMapState extends State<ThurayaMap>
                             )
                           : SingleChildScrollView(
                               key: ValueKey(
-                                'restaurant-preview-${_selectedRestaurant!.id}',
+                                'restaurant-preview-${_selectedRestaurant!.markerId}',
                               ),
                               primary: false,
                               child: RestaurantMapPreview(

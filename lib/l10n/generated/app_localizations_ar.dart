@@ -1037,7 +1037,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reviewSubmitError => 'تعذر إرسال المراجعة حالياً. حاول مرة أخرى.';
 
   @override
-  String get reviewDuplicateError => 'سبق أن أضفت مراجعة لهذا المطعم.';
+  String get reviewDuplicateError =>
+      'سبق أن قيّمت هذا الفرع. يمكنك تعديل تقييمك من حسابك.';
 
   @override
   String get editProfileField => 'تعديل';
@@ -1394,7 +1395,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get termsReviews =>
-      'عليك الموافقة على هذه الشروط قبل النشر. قيّم فقط الأماكن التي جرّبتها بنفسك. يمكنك نشر تقييم واحد لكل مكان وإضافة تعليق وما يصل إلى ثلاث صور. قد يؤثر تقييمك في متوسط تقييمات المستخدمين للمكان.\n\nقد يظهر للعموم فور النشر اسمك في الحساب وصورة ملفك الشخصي إن وجدت وعدد النجوم والتاريخ والتعليق والصور. وقد تظهر صورك أيضاً في معرض المكان. راجع الصورة كاملة قبل رفعها.';
+      'عليك الموافقة على هذه الشروط قبل النشر. قيّم فقط الأماكن التي جرّبتها بنفسك. يمكنك نشر تقييم واحد لكل فرع وإضافة تعليق وما يصل إلى ثلاث صور. قد يؤثر تقييمك في متوسط تقييمات المستخدمين للمكان.\n\nقد يظهر للعموم فور النشر اسمك في الحساب وصورة ملفك الشخصي إن وجدت وعدد النجوم والتاريخ والتعليق والصور. وقد تظهر صورك أيضاً في معرض المكان. راجع الصورة كاملة قبل رفعها.';
 
   @override
   String get termsCommunityTitle => 'قواعد المشاركة';
@@ -1440,4 +1441,73 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get termsChanges =>
       'سننشر الشروط المحدّثة ونبلغك بالتعديلات الجوهرية قبل سريانها ونطلب موافقتك مجدداً عند اللزوم. تخضع هذه الشروط لأنظمة المملكة العربية السعودية مع مراعاة الأحكام الإلزامية. يمكنك التواصل معنا لتسوية أي خلاف أو اللجوء إلى الجهة أو المحكمة المختصة. لا تحدّ هذه الشروط من أي حق أو مسؤولية لا يجوز استبعادها نظاماً.';
+
+  @override
+  String get branchContacts => 'التواصل مع الفرع';
+
+  @override
+  String get branchHoursAndContacts => 'ساعات العمل والتواصل';
+
+  @override
+  String get branchZoomIn => 'قرّب الخريطة أو حدّد خيارات البحث لعرض الفروع.';
+
+  @override
+  String get branchSelector => 'اختر الفرع';
+
+  @override
+  String get branchUnavailable => 'الفرع غير متاح حالياً';
+
+  @override
+  String get branchHours => 'ساعات العمل';
+
+  @override
+  String get branchClosed => 'مغلق';
+
+  @override
+  String get branchNextDay => 'اليوم التالي';
+
+  @override
+  String branchCountLabel(int count) {
+    return 'عدد الفروع $count';
+  }
+
+  @override
+  String get visitedThisBranch => 'تمت زيارة هذا الفرع من ثريا';
+
+  @override
+  String visitedOtherBranch(String name) {
+    return 'تمت مراجعة هذا المطعم من ثريا في فرع $name';
+  }
+
+  @override
+  String get branchSun => 'الأحد';
+
+  @override
+  String get branchMon => 'الإثنين';
+
+  @override
+  String get branchTue => 'الثلاثاء';
+
+  @override
+  String get branchWed => 'الأربعاء';
+
+  @override
+  String get branchThu => 'الخميس';
+
+  @override
+  String get branchFri => 'الجمعة';
+
+  @override
+  String get branchSat => 'السبت';
+
+  @override
+  String get branchAllDay => 'على مدار الساعة';
+
+  @override
+  String get branchContactError => 'تعذّر فتح وسيلة التواصل';
+
+  @override
+  String branchDistance(String distance) {
+    return '$distance كم';
+  }
 }

@@ -95,7 +95,7 @@ void main() {
     );
 
     expect(method, 'POST');
-    expect(uri?.path, '/api/restaurants/choose');
+    expect(uri?.path, '/api/v2/restaurants/choose');
     expect(body, {
       'priceLevelIds': [7, 8],
       'categoryIds': [19],

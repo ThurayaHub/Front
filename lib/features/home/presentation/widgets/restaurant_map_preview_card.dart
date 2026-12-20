@@ -33,7 +33,8 @@ class RestaurantMapPreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final language = Localizations.localeOf(context).languageCode;
-    final name = restaurant.localizedName(language);
+    final title = restaurant.localizedName(language);
+    final name = restaurant.branch?.title(title, language) ?? title;
     final description = restaurant.localizedDescription(language).trim();
     final summary = restaurant.reviewSummary;
     final cover = orderedRestaurantPhotos(restaurant.photos).firstOrNull;

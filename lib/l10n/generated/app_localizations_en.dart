@@ -1057,7 +1057,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewDuplicateError =>
-      'You have already reviewed this restaurant.';
+      'You have already reviewed this branch. You can edit your review in your account.';
 
   @override
   String get editProfileField => 'Edit';
@@ -1418,7 +1418,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get termsReviews =>
-      'You must agree to these terms before posting. Review a place only if you have firsthand experience of it. You may post one review per venue and include a comment and up to three photos. Your rating can affect the venue’s community score.\n\nYour account name, profile photo if available, rating, date, comment and photos may become public immediately. Photos may also appear in the venue’s gallery. Check the whole image before uploading it.';
+      'You must agree to these terms before posting. Review a place only if you have firsthand experience of it. You may post one review per branch and include a comment and up to three photos. Your rating can affect the venue’s community score.\n\nYour account name, profile photo if available, rating, date, comment and photos may become public immediately. Photos may also appear in the venue’s gallery. Check the whole image before uploading it.';
 
   @override
   String get termsCommunityTitle => 'Community rules';
@@ -1463,4 +1463,74 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get termsChanges =>
       'We will publish updated terms and notify you of material changes before they apply, obtaining renewed agreement where required. Saudi law governs these terms, subject to mandatory protections. You can contact us to resolve a concern or refer it to the competent authority or court. Nothing here limits rights or liability that the law does not allow us to exclude.';
+
+  @override
+  String get branchContacts => 'Contact this branch';
+
+  @override
+  String get branchHoursAndContacts => 'Hours and contact details';
+
+  @override
+  String get branchZoomIn =>
+      'Zoom in or narrow your filters to see individual branches.';
+
+  @override
+  String get branchSelector => 'Choose a branch';
+
+  @override
+  String get branchUnavailable => 'Branch currently unavailable';
+
+  @override
+  String get branchHours => 'Opening hours';
+
+  @override
+  String get branchClosed => 'Closed';
+
+  @override
+  String get branchNextDay => 'next day';
+
+  @override
+  String branchCountLabel(int count) {
+    return 'Branches · $count';
+  }
+
+  @override
+  String get visitedThisBranch => 'Thuraya visited this branch.';
+
+  @override
+  String visitedOtherBranch(String name) {
+    return 'Thuraya reviewed this restaurant at the $name branch.';
+  }
+
+  @override
+  String get branchSun => 'Sunday';
+
+  @override
+  String get branchMon => 'Monday';
+
+  @override
+  String get branchTue => 'Tuesday';
+
+  @override
+  String get branchWed => 'Wednesday';
+
+  @override
+  String get branchThu => 'Thursday';
+
+  @override
+  String get branchFri => 'Friday';
+
+  @override
+  String get branchSat => 'Saturday';
+
+  @override
+  String get branchAllDay => 'Open 24 hours';
+
+  @override
+  String get branchContactError => 'Unable to open this contact method.';
+
+  @override
+  String branchDistance(String distance) {
+    return '$distance km';
+  }
 }

@@ -9,6 +9,7 @@ import 'package:thuraya/features/home/models/restaurant_search_filters.dart';
 import 'package:thuraya/features/home/presentation/restaurant_search_controller.dart';
 import 'package:thuraya/features/home/presentation/widgets/home_design.dart';
 import 'package:thuraya/features/home/presentation/widgets/restaurant_search_result_card.dart';
+import 'package:thuraya/features/home/services/current_location_service.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 class DiscoveryLanding extends StatelessWidget {
@@ -320,7 +321,9 @@ class DiscoveryMapActions extends StatelessWidget {
 }
 
 class DiscoveryResults extends StatelessWidget {
+  final CurrentCoordinates? origin;
   const DiscoveryResults({
+    this.origin,
     super.key,
     required this.controller,
     required this.scrollController,
@@ -434,9 +437,14 @@ class DiscoveryResults extends StatelessWidget {
           }
           final venue = items[index];
           return Padding(
-            key: ValueKey(venue.id),
+            key: ValueKey(venue.markerId),
             padding: const EdgeInsets.only(bottom: AppSpacing.xs),
             child: RestaurantSearchResultCard(
+              distance: origin == null
+                  ? null
+                  : l10n.branchDistance(
+                      origin!.distanceKm(venue.latitude, venue.longitude)!,
+                    ),
               restaurant: venue,
               query: controller.filters.searchText,
               onTap: () => onVenue(venue),

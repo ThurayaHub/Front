@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:thuraya/core/auth/auth_scope.dart';
 import 'package:thuraya/core/auth/authentication_guard.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/network/api_client.dart';
+import 'package:thuraya/core/routing/app_route_names.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/core/theme/thuraya_motion.dart';
@@ -14,6 +17,7 @@ import 'package:thuraya/core/widgets/restaurant_image.dart';
 import 'package:thuraya/core/widgets/thuraya_logo.dart';
 import 'package:thuraya/core/widgets/thuraya_star_badge.dart';
 import 'package:thuraya/features/choose_restaurant/presentation/choose_restaurant_arabic_labels.dart';
+import 'package:thuraya/features/home/services/current_location_service.dart';
 import 'package:thuraya/features/restaurant_details/models/restaurant_details_dto.dart';
 import 'package:thuraya/features/restaurant_details/presentation/restaurant_detail_photo.dart';
 import 'package:thuraya/features/restaurant_details/services/restaurant_details_service.dart';
@@ -23,7 +27,9 @@ import 'package:thuraya/features/restaurant_reviews/services/restaurant_review_s
 import 'package:thuraya/features/restaurants/models/restaurant.dart';
 import 'package:thuraya/features/restaurants/models/restaurant_review.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+part 'restaurant_details_branch.dart';
 part 'restaurant_details_gallery.dart';
 part 'restaurant_details_sections.dart';
 
@@ -31,15 +37,19 @@ class RestaurantDetailsPage extends StatefulWidget {
   const RestaurantDetailsPage({
     super.key,
     required this.restaurant,
+    this.origin,
     this.detailsService,
     this.reviewService,
     this.externalActions,
-  }) : restaurantId = null,
+  }) : branchId = null,
+       restaurantId = null,
        details = null;
 
   const RestaurantDetailsPage.fromId({
     super.key,
+    this.branchId,
     required this.restaurantId,
+    this.origin,
     this.detailsService,
     this.reviewService,
     this.externalActions,
@@ -49,13 +59,17 @@ class RestaurantDetailsPage extends StatefulWidget {
   const RestaurantDetailsPage.fromDetails({
     super.key,
     required this.details,
+    this.origin,
     this.detailsService,
     this.reviewService,
     this.externalActions,
   }) : restaurant = null,
+       branchId = null,
        restaurantId = null;
 
+  final CurrentCoordinates? origin;
   final Restaurant? restaurant;
+  final int? branchId;
   final int? restaurantId;
   final RestaurantDetailsDto? details;
   final RestaurantDetailsService? detailsService;
@@ -78,6 +92,67 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
   bool? _isFavorite;
   int? _favoriteUserId;
   bool _isLoading = false;
+  bool _switching = false;
+  int? get _branchId => _details?.branch?.id ?? widget.branchId;
+
+  Future<void> _switchBranch(int id, {required bool reviewsOpen}) async {
+    final current = _details;
+    if (current == null ||
+        id == _branchId ||
+        _switching ||
+        _isUpdatingFavorite) {
+      return;
+    }
+    final generation = ++_loadGeneration;
+    final previousStatus = _reviewStatus;
+    _reviewsGeneration++;
+    setState(() => _switching = true);
+    try {
+      final next = await _detailsService.selectBranch(current, id);
+      if (!mounted || generation != _loadGeneration) return;
+      if (next.id != current.id || next.branch?.id != id) {
+        throw const FormatException();
+      }
+      setState(() {
+        _details = next;
+        _reviews = const [];
+        _reviewStatus = _ReviewStatus.idle;
+        _switching = false;
+      });
+      if (reviewsOpen) unawaited(_loadReviews());
+      if (kIsWeb && ModalRoute.of(context)?.isCurrent == true) {
+        unawaited(
+          SystemNavigator.routeInformationUpdated(
+            uri: Uri.parse(
+              AppRouteNames.restaurantDetailsFor(next.id, branchId: id),
+            ),
+            replace: true,
+          ),
+        );
+      }
+    } catch (_) {
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() => _switching = false);
+      if (previousStatus == _ReviewStatus.loading) {
+        unawaited(_loadReviews(force: true));
+      }
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.branchUnavailable),
+          action: SnackBarAction(
+            label: l10n.retry,
+            onPressed: () {
+              if (mounted && _details == current) {
+                _switchBranch(id, reviewsOpen: reviewsOpen);
+              }
+            },
+          ),
+        ),
+      );
+    }
+  }
+
   bool _isUpdatingFavorite = false;
   int _loadGeneration = 0;
   int _reviewsGeneration = 0;
@@ -124,7 +199,7 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
     final generation = ++_loadGeneration;
     if (showLoading) setState(() => _isLoading = true);
     try {
-      final details = await _detailsService.getDetails(id);
+      final details = await _detailsService.getDetails(id, branchId: _branchId);
       if (!mounted || generation != _loadGeneration) return;
       final userId = details.isFavorite == null
           ? null
@@ -147,7 +222,7 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
     final id = _restaurantId;
     if (id == null) return null;
     try {
-      final details = await _detailsService.getDetails(id);
+      final details = await _detailsService.getDetails(id, branchId: _branchId);
       if (!mounted) return null;
       final userId = details.isFavorite == null
           ? null
@@ -165,11 +240,15 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
 
   Future<void> _loadReviews({bool force = false}) async {
     final id = _restaurantId;
-    if (id == null || (!force && _reviewStatus != _ReviewStatus.idle)) return;
+    if (_switching ||
+        id == null ||
+        (!force && _reviewStatus != _ReviewStatus.idle)) {
+      return;
+    }
     final generation = ++_reviewsGeneration;
     setState(() => _reviewStatus = _ReviewStatus.loading);
     try {
-      final reviews = await _reviewService.getReviews(id);
+      final reviews = await _reviewService.getReviews(id, branchId: _branchId);
       if (!mounted || generation != _reviewsGeneration) return;
       setState(() {
         _reviews = reviews.where((r) => r.isPublished).toList(growable: false);
@@ -208,7 +287,10 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
         throw const ApiException('Restaurant details unavailable.');
       }
       if (_favoriteUserId != userId || _isFavorite == null) {
-        details = await _detailsService.getDetails(details.id);
+        details = await _detailsService.getDetails(
+          details.id,
+          branchId: _branchId,
+        );
         if (!mounted) return;
         _details = details;
         _isFavorite = details.isFavorite;
@@ -252,6 +334,7 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
     try {
       await _externalActions.shareRestaurant(
         details,
+        language: Localizations.localeOf(context).languageCode,
         sharePositionOrigin: origin,
       );
     } catch (_) {
@@ -261,12 +344,19 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
 
   Future<void> _writeReview(_ViewData restaurant) async {
     final id = _restaurantId;
-    if (id == null) return;
+    final branchId = _branchId;
+    final name =
+        _details?.branch?.title(
+          restaurant.name,
+          Localizations.localeOf(context).languageCode,
+        ) ??
+        restaurant.name;
+    if (id == null || _switching) return;
     try {
       final created = await AuthenticationGuard.requireAuthentication<bool>(
         context,
         () async {
-          if (!mounted) return false;
+          if (!mounted || _branchId != branchId) return false;
           return await showModalBottomSheet<bool>(
                 context: context,
                 isScrollControlled: true,
@@ -276,10 +366,11 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
                   borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
                 ),
                 builder: (_) => CreateRestaurantReviewSheet(
-                  restaurantName: restaurant.name,
+                  restaurantName: name,
                   onSubmitWithPhotos: (stars, comment, photos) =>
                       _reviewService.createReviewWithPhotos(
                         restaurantId: id,
+                        branchId: branchId,
                         stars: stars,
                         comment: comment,
                         photos: photos,
@@ -287,6 +378,7 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
                   onSubmit: (stars, comment) async {
                     await _reviewService.createReview(
                       restaurantId: id,
+                      branchId: branchId,
                       stars: stars,
                       comment: comment,
                     );
@@ -296,7 +388,7 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
               false;
         },
       );
-      if (created == true && mounted) {
+      if (created == true && mounted && branchId == _branchId && !_switching) {
         await _loadDetails();
         if (!mounted) return;
         unawaited(_loadReviews(force: true));
@@ -339,6 +431,7 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
         ? _ViewData.fromDetails(
             _details!,
             Localizations.localeOf(context).languageCode,
+            switching: _switching,
           )
         : widget.restaurant == null
         ? null
@@ -349,18 +442,25 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
         onRetry: () => _loadDetails(showLoading: true),
       );
     }
-    return _DetailsView(
-      restaurant: data,
-      reviews: _reviews,
-      reviewStatus: _reviewStatus,
-      isFavorite: _isFavorite ?? false,
-      updatingFavorite: _isUpdatingFavorite,
-      onFavorite: _favorite,
-      onDirections: _directions,
-      onShare: _share,
-      onWriteReview: () => _writeReview(data),
-      onOpenMenu: _openMenu,
-      onLoadReviews: _loadReviews,
+    return AbsorbPointer(
+      absorbing: _switching,
+      child: _DetailsView(
+        origin: widget.origin,
+        details: _details,
+        switching: _switching,
+        onSwitch: _switchBranch,
+        restaurant: data,
+        reviews: _switching ? const [] : _reviews,
+        reviewStatus: _reviewStatus,
+        isFavorite: _isFavorite ?? false,
+        updatingFavorite: _isUpdatingFavorite,
+        onFavorite: _favorite,
+        onDirections: _directions,
+        onShare: _share,
+        onWriteReview: () => _writeReview(data),
+        onOpenMenu: _openMenu,
+        onLoadReviews: _loadReviews,
+      ),
     );
   }
 }
@@ -368,7 +468,17 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
 enum _DetailsTab { thuraya, menu, reviews, photos }
 
 class _DetailsView extends StatefulWidget {
+  final RestaurantDetailsDto? details;
+  final void Function(int id, {required bool reviewsOpen}) onSwitch;
+  final bool switching;
+
+  final CurrentCoordinates? origin;
+
   const _DetailsView({
+    required this.origin,
+    required this.details,
+    required this.onSwitch,
+    required this.switching,
     required this.restaurant,
     required this.reviews,
     required this.reviewStatus,
@@ -509,6 +619,18 @@ class _DetailsViewState extends State<_DetailsView>
                 ),
                 SliverToBoxAdapter(
                   child: _Identity(
+                    branchPanel: widget.details?.branch == null
+                        ? null
+                        : _BranchPanel(
+                            origin: widget.origin,
+                            details: widget.details!,
+                            onSwitch: (id) => widget.onSwitch(
+                              id,
+                              reviewsOpen:
+                                  _tabs.index == _DetailsTab.reviews.index,
+                            ),
+                            switching: widget.switching,
+                          ),
                     data: data,
                     gutter: gutter,
                     onReviews: () => _select(_DetailsTab.reviews),
@@ -640,21 +762,33 @@ class _DetailsViewState extends State<_DetailsView>
               body: TabBarView(
                 controller: _tabs,
                 children: [
-                  _ThurayaSection(data: data, gutter: gutter),
+                  _ThurayaSection(
+                    data: data,
+                    gutter: gutter,
+                    details: widget.details,
+                  ),
                   _Menu(
                     content: data.content,
                     gutter: gutter,
                     onOpenMenu: widget.onOpenMenu,
                   ),
-                  _Reviews(
-                    data: data,
+                  if (widget.switching)
+                    const Center(child: CircularProgressIndicator())
+                  else
+                    _Reviews(
+                      branchId: widget.details?.branch?.id,
+                      data: data,
+                      gutter: gutter,
+                      reviews: widget.reviews,
+                      status: widget.reviewStatus,
+                      onRetry: () => widget.onLoadReviews(force: true),
+                      onWriteReview: widget.onWriteReview,
+                    ),
+                  _Photos(
+                    photos: photos,
                     gutter: gutter,
-                    reviews: widget.reviews,
-                    status: widget.reviewStatus,
-                    onRetry: () => widget.onLoadReviews(force: true),
-                    onWriteReview: widget.onWriteReview,
+                    branchId: widget.details?.branch?.id,
                   ),
-                  _Photos(photos: photos, gutter: gutter),
                 ],
               ),
             );
@@ -690,7 +824,9 @@ class _TabsHeader extends SliverPersistentHeaderDelegate {
 }
 
 class _Identity extends StatelessWidget {
+  final Widget? branchPanel;
   const _Identity({
+    this.branchPanel,
     required this.data,
     required this.gutter,
     required this.onReviews,
@@ -738,6 +874,7 @@ class _Identity extends StatelessWidget {
               style: context.styles.detailsMetadata,
             ),
           ],
+          ?branchPanel,
           if (data.neighborhood.isNotEmpty || data.price.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
             Wrap(
@@ -1017,7 +1154,11 @@ class _ViewData {
     this.content,
   });
 
-  factory _ViewData.fromDetails(RestaurantDetailsDto value, String language) {
+  factory _ViewData.fromDetails(
+    RestaurantDetailsDto value,
+    String language, {
+    bool switching = false,
+  }) {
     final directions = Uri.tryParse(value.googleMapsUrl.trim());
     final content = value.content;
     return _ViewData(
@@ -1058,12 +1199,12 @@ class _ViewData {
           ),
         for (final dish in content?.dishes ?? const <RestaurantDishDto>[])
           ...dish.photos.map(_PhotoData.fromMedia),
-        ...value.communityPhotos.map(_PhotoData.fromMedia),
+        if (!switching) ...value.communityPhotos.map(_PhotoData.fromMedia),
       ]),
-      userRating: value.reviewSummary.reviewCount > 0
+      userRating: !switching && value.reviewSummary.reviewCount > 0
           ? value.reviewSummary.userRatingAverage?.clamp(0, 5)
           : null,
-      reviewCount: value.reviewSummary.reviewCount,
+      reviewCount: switching ? 0 : value.reviewSummary.reviewCount,
       hasStar: value.hasThurayaStar,
       thurayaRating: value.reviewSummary.adminRatingCount > 0
           ? value.reviewSummary.adminRatingAverage?.clamp(0, 5)

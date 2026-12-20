@@ -531,7 +531,9 @@ class HomeResultsFeedback extends StatelessWidget {
       return const SizedBox.shrink();
     }
     void retry() => controller.search(force: true);
-    final action = error
+    final action = controller.needsZoom
+        ? null
+        : error
         ? retry
         : (controller.filters.isActive || controller.isAreaSearch
               ? onClear
@@ -560,7 +562,11 @@ class HomeResultsFeedback extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 3),
                     child: Icon(
-                      error ? Icons.wifi_off_rounded : Icons.search_off_rounded,
+                      controller.needsZoom
+                          ? Icons.zoom_in_rounded
+                          : error
+                          ? Icons.wifi_off_rounded
+                          : Icons.search_off_rounded,
                       color: context.colors.textSecondary,
                       size: 23,
                     ),
@@ -571,7 +577,9 @@ class HomeResultsFeedback extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          error
+                          controller.needsZoom
+                              ? l10n.branchZoomIn
+                              : error
                               ? l10n.searchResultsError
                               : l10n.noSearchResultsTitle,
                           style: context.styles.homeCardTitle.copyWith(

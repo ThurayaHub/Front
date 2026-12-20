@@ -1949,7 +1949,7 @@ abstract class AppLocalizations {
   /// No description provided for @reviewDuplicateError.
   ///
   /// In en, this message translates to:
-  /// **'You have already reviewed this restaurant.'**
+  /// **'You have already reviewed this branch. You can edit your review in your account.'**
   String get reviewDuplicateError;
 
   /// No description provided for @editProfileField.
@@ -2597,7 +2597,7 @@ abstract class AppLocalizations {
   /// No description provided for @termsReviews.
   ///
   /// In en, this message translates to:
-  /// **'You must agree to these terms before posting. Review a place only if you have firsthand experience of it. You may post one review per venue and include a comment and up to three photos. Your rating can affect the venue’s community score.\n\nYour account name, profile photo if available, rating, date, comment and photos may become public immediately. Photos may also appear in the venue’s gallery. Check the whole image before uploading it.'**
+  /// **'You must agree to these terms before posting. Review a place only if you have firsthand experience of it. You may post one review per branch and include a comment and up to three photos. Your rating can affect the venue’s community score.\n\nYour account name, profile photo if available, rating, date, comment and photos may become public immediately. Photos may also appear in the venue’s gallery. Check the whole image before uploading it.'**
   String get termsReviews;
 
   /// No description provided for @termsCommunityTitle.
@@ -2671,6 +2671,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We will publish updated terms and notify you of material changes before they apply, obtaining renewed agreement where required. Saudi law governs these terms, subject to mandatory protections. You can contact us to resolve a concern or refer it to the competent authority or court. Nothing here limits rights or liability that the law does not allow us to exclude.'**
   String get termsChanges;
+
+  /// No description provided for @branchContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact this branch'**
+  String get branchContacts;
+
+  /// No description provided for @branchHoursAndContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours and contact details'**
+  String get branchHoursAndContacts;
+
+  /// No description provided for @branchZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in or narrow your filters to see individual branches.'**
+  String get branchZoomIn;
+
+  /// No description provided for @branchSelector.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a branch'**
+  String get branchSelector;
+
+  /// No description provided for @branchUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch currently unavailable'**
+  String get branchUnavailable;
+
+  /// No description provided for @branchHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening hours'**
+  String get branchHours;
+
+  /// No description provided for @branchClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get branchClosed;
+
+  /// No description provided for @branchNextDay.
+  ///
+  /// In en, this message translates to:
+  /// **'next day'**
+  String get branchNextDay;
+
+  /// No description provided for @branchCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Branches · {count}'**
+  String branchCountLabel(int count);
+
+  /// No description provided for @visitedThisBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Thuraya visited this branch.'**
+  String get visitedThisBranch;
+
+  /// No description provided for @visitedOtherBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Thuraya reviewed this restaurant at the {name} branch.'**
+  String visitedOtherBranch(String name);
+
+  /// No description provided for @branchSun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunday'**
+  String get branchSun;
+
+  /// No description provided for @branchMon.
+  ///
+  /// In en, this message translates to:
+  /// **'Monday'**
+  String get branchMon;
+
+  /// No description provided for @branchTue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tuesday'**
+  String get branchTue;
+
+  /// No description provided for @branchWed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wednesday'**
+  String get branchWed;
+
+  /// No description provided for @branchThu.
+  ///
+  /// In en, this message translates to:
+  /// **'Thursday'**
+  String get branchThu;
+
+  /// No description provided for @branchFri.
+  ///
+  /// In en, this message translates to:
+  /// **'Friday'**
+  String get branchFri;
+
+  /// No description provided for @branchSat.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturday'**
+  String get branchSat;
+
+  /// No description provided for @branchAllDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Open 24 hours'**
+  String get branchAllDay;
+
+  /// No description provided for @branchContactError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to open this contact method.'**
+  String get branchContactError;
+
+  /// No description provided for @branchDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} km'**
+  String branchDistance(String distance);
 }
 
 class _AppLocalizationsDelegate

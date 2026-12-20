@@ -1,3 +1,4 @@
+import 'package:thuraya/features/restaurant_details/models/branch.dart';
 import 'package:thuraya/features/restaurant_details/models/restaurant_details_dto.dart';
 
 class ChooseRestaurantRequest {
@@ -20,6 +21,7 @@ class ChooseRestaurantRequest {
 
 class ChooseRestaurantResponseDto {
   const ChooseRestaurantResponseDto({
+    this.branch,
     required this.id,
     required this.name,
     required this.nameArabic,
@@ -41,6 +43,7 @@ class ChooseRestaurantResponseDto {
     required this.categories,
   });
 
+  final BranchLabel? branch;
   final int id;
   final String name;
   final String? nameArabic;
@@ -63,6 +66,7 @@ class ChooseRestaurantResponseDto {
 
   factory ChooseRestaurantResponseDto.fromJson(Map<String, dynamic> json) {
     return ChooseRestaurantResponseDto(
+      branch: BranchLabel.fromSummary(json),
       id: _requiredNumber(json, 'id').toInt(),
       name: _requiredString(json, 'name'),
       nameArabic: json['nameArabic'] as String?,

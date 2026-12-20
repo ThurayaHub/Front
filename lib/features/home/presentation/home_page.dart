@@ -14,7 +14,9 @@ import 'package:thuraya/features/home/presentation/widgets/discovery_content.dar
 import 'package:thuraya/features/home/presentation/widgets/home_controls.dart';
 import 'package:thuraya/features/home/presentation/widgets/restaurant_filter_sheet.dart';
 import 'package:thuraya/features/home/presentation/widgets/thuraya_map.dart';
+import 'package:thuraya/features/home/services/current_location_service.dart';
 import 'package:thuraya/features/home/services/recent_restaurant_searches.dart';
+import 'package:thuraya/features/home/services/restaurant_map_session_cache.dart';
 import 'package:thuraya/features/restaurant_details/services/restaurant_details_service.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
@@ -34,7 +36,7 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   static const _searchDelay = Duration(milliseconds: 300);
 
   late final RestaurantSearchController _controller;
@@ -44,6 +46,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _saveHistory = Future<void>.value();
   int _historyRevision = 0;
   Timer? _debounce;
+  CurrentCoordinates? _origin;
   RestaurantMapMarker? _selectedRestaurant;
   bool _openingDetails = false;
 
@@ -52,9 +55,22 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     _controller = widget.controller ?? RestaurantSearchController();
     _searchInput = TextEditingController(text: _controller.filters.searchText);
+    WidgetsBinding.instance.addObserver(this);
+    RestaurantMapSessionCache.revision.addListener(_refreshLocations);
     _resultsScroll.addListener(_loadMoreNearEnd);
     unawaited(_controller.initialize());
     unawaited(_restoreHistory());
+  }
+
+  void _refreshLocations() {
+    if (mounted) _controller.refreshAfterReview();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _controller.resultsAreStale) {
+      _refreshLocations();
+    }
   }
 
   Future<void> _restoreHistory() async {
@@ -250,8 +266,13 @@ class _HomePageState extends State<HomePage> {
     if (_controller.isDiscovering) _rememberQuery();
     try {
       await Navigator.of(context).pushNamed(
-        AppRouteNames.restaurantDetailsFor(venue.id),
-        arguments: venue.id,
+        AppRouteNames.restaurantDetailsFor(
+          venue.id,
+          branchId: venue.branch?.id,
+        ),
+        arguments: venue.branch == null
+            ? venue.id
+            : RestaurantTarget(venue.id, venue.branch!.id, origin: _origin),
       );
     } finally {
       _openingDetails = false;
@@ -259,13 +280,15 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _onMapSelectionChanged(RestaurantMapMarker? venue) {
-    if (_selectedRestaurant?.id == venue?.id) return;
+    if (_selectedRestaurant?.markerId == venue?.markerId) return;
     setState(() => _selectedRestaurant = venue);
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    RestaurantMapSessionCache.revision.removeListener(_refreshLocations);
     _resultsScroll.dispose();
     _searchInput.dispose();
     if (widget.controller == null) _controller.dispose();
@@ -434,6 +457,8 @@ class _HomePageState extends State<HomePage> {
                             enabled: !list,
                             child: Builder(
                               builder: (bodyContext) => ThurayaMap(
+                                onLocation: (position) =>
+                                    setState(() => _origin = position),
                                 region: _controller.region,
                                 restaurants: _controller.results,
                                 selectedRestaurant: _selectedRestaurant,
@@ -473,6 +498,7 @@ class _HomePageState extends State<HomePage> {
                                     onArea: _searchThisArea,
                                   )
                                 : DiscoveryResults(
+                                    origin: _origin,
                                     controller: _controller,
                                     scrollController: _resultsScroll,
                                     onVenue: _openVenue,

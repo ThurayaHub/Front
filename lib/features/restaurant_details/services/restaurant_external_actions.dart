@@ -66,19 +66,27 @@ class RestaurantExternalActions {
 
   Future<void> shareRestaurant(
     RestaurantDetailsDto restaurant, {
+    String language = 'en',
     Rect? sharePositionOrigin,
   }) {
-    final address = restaurant.address.trim();
+    final address =
+        (language == 'ar'
+                ? restaurant.branch?.addressArabic ?? restaurant.address
+                : restaurant.address)
+            .trim();
+    final name = restaurant.localizedName(language);
+    final branch = restaurant.branch?.label(language);
     final mapsUrl = restaurant.googleMapsUrl.trim();
     final text = [
-      restaurant.name.trim(),
+      name,
+      if (branch != null && branch.isNotEmpty) branch,
       if (address.isNotEmpty) address,
       if (mapsUrl.isNotEmpty) mapsUrl,
     ].join('\n');
 
     return SharePlus.instance.share(
       ShareParams(
-        subject: restaurant.name.trim(),
+        subject: name,
         text: text,
         sharePositionOrigin: sharePositionOrigin,
       ),

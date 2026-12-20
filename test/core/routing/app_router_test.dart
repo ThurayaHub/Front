@@ -4,6 +4,20 @@ import 'package:thuraya/core/routing/app_route_names.dart';
 import 'package:thuraya/core/routing/app_router.dart';
 
 void main() {
+  test(
+    'a branch deep link survives restart and conflicting parents are rejected',
+    () {
+      const path = '/restaurant-details?id=42&branchId=108';
+      final route = AppRouter.onGenerateRoute(const RouteSettings(name: path));
+      expect(route.settings.name, path);
+      expect(route.settings.arguments, 42);
+      final mismatch = AppRouter.onGenerateRoute(
+        const RouteSettings(name: path, arguments: RestaurantTarget(7, 108)),
+      );
+      expect(mismatch.settings.name, isNot(path));
+    },
+  );
+
   test('restaurant details URL keeps a restart-safe restaurant ID', () {
     final route = AppRouter.onGenerateRoute(
       const RouteSettings(name: AppRouteNames.restaurantDetails, arguments: 42),

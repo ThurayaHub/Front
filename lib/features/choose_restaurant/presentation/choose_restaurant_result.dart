@@ -32,9 +32,10 @@ class _ChooseRestaurantResultState extends State<ChooseRestaurantResult> {
     final selection = widget.recommendation.selection;
     final details = widget.recommendation.details;
     final localizedDetailsName = details?.localizedName(language).trim() ?? '';
-    final name = localizedDetailsName.isEmpty
+    final title = localizedDetailsName.isEmpty
         ? selection.localizedName(language)
         : localizedDetailsName;
+    final name = selection.branch?.title(title, language) ?? title;
     final cover = details == null
         ? null
         : orderedRestaurantPhotos(details.photos).firstOrNull;
@@ -216,7 +217,10 @@ class _ChooseRestaurantResultState extends State<ChooseRestaurantResult> {
           key: const ValueKey('choose-view-restaurant'),
           style: ThurayaResultReveal.primaryActionStyle(context),
           onPressed: () => Navigator.of(context).pushNamed(
-            AppRouteNames.restaurantDetailsFor(selection.id),
+            AppRouteNames.restaurantDetailsFor(
+              selection.id,
+              branchId: selection.branch?.id,
+            ),
             arguments: details ?? selection.id,
           ),
           child: Text(l10n.phase4ViewDetails),

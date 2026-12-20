@@ -137,7 +137,10 @@ class _TrendingPageState extends State<TrendingPage> {
                 restaurant.neighborhoodId,
               ),
               onTap: () => Navigator.of(context).pushNamed(
-                AppRouteNames.restaurantDetailsFor(restaurant.id),
+                AppRouteNames.restaurantDetailsFor(
+                  restaurant.id,
+                  branchId: restaurant.branch?.id,
+                ),
                 arguments: restaurant.id,
               ),
             );
@@ -321,7 +324,11 @@ class _TrendingCard extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                restaurant.name,
+                                restaurant.branch?.title(
+                                      restaurant.name,
+                                      l10n.localeName,
+                                    ) ??
+                                    restaurant.name,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: context.styles.homeCardTitle,

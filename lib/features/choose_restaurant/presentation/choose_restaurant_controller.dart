@@ -161,9 +161,17 @@ class ChooseRestaurantController extends ChangeNotifier {
     recommendationStatus = RecommendationStatus.success;
     _notify();
     try {
-      final details = await _detailsLoader(selection.id);
+      final details = _ownedDetailsService == null
+          ? await _detailsLoader(selection.id)
+          : await _ownedDetailsService!.getDetails(
+              selection.id,
+              branchId: selection.branch?.id,
+            );
       if (_disposed || generation != _recommendationGeneration) return;
-      if (details.id != selection.id) return;
+      if (details.id != selection.id ||
+          details.branch?.id != selection.branch?.id) {
+        return;
+      }
       recommendation = ChooseRestaurantRecommendation(
         selection: selection,
         details: details,

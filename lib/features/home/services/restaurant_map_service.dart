@@ -6,6 +6,10 @@ import 'package:thuraya/features/home/models/restaurant_search_filters.dart';
 import 'package:thuraya/features/home/models/supported_map_region.dart';
 import 'package:thuraya/features/home/services/restaurant_map_session_cache.dart';
 
+class MapDensityException implements Exception {
+  const MapDensityException();
+}
+
 abstract interface class RestaurantSearchGateway {
   Future<List<RestaurantMapMarker>> loadViewport(
     RestaurantSearchFilters filters,
@@ -54,7 +58,7 @@ class RestaurantMapService
     if (_hasPagedSummaries) {
       try {
         final data = await _apiClient.postResultData(
-          '/api/restaurants/search/page',
+          '/api/v2/restaurants/search/page',
           body: body,
         );
         return RestaurantSearchPage.fromData(data);
@@ -66,7 +70,7 @@ class RestaurantMapService
 
     // Keep cursor pagination available while the backend is being upgraded.
     final data = await _apiClient.postResultData(
-      '/api/restaurants/map/search',
+      '/api/v2/restaurants/map/search',
       body: body,
     );
     final page = RestaurantSearchPage.fromData(data);
@@ -109,11 +113,11 @@ class RestaurantMapService
     ) {
       final awards = {
         for (final venue in loaded[0])
-          if (venue.hasThurayaStar) venue.id: venue,
+          if (venue.hasThurayaStar) venue.markerId: venue,
       };
       return [
         for (final summary in loaded[1])
-          if (summary.hasThurayaStar && awards.remove(summary.id) != null)
+          if (summary.hasThurayaStar && awards.remove(summary.markerId) != null)
             summary,
         ...awards.values,
       ];
@@ -137,7 +141,7 @@ class RestaurantMapService
           : await _getMapPage(bounds, afterId: afterId);
       stopwatch.stop();
       for (final marker in page.items) {
-        markersById[marker.id] = marker;
+        markersById[marker.markerId] = marker;
       }
       if (kDebugMode) {
         debugPrint(
@@ -150,14 +154,12 @@ class RestaurantMapService
       if (nextAfterId == null) {
         return markersById.values.toList(growable: false);
       }
-      if (nextAfterId == afterId) {
+      if (nextAfterId <= (afterId ?? 0)) {
         throw const ApiException('The restaurant map page cursor is invalid.');
       }
       afterId = nextAfterId;
     }
-    throw const ApiException(
-      'The restaurant map area is too dense to load safely.',
-    );
+    throw const MapDensityException();
   }
 
   Future<RestaurantSearchPage> _getMapPage(
@@ -165,7 +167,7 @@ class RestaurantMapService
     int? afterId,
   }) async {
     final data = await _apiClient.getResultData(
-      '/api/restaurants/map',
+      '/api/v2/restaurants/map',
       queryParameters: RestaurantMapBounds(
         north: bounds.northeastLatitude,
         south: bounds.southwestLatitude,
@@ -185,7 +187,7 @@ class RestaurantMapService
     if (afterId != null) body['afterId'] = afterId;
     try {
       final data = await _apiClient.postResultData(
-        '/api/restaurants/map/search',
+        '/api/v2/restaurants/map/search',
         body: body,
       );
       return RestaurantSearchPage.fromData(data);
@@ -193,7 +195,7 @@ class RestaurantMapService
       // Keeps the app usable while frontend and backend releases overlap.
       if (error.statusCode != 404 || afterId != null) rethrow;
       final legacyData = await _apiClient.postResultData(
-        '/api/restaurants/search',
+        '/api/v2/restaurants/search',
         body: body,
       );
       return RestaurantSearchPage.fromData(legacyData);
@@ -211,7 +213,7 @@ class RestaurantMapService
     required int limit,
   }) async {
     final data = await _apiClient.postResultData(
-      '/api/restaurants/search',
+      '/api/v2/restaurants/search',
       body: filters.toJson(bounds, limit: limit),
     );
     if (data is! List) {
@@ -251,7 +253,8 @@ class RestaurantSearchPage {
       nextAfterId = null;
     } else if (data is Map) {
       rawItems = data['items'];
-      nextAfterId = (data['nextAfterId'] as num?)?.toInt();
+      nextAfterId = ((data['nextAfterBranchId'] ?? data['nextAfterId']) as num?)
+          ?.toInt();
     } else {
       throw const ApiException('The restaurant marker response is invalid.');
     }

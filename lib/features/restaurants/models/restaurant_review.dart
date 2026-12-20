@@ -3,6 +3,7 @@ import 'package:thuraya/features/restaurant_details/models/restaurant_details_dt
 class RestaurantReview {
   const RestaurantReview({
     required this.id,
+    this.branchId,
     required this.restaurantId,
     this.userId,
     required this.reviewerName,
@@ -31,6 +32,7 @@ class RestaurantReview {
 
     return RestaurantReview(
       id: id.toInt(),
+      branchId: (json["branchId"] as num?)?.toInt(),
       restaurantId: restaurantId.toInt(),
       userId: (json['userId'] as num?)?.toInt(),
       reviewerName: reviewerName,
@@ -47,6 +49,7 @@ class RestaurantReview {
   }
 
   final int id;
+  final int? branchId;
   final int restaurantId;
   final int? userId;
   final String reviewerName;

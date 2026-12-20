@@ -1,3 +1,5 @@
+import 'package:thuraya/features/restaurant_details/models/branch.dart';
+
 class ProfileSummaryDto {
   const ProfileSummaryDto({
     required this.userId,
@@ -152,7 +154,10 @@ class EmailVerificationDto {
 
 class ProfileFavoriteRestaurantDto {
   const ProfileFavoriteRestaurantDto({
+    this.available = true,
+    this.branch,
     required this.restaurantId,
+    this.branchCount = 1,
     required this.nameEn,
     required this.nameAr,
     required this.mainPhotoUrl,
@@ -165,7 +170,10 @@ class ProfileFavoriteRestaurantDto {
     required this.hasThurayaStar,
   });
 
+  final bool available;
+  final BranchLabel? branch;
   final int restaurantId;
+  final int branchCount;
   final String nameEn;
   final String? nameAr;
   final String? mainPhotoUrl;
@@ -179,7 +187,10 @@ class ProfileFavoriteRestaurantDto {
 
   factory ProfileFavoriteRestaurantDto.fromJson(Map<String, dynamic> json) {
     return ProfileFavoriteRestaurantDto(
+      available: json["available"] != false,
+      branch: BranchLabel.fromSummary(json),
       restaurantId: _requiredInt(json, 'restaurantId'),
+      branchCount: json['branchCount'] as int? ?? 1,
       nameEn: _requiredString(json, 'nameEn'),
       nameAr: json['nameAr'] as String?,
       mainPhotoUrl: json['mainPhotoUrl'] as String?,
@@ -209,6 +220,8 @@ class ProfileFavoriteRestaurantDto {
 class ProfileReviewDto {
   const ProfileReviewDto({
     required this.reviewId,
+    this.available = true,
+    this.branch,
     required this.restaurantId,
     required this.restaurantNameEn,
     required this.restaurantNameAr,
@@ -220,6 +233,8 @@ class ProfileReviewDto {
   });
 
   final int reviewId;
+  final bool available;
+  final BranchLabel? branch;
   final int restaurantId;
   final String restaurantNameEn;
   final String? restaurantNameAr;
@@ -232,6 +247,8 @@ class ProfileReviewDto {
   factory ProfileReviewDto.fromJson(Map<String, dynamic> json) {
     return ProfileReviewDto(
       reviewId: _requiredInt(json, 'reviewId'),
+      available: json["available"] != false,
+      branch: BranchLabel.fromSummary(json),
       restaurantId: _requiredInt(json, 'restaurantId'),
       restaurantNameEn: _requiredString(json, 'restaurantNameEn'),
       restaurantNameAr: json['restaurantNameAr'] as String?,

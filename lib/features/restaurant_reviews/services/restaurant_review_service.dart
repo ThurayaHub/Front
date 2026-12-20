@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:thuraya/core/network/api_client.dart';
+import 'package:thuraya/features/home/services/restaurant_map_session_cache.dart';
 import 'package:thuraya/features/restaurants/models/restaurant_review.dart';
 
 class RestaurantReviewService {
@@ -14,11 +15,37 @@ class RestaurantReviewService {
   static const maximumPhotos = 3;
   static const maximumPhotoBytes = 5 * 1024 * 1024;
 
-  Future<List<RestaurantReview>> getReviews(int restaurantId) async {
+  Map<String, String> _query(int? branchId) => {
+    if (branchId != null) 'branchId': '$branchId',
+  };
+
+  // Older servers silently ignore unknown query parameters. Fail closed before sending media or a rating.
+  Future<void> _checkSupport(int? branchId) async {
+    if (branchId == null) return;
+    final data = await _apiClient.getResultData(
+      '/api/v2/restaurants/capabilities',
+    );
+    if (data is! Map || data['branchReviews'] != true) {
+      throw const ApiException('Branch reviews are unavailable.');
+    }
+  }
+
+  Future<List<RestaurantReview>> getReviews(
+    int restaurantId, {
+    int? branchId,
+  }) async {
     final data = await _apiClient.getResultData(
       '/api/restaurants/$restaurantId/user-reviews',
+      queryParameters: _query(branchId),
     );
-    if (data is! List) {
+    if (data is! List ||
+        (branchId != null &&
+            data.any(
+              (item) =>
+                  item is! Map ||
+                  item['branchId'] != branchId ||
+                  item['restaurantId'] != restaurantId,
+            ))) {
       throw const ApiException('The restaurant reviews response is invalid.');
     }
 
@@ -38,37 +65,46 @@ class RestaurantReviewService {
 
   Future<void> createReview({
     required int restaurantId,
+    int? branchId,
     required int stars,
     required String comment,
   }) async {
+    await _checkSupport(branchId);
     final normalizedComment = comment.trim();
     await _apiClient.postResultData(
       '/api/restaurants/$restaurantId/user-reviews',
+      queryParameters: _query(branchId),
       body: <String, Object?>{
         'stars': stars,
         'comment': normalizedComment.isEmpty ? null : normalizedComment,
       },
     );
+    RestaurantMapSessionCache.invalidate();
   }
 
   Future<void> updateReview({
     required int restaurantId,
+    int? branchId,
     required int reviewId,
     required int stars,
     required String comment,
   }) async {
+    await _checkSupport(branchId);
     final normalizedComment = comment.trim();
     await _apiClient.putResultData(
       '/api/restaurants/$restaurantId/user-reviews/$reviewId',
+      queryParameters: _query(branchId),
       body: {
         'stars': stars,
         'comment': normalizedComment.isEmpty ? null : normalizedComment,
       },
     );
+    RestaurantMapSessionCache.invalidate();
   }
 
   Future<void> createReviewWithPhotos({
     required int restaurantId,
+    int? branchId,
     required int stars,
     required String comment,
     required List<XFile> photos,
@@ -85,9 +121,11 @@ class RestaurantReviewService {
         return (name: photo.name, bytes: await photo.readAsBytes());
       }),
     );
+    await _checkSupport(branchId);
     final normalizedComment = comment.trim();
     await _apiClient.postMultipartResultData(
       '/api/restaurants/$restaurantId/user-reviews/with-photos',
+      queryParameters: _query(branchId),
       timeout: const Duration(seconds: 45),
       fields: {
         'stars': stars.toString(),
@@ -102,6 +140,7 @@ class RestaurantReviewService {
           ),
       ],
     );
+    RestaurantMapSessionCache.invalidate();
   }
 
   void close() {

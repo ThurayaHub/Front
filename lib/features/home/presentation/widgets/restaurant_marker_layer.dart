@@ -290,8 +290,8 @@ abstract final class RestaurantMarkerLayer {
               _pointFilter,
               [
                 '!=',
-                ['get', 'restaurantId'],
-                restaurant.id,
+                ['get', 'branchId'],
+                restaurant.markerId,
               ],
             ],
     );
@@ -343,13 +343,14 @@ abstract final class RestaurantMarkerLayer {
       for (final restaurant in restaurants)
         <String, dynamic>{
           'type': 'Feature',
-          'id': restaurant.id,
+          'id': restaurant.markerId,
           'geometry': <String, dynamic>{
             'type': 'Point',
             'coordinates': [restaurant.longitude, restaurant.latitude],
           },
           'properties': <String, dynamic>{
             'restaurantId': restaurant.id,
+            'branchId': restaurant.markerId,
             'name': restaurant.localizedName(languageCode),
             'placeType': restaurant.placeType.name,
             'sortKey': restaurant.hasThurayaStar ? 0 : 1,

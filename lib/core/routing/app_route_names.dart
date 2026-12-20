@@ -1,3 +1,20 @@
+import 'package:thuraya/features/home/services/current_location_service.dart';
+import 'package:thuraya/features/restaurant_details/models/restaurant_details_dto.dart';
+
+/// The origin is available only in memory and is never encoded in a URL.
+class RestaurantTarget {
+  const RestaurantTarget(
+    this.restaurantId,
+    this.branchId, {
+    this.origin,
+    this.details,
+  });
+  final int restaurantId;
+  final int branchId;
+  final CurrentCoordinates? origin;
+  final RestaurantDetailsDto? details;
+}
+
 abstract final class AppRouteNames {
   static const String home = '/';
   static const String login = '/login';
@@ -13,8 +30,11 @@ abstract final class AppRouteNames {
   static const String wheel = '/wheel';
   static const String chooseRestaurant = '/choose-restaurant';
 
-  static String restaurantDetailsFor(int restaurantId) => Uri(
+  static String restaurantDetailsFor(int restaurantId, {int? branchId}) => Uri(
     path: restaurantDetails,
-    queryParameters: {'id': restaurantId.toString()},
+    queryParameters: {
+      'id': restaurantId.toString(),
+      if (branchId != null) 'branchId': branchId.toString(),
+    },
   ).toString();
 }

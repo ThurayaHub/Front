@@ -24,6 +24,148 @@ import 'package:thuraya/l10n/generated/app_localizations.dart';
 import '../../../fixtures/restaurant_details_fixture.dart';
 
 void main() {
+  for (final arabic in [true, false]) {
+    testWidgets(
+      'branch selector updates the visit and keeps the parent (Arabic $arabic)',
+      (tester) async {
+        tester.view.physicalSize = Size(arabic ? 360 : 460, 960);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        const labels = [
+          {'id': 10, 'name': 'Al-Rabie', 'nameArabic': 'الربيع'},
+          {
+            'id': 20,
+            'name': 'Al-Murooj',
+            'nameArabic': 'المروج',
+            'address': 'North Road',
+            'addressArabic': 'طريق الشمال',
+            'latitude': 24.7,
+            'longitude': 46.7,
+          },
+        ];
+        RestaurantDetailsDto location(int index) =>
+            RestaurantDetailsDto.fromJson({
+              ...restaurantDetailsData,
+              'branch': labels[index],
+              'branches': labels,
+              'visitedBranch': labels.first,
+              'address': labels[index]['address'] ?? 'Street $index',
+            });
+        final service = _TestRestaurantDetailsService(
+          (id) async => location(1),
+        );
+        await tester.pumpWidget(
+          _testPreloadedApp(
+            details: location(0),
+            detailsService: service,
+            language: arabic ? 'ar' : 'en',
+            dark: arabic,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            arabic
+                ? 'تمت زيارة هذا الفرع من ثريا'
+                : 'Thuraya visited this branch.',
+            skipOffstage: false,
+          ),
+          findsOneWidget,
+        );
+        final selector = find.byKey(const ValueKey('branch-current'));
+        await tester.ensureVisible(selector);
+        await tester.tap(selector);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining(arabic ? 'طريق الشمال' : 'North Road'),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const ValueKey('branch-option-20')));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(arabic ? 'طريق الشمال' : 'North Road'),
+          findsOneWidget,
+        );
+        expect(find.text('Street 0'), findsNothing);
+        expect(
+          find.text(
+            arabic
+                ? 'تمت مراجعة هذا المطعم من ثريا في فرع الربيع'
+                : 'Thuraya reviewed this restaurant at the Al-Rabie branch.',
+            skipOffstage: false,
+          ),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('late reviews cannot replace a new branch and its selected tab', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(460, 1300);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const choices = [
+      {'id': 10, 'name': 'North'},
+      {'id': 20, 'name': 'South'},
+    ];
+    RestaurantDetailsDto details(int index) => RestaurantDetailsDto.fromJson({
+      ...restaurantDetailsData,
+      'branch': choices[index],
+      'branches': choices,
+    });
+    final reviews = _DelayedReviewService();
+    await tester.pumpWidget(
+      _testPreloadedApp(
+        details: details(0),
+        language: 'en',
+        detailsService: _TestRestaurantDetailsService((_) async => details(1)),
+        reviewService: reviews,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('restaurant-details-reviews')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(reviews.branches, [10]);
+    await tester.tap(find.byKey(const ValueKey('branch-current')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('branch-option-20')));
+    await tester.pumpAndSettle();
+    expect(reviews.branches, [10, 20]);
+    reviews.firstRequest.completeError(
+      const ApiException('Late failure at North'),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('restaurant-reviews-empty')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('restaurant-reviews-error')),
+      findsNothing,
+    );
+    expect(find.text('South'), findsOneWidget);
+  });
+
+  testWidgets('single location has no branch picker', (tester) async {
+    await tester.pumpWidget(
+      _testPreloadedApp(
+        details: RestaurantDetailsDto.fromJson({
+          ...restaurantDetailsData,
+          'branch': {'id': 1},
+          'branches': [
+            {'id': 1},
+          ],
+        }),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('branch-current')), findsNothing);
+  });
+
   testWidgets('preloaded map details open without a duplicate API load', (
     tester,
   ) async {
@@ -950,8 +1092,15 @@ class _DelayedReviewService extends RestaurantReviewService {
   int requests = 0;
 
   @override
-  Future<List<RestaurantReview>> getReviews(int restaurantId) async =>
-      ++requests == 1 ? firstRequest.future : const [];
+  Future<List<RestaurantReview>> getReviews(
+    int restaurantId, {
+    int? branchId,
+  }) async {
+    branches.add(branchId);
+    return ++requests == 1 ? firstRequest.future : const [];
+  }
+
+  final branches = <int?>[];
 }
 
 final RestaurantDetailsDto _detailsDto = RestaurantDetailsDto.fromJson(
@@ -977,6 +1126,8 @@ Widget _testApp(RestaurantDetailsService service) {
 }
 
 Widget _testPreloadedApp({
+  String language = 'ar',
+  bool dark = false,
   RestaurantDetailsDto? details,
   RestaurantExternalActions? externalActions,
   RestaurantDetailsService? detailsService,
@@ -986,7 +1137,7 @@ Widget _testPreloadedApp({
   return AuthScope(
     controller: authController ?? _authController(),
     child: MaterialApp(
-      locale: const Locale('ar'),
+      locale: Locale(language),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
         AppLocalizations.delegate,
@@ -994,7 +1145,7 @@ Widget _testPreloadedApp({
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      theme: AppTheme.light,
+      theme: dark ? AppTheme.dark : AppTheme.light,
       onGenerateRoute: (settings) {
         if (settings.name == AppRouteNames.restaurantReviews &&
             settings.arguments is RestaurantReviewsData &&
@@ -1025,7 +1176,7 @@ class _TestRestaurantDetailsService extends RestaurantDetailsService {
   final Future<RestaurantDetailsDto> Function(int restaurantId) loader;
 
   @override
-  Future<RestaurantDetailsDto> getDetails(int restaurantId) {
+  Future<RestaurantDetailsDto> getDetails(int restaurantId, {int? branchId}) {
     return loader(restaurantId);
   }
 }
@@ -1050,6 +1201,7 @@ class _TestExternalActions extends RestaurantExternalActions {
   @override
   Future<void> shareRestaurant(
     RestaurantDetailsDto restaurant, {
+    String language = 'en',
     Rect? sharePositionOrigin,
   }) async {
     sharedRestaurantId = restaurant.id;
@@ -1061,7 +1213,10 @@ class _FavoriteDetailsService extends RestaurantDetailsService {
   final List<bool> favoriteTargets = [];
 
   @override
-  Future<RestaurantDetailsDto> getDetails(int restaurantId) async {
+  Future<RestaurantDetailsDto> getDetails(
+    int restaurantId, {
+    int? branchId,
+  }) async {
     detailsRequests++;
     return RestaurantDetailsDto.fromJson({
       ...restaurantDetailsData,
@@ -1087,7 +1242,10 @@ class _ReviewDetailsService extends RestaurantDetailsService {
   int detailsRequests = 0;
 
   @override
-  Future<RestaurantDetailsDto> getDetails(int restaurantId) async {
+  Future<RestaurantDetailsDto> getDetails(
+    int restaurantId, {
+    int? branchId,
+  }) async {
     detailsRequests++;
     return _detailsDto;
   }
@@ -1098,6 +1256,7 @@ class _TestReviewService extends RestaurantReviewService {
 
   @override
   Future<void> createReview({
+    int? branchId,
     required int restaurantId,
     required int stars,
     required String comment,
@@ -1113,7 +1272,10 @@ class _ReviewListService extends RestaurantReviewService {
   final List<int> requests = [];
 
   @override
-  Future<List<RestaurantReview>> getReviews(int restaurantId) async {
+  Future<List<RestaurantReview>> getReviews(
+    int restaurantId, {
+    int? branchId,
+  }) async {
     requests.add(restaurantId);
     return reviews;
   }

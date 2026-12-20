@@ -11,6 +11,90 @@ import 'package:thuraya/features/home/services/restaurant_map_service.dart';
 import '../../../fixtures/restaurant_details_fixture.dart';
 
 void main() {
+  test('a dense viewport is never cached as a complete result', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    var count = 0;
+    server.listen((request) async {
+      count++;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode({
+          'success': true,
+          'data': {
+            'items': [],
+            'nextAfterBranchId': count <= 20 ? count : null,
+          },
+        }),
+      );
+      await request.response.close();
+    });
+    final client = ApiClient(baseUrl: 'http://127.0.0.1:${server.port}');
+    addTearDown(client.close);
+    final service = RestaurantMapService(apiClient: client);
+    addTearDown(service.close);
+    final bounds = SupportedMapRegions.riyadh.bounds;
+    Future<List<RestaurantMapMarker>> load() => service.loadViewport(
+      RestaurantSearchFilters(),
+      bounds,
+      cacheExtent: bounds,
+      includeListMetadata: false,
+    );
+    await expectLater(load(), throwsA(isA<MapDensityException>()));
+    expect(await load(), isEmpty);
+    expect(count, 21);
+  });
+
+  test(
+    'branches of one restaurant survive the viewport cache and have separate cursors',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final requests = <String?>[];
+      server.listen((request) async {
+        final after = request.uri.queryParameters['afterId'];
+        requests.add(after);
+        final id = after == null ? 19 : 23;
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'items': [
+                {
+                  'id': 42,
+                  'branchId': id,
+                  'name': 'Cafe',
+                  'branchName': 'Branch $id',
+                  'latitude': 24.71,
+                  'longitude': 46.71,
+                },
+              ],
+              'nextAfterBranchId': after == null ? 19 : null,
+            },
+          }),
+        );
+        await request.response.close();
+      });
+      final client = ApiClient(baseUrl: 'http://127.0.0.1:${server.port}');
+      addTearDown(client.close);
+      final service = RestaurantMapService(apiClient: client);
+      addTearDown(service.close);
+      final bounds = SupportedMapRegions.riyadh.bounds;
+      for (var i = 0; i < 2; i++) {
+        final results = await service.loadViewport(
+          RestaurantSearchFilters(),
+          bounds,
+          cacheExtent: bounds,
+          includeListMetadata: false,
+        );
+        expect(results.map((m) => m.markerId), unorderedEquals([19, 23]));
+        expect(results.map((m) => m.id), [42, 42]);
+      }
+      expect(requests, [null, '19']);
+    },
+  );
+
   test(
     'reads full summary pages and sends the cursor with every filter',
     () async {
@@ -18,7 +102,7 @@ void main() {
       addTearDown(() => server.close(force: true));
       final requests = <Map<String, dynamic>>[];
       server.listen((request) async {
-        expect(request.uri.path, '/api/restaurants/search/page');
+        expect(request.uri.path, '/api/v2/restaurants/search/page');
         final body =
             jsonDecode(await utf8.decoder.bind(request).join())
                 as Map<String, dynamic>;
@@ -132,7 +216,7 @@ void main() {
       ),
     );
 
-    expect(requestedUri?.path, '/api/restaurants/map');
+    expect(requestedUri?.path, '/api/v2/restaurants/map');
     expect(requestedUri?.queryParameters, {
       'north': '24.8',
       'south': '24.6',
@@ -327,7 +411,7 @@ void main() {
       ),
     );
 
-    expect(requestedUri?.path, '/api/restaurants/search');
+    expect(requestedUri?.path, '/api/v2/restaurants/search');
     expect(requestedBody, {
       'searchText': 'برجر',
       'priceLevelIds': [2, 3],
@@ -405,7 +489,7 @@ void main() {
       includeListMetadata: false,
     );
 
-    expect(requestedUri?.path, '/api/restaurants/map/search');
+    expect(requestedUri?.path, '/api/v2/restaurants/map/search');
     expect((requestedBody as Map<String, dynamic>)['categoryIds'], [5]);
     expect(results.single.id, 9);
     expect(results.single.priceLevelId, isNull);
