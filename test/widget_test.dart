@@ -71,7 +71,7 @@ void main() {
     final map = find.byKey(const ValueKey('home-map'));
     final mapElement = tester.element(map);
     expect(Theme.of(tester.element(home)).brightness, Brightness.dark);
-    expect(tester.widget<MapLibreMap>(map).styleString, contains('#10142A'));
+    expect(tester.widget<MapLibreMap>(map).styleString, contains('#0D1021'));
     final credit = find.byKey(const ValueKey('map-attribution-notice'));
     expect(
       tester.widget<Material>(credit).color,

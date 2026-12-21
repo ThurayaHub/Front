@@ -256,3 +256,15 @@ Phase 0 audit findings (2026-12-21, Flutter web 375×812, EN/AR, light/dark):
 - 2026-12-21 — English tab label "Pick for me" → "Pick one": at 12 px the old label
   wrapped on 360–375 px phones (needs 59.6 px bold; a tab has ~56–60 px). A dock test
   now loads Tajawal and checks every English label fits on one line at 360 px.
+- 2026-12-21 — Phase 1.3 map look: pin and cluster art now built per theme in
+  `restaurant_marker_artwork.dart` (old `assets/map_markers/*.svg` removed). One pin for
+  restaurants and cafés (glyph differs); `surfaceRaised` fill, `controlBorder` outline;
+  selected = `primary` fill (navy / lavender). Thuraya Star badge is solid gold (17 px);
+  Star clusters get a gold ring. Cluster counts in `primary`, larger size steps (10+, 100+,
+  1000+). Pins and clusters no longer ignore placement, so base-map names move aside; venue
+  names are the top layer and keep their spot beside their pin (12–14 px). Light style:
+  darker minor and secondary road casings. Dark style: background `#0D1021`, land `#0F1328`
+  (`mapCanvas` follows).
+- 2026-12-21 — Dark map pins and clusters brighter: `selection` fill, 1.4 px
+  `textSecondary` rim (4.9:1 against major roads), `textPrimary` glyph (10.8:1). A brighter
+  fill alone blends with the major roads. Light pins unchanged.

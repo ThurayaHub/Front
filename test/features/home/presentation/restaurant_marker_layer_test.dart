@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/features/home/models/restaurant_map_marker.dart';
 import 'package:thuraya/features/home/presentation/widgets/restaurant_marker_images.dart';
 import 'package:thuraya/features/home/presentation/widgets/restaurant_marker_layer.dart';
@@ -103,6 +104,24 @@ void main() {
       expect(count['text-translate-anchor'], 'viewport');
       expect(count['text-allow-overlap'], true);
       expect(count['text-field'], RestaurantMarkerLayer.clusterCountField);
+      expect(count['text-color'], '#000666');
+      // Pins and clusters always draw; base-map labels under them move aside.
+      for (final id in [
+        RestaurantMarkerLayer.clusterLayerId,
+        RestaurantMarkerLayer.pointLayerId,
+        RestaurantMarkerLayer.selectedLayerId,
+      ]) {
+        final properties = layer(id)['properties'] as Map;
+        expect(properties['icon-allow-overlap'], true, reason: id);
+        expect(properties['icon-ignore-placement'], false, reason: id);
+      }
+      // Venue names are the top layer, so they are placed before the pins
+      // and keep their spot beside them.
+      final symbolLayers = calls
+          .where((c) => c.method == 'symbolLayer#add')
+          .map((c) => (c.arguments as Map)['layerId'])
+          .toList();
+      expect(symbolLayers.last, 'thuraya-restaurant-point-label-layer');
       expect(calls.where((c) => c.method == 'style#addImage').length, 20);
       final hitLayers = calls
           .where((c) => c.method == 'circleLayer#add')
@@ -315,7 +334,8 @@ void main() {
       final first = await RestaurantMarkerImages.load();
       final second = await RestaurantMarkerImages.load();
       expect(identical(first, second), true);
-      expect(first.keys, containsAll(RestaurantMarkerImages.assets.keys));
+      final names = RestaurantMarkerImages.artwork(AppColors.light).keys;
+      expect(first.keys, containsAll(names));
       expect(first.length, 20);
       final artworkHashes = <String>{};
       for (final entry in first.entries) {
@@ -332,7 +352,7 @@ void main() {
         final rgba = (await frame.image.toByteData())!;
         expect(rgba.getUint8(3), 0);
         expect(rgba.buffer.asUint8List().where((v) => v != 0), isNotEmpty);
-        if (RestaurantMarkerImages.assets.containsKey(entry.key)) {
+        if (names.contains(entry.key)) {
           artworkHashes.add(base64Encode(entry.value));
         }
         frame.image.dispose();
@@ -341,6 +361,58 @@ void main() {
       expect(artworkHashes, hasLength(10));
     },
   );
+
+  test('each theme gets its own artwork, colored from its palette', () async {
+    final light = await RestaurantMarkerImages.load();
+    final dark = await RestaurantMarkerImages.load(colors: AppColors.dark);
+    expect(
+      await RestaurantMarkerImages.load(colors: AppColors.dark),
+      same(dark),
+    );
+    for (final name in RestaurantMarkerImages.artwork(AppColors.light).keys) {
+      expect(dark[name], isNot(light[name]), reason: name);
+    }
+
+    String svg(AppColors colors, String name) =>
+        RestaurantMarkerImages.artwork(colors)[name]!;
+    // Selected pins use the theme's primary color.
+    expect(
+      svg(AppColors.light, RestaurantMarkerImages.cafeSelected),
+      contains('fill="#000666"'),
+    );
+    expect(
+      svg(AppColors.dark, RestaurantMarkerImages.cafeSelected),
+      contains('fill="#b9bcff"'),
+    );
+    // Dark pins: a tinted fill with a light rim, so they stand above roads.
+    expect(
+      svg(AppColors.dark, RestaurantMarkerImages.restaurant),
+      allOf(contains('fill="#303459"'), contains('stroke="#c3c5d6"')),
+    );
+    expect(
+      svg(AppColors.light, RestaurantMarkerImages.restaurant),
+      allOf(contains('fill="#ffffff"'), contains('stroke="#857e79"')),
+    );
+    // Restaurants and cafés share one pin color and differ by glyph.
+    for (final colors in [AppColors.light, AppColors.dark]) {
+      final restaurant = svg(colors, RestaurantMarkerImages.restaurant);
+      final cafe = svg(colors, RestaurantMarkerImages.cafe);
+      expect(restaurant, isNot(cafe));
+      expect(
+        restaurant.replaceAll(RegExp(r'<path d="M24\.8[^"]*"'), ''),
+        cafe.replaceAll(RegExp(r'<path d="M24\.8[^"]*"'), ''),
+      );
+    }
+    // The award badge is solid gold, only on Star artwork.
+    for (final colors in [AppColors.light, AppColors.dark]) {
+      final gold =
+          '#${(colors.secondary.toARGB32() & 0xFFFFFF).toRadixString(16)}';
+      for (final name in RestaurantMarkerImages.artwork(colors).keys) {
+        final star = name.contains('star');
+        expect(svg(colors, name).contains('fill="$gold"'), star, reason: name);
+      }
+    }
+  });
 }
 
 RestaurantMapMarker _venue({

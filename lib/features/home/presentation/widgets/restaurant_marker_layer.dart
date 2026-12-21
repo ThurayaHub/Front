@@ -47,6 +47,7 @@ abstract final class RestaurantMarkerLayer {
     // density to the display, independently of the 3x marker artwork.
     final images = await RestaurantMarkerImages.load(
       digitScale: imagePixelRatio,
+      colors: colors,
     );
     for (final image in images.entries) {
       if (!kIsWeb ||
@@ -108,17 +109,18 @@ abstract final class RestaurantMarkerLayer {
           ['get', 'point_count'],
           clusterIconScale,
           10,
-          clusterIconScale * 1.08,
+          clusterIconScale * 1.14,
           100,
-          clusterIconScale * 1.16,
+          clusterIconScale * 1.28,
           1000,
-          clusterIconScale * 1.24,
+          clusterIconScale * 1.4,
         ],
         iconAnchor: 'center',
         iconPitchAlignment: 'viewport',
         iconRotationAlignment: 'viewport',
         iconAllowOverlap: true,
-        iconIgnorePlacement: true,
+        // Clusters always draw, and map labels underneath move aside.
+        iconIgnorePlacement: false,
       ),
       filter: _clusterFilter,
       enableInteraction: true,
@@ -152,7 +154,7 @@ abstract final class RestaurantMarkerLayer {
         textJustify: 'center',
         textMaxWidth: 100,
         textPadding: 0,
-        textColor: '#454652',
+        textColor: _mapColor(colors.primary),
         textPitchAlignment: 'viewport',
         textRotationAlignment: 'viewport',
         textAllowOverlap: true,
@@ -182,6 +184,18 @@ abstract final class RestaurantMarkerLayer {
       enableInteraction: true,
     );
     await controller.addSymbolLayer(
+      selectedSourceId,
+      selectedLayerId,
+      pinProperties(
+        imagePixelRatio: imagePixelRatio,
+        selected: true,
+        scale: selectedScale,
+      ),
+      enableInteraction: true,
+    );
+    // Venue names sit above the pins: MapLibre places the top layer first,
+    // so a name keeps its spot beside its pin and map labels avoid both.
+    await controller.addSymbolLayer(
       sourceId,
       _pointLabelLayerId,
       SymbolLayerProperties(
@@ -194,11 +208,11 @@ abstract final class RestaurantMarkerLayer {
           ['linear'],
           ['zoom'],
           9.5,
-          11,
-          13,
           12,
-          16,
           13,
+          13,
+          16,
+          14,
         ],
         textMaxWidth: 12,
         textLineHeight: 1.1,
@@ -209,23 +223,13 @@ abstract final class RestaurantMarkerLayer {
         textAllowOverlap: false,
         textIgnorePlacement: false,
         textColor: _mapColor(colors.textPrimary),
-        textHaloColor: _mapColor(colors.surface),
-        textHaloWidth: 1.5,
+        textHaloColor: _mapColor(colors.surfaceRaised),
+        textHaloWidth: 1.6,
         textHaloBlur: 0.35,
       ),
       filter: _pointFilter,
       minzoom: 15,
       enableInteraction: false,
-    );
-    await controller.addSymbolLayer(
-      selectedSourceId,
-      selectedLayerId,
-      pinProperties(
-        imagePixelRatio: imagePixelRatio,
-        selected: true,
-        scale: selectedScale,
-      ),
-      enableInteraction: true,
     );
   }
 
@@ -251,7 +255,8 @@ abstract final class RestaurantMarkerLayer {
     iconPitchAlignment: 'viewport',
     iconRotationAlignment: 'viewport',
     iconAllowOverlap: true,
-    iconIgnorePlacement: true,
+    // Pins always draw, and map labels underneath move aside.
+    iconIgnorePlacement: false,
   );
 
   static bool contains(String layerId) => interactiveLayerIds.contains(layerId);

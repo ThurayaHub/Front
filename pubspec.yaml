@@ -35,7 +35,6 @@ flutter:
   assets:
     - assets/branding/
     - assets/map/
-    - assets/map_markers/
     - assets/images/trending/
     - assets/images/awards/
     - assets/images/restaurant_details/

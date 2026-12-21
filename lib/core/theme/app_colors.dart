@@ -135,7 +135,7 @@ final class AppColors {
     awardBorder: Color(0xFF6B6145),
     quoteBorder: Color(0xFF4A5080),
     photoFallback: Color(0xFF232538),
-    mapCanvas: Color(0xFF10142A),
+    mapCanvas: Color(0xFF0D1021),
     success: Color(0xFF8FD3AE),
     error: Color(0xFFFFB4AB),
     onError: Color(0xFF690005),

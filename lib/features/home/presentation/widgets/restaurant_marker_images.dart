@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:thuraya/core/theme/app_colors.dart';
+import 'package:thuraya/features/home/presentation/widgets/restaurant_marker_artwork.dart';
 
-/// Shared MapLibre sprites rasterized from the supplied artwork, never per POI.
+/// Shared MapLibre sprites rasterized once per theme, never per POI.
 abstract final class RestaurantMarkerImages {
   static const restaurant = 'thuraya-restaurant-default';
   static const cafe = 'thuraya-cafe-default';
@@ -25,32 +27,57 @@ abstract final class RestaurantMarkerImages {
   static const digitWidth = 9.0;
   static const digitHeight = 24.0;
 
-  static const assets = <String, String>{
-    restaurant: 'restaurant_default.svg',
-    cafe: 'cafe_default.svg',
-    restaurantSelected: 'restaurant_selected.svg',
-    cafeSelected: 'cafe_selected.svg',
-    thurayaStar: 'restaurant_thuraya_star.svg',
-    cafeStar: 'cafe_thuraya_star.svg',
-    restaurantStarSelected: 'restaurant_thuraya_star_selected.svg',
-    cafeStarSelected: 'cafe_thuraya_star_selected.svg',
-    cluster: 'cluster_background.svg',
-    clusterWithStar: 'cluster_background_with_star.svg',
+  /// The SVG artwork for every sprite name, colored for [colors].
+  static Map<String, String> artwork(AppColors colors) => {
+    restaurant: RestaurantMarkerArtwork.pin(colors, cafe: false),
+    cafe: RestaurantMarkerArtwork.pin(colors, cafe: true),
+    restaurantSelected: RestaurantMarkerArtwork.pin(
+      colors,
+      cafe: false,
+      selected: true,
+    ),
+    cafeSelected: RestaurantMarkerArtwork.pin(
+      colors,
+      cafe: true,
+      selected: true,
+    ),
+    thurayaStar: RestaurantMarkerArtwork.pin(colors, cafe: false, star: true),
+    cafeStar: RestaurantMarkerArtwork.pin(colors, cafe: true, star: true),
+    restaurantStarSelected: RestaurantMarkerArtwork.pin(
+      colors,
+      cafe: false,
+      selected: true,
+      star: true,
+    ),
+    cafeStarSelected: RestaurantMarkerArtwork.pin(
+      colors,
+      cafe: true,
+      selected: true,
+      star: true,
+    ),
+    cluster: RestaurantMarkerArtwork.cluster(colors),
+    clusterWithStar: RestaurantMarkerArtwork.cluster(colors, star: true),
   };
 
-  static final _images = <double, Future<Map<String, Uint8List>>>{};
+  static final _images =
+      <(double, AppColors), Future<Map<String, Uint8List>>>{};
   static Future<void>? _font;
 
   static Future<Map<String, Uint8List>> load({
     double digitScale = rasterScale,
-  }) => _images[digitScale] ??= _load(digitScale);
+    AppColors colors = AppColors.light,
+  }) => _images[(digitScale, colors)] ??= _load(digitScale, colors);
 
-  static Future<Map<String, Uint8List>> _load(double digitScale) async {
+  static Future<Map<String, Uint8List>> _load(
+    double digitScale,
+    AppColors colors,
+  ) async {
+    final key = (digitScale, colors);
     try {
       final images = <String, Uint8List>{};
-      for (final entry in assets.entries) {
+      for (final entry in artwork(colors).entries) {
         final picture = await vg.loadPicture(
-          SvgAssetLoader('assets/map_markers/${entry.value}'),
+          SvgStringLoader(entry.value),
           null,
         );
         try {
@@ -68,11 +95,11 @@ abstract final class RestaurantMarkerImages {
         final painter = TextPainter(
           text: TextSpan(
             text: '$digit',
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'IBM Plex Sans Arabic',
               fontWeight: FontWeight.w600,
               fontSize: countFontSize,
-              color: Color(0xFF454652),
+              color: colors.primary,
             ),
           ),
           textDirection: TextDirection.ltr,
@@ -95,10 +122,10 @@ abstract final class RestaurantMarkerImages {
         }
       }
       final loaded = Map<String, Uint8List>.unmodifiable(images);
-      _images[digitScale] = SynchronousFuture(loaded);
+      _images[key] = SynchronousFuture(loaded);
       return loaded;
     } catch (_) {
-      _images.remove(digitScale);
+      _images.remove(key);
       rethrow;
     }
   }

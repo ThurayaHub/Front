@@ -86,7 +86,7 @@ class ThurayaMapStyleLoader {
     if (paint is! Map) return;
     final id = layer['id'] as String;
     final colors = {
-      'background-color': '#10142A',
+      'background-color': '#0D1021',
       'fill-color': _darkShape(id),
       'fill-outline-color': '#262C4C',
       'line-color': _darkShape(id),
@@ -101,7 +101,7 @@ class ThurayaMapStyleLoader {
   // The first match wins, so specific layer names come before general ones.
   static String _darkShape(String id) => switch (id) {
     _ when id.contains(RegExp('park|wood|grass|cemetery')) => '#14302F',
-    _ when id.startsWith('land') => '#12162E',
+    _ when id.startsWith('land') => '#0F1328',
     _ when id.startsWith('water') => '#143049',
     _ when id.startsWith('building') => '#1B203B',
     _ when id.contains('casing') => '#0B0E1F',
