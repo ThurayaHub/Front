@@ -33,9 +33,9 @@ the affected tests.
 
 Goal: see the whole app before changing anything.
 
-- [ ] Screenshot every screen (Arabic + English, light + dark)
-- [ ] List the top design problems per screen
-- [ ] Agree on the visual direction (inspiration apps, mood)
+- [x] Screenshot every screen (Arabic + English, light + dark) — Flutter web only; large text, wide phone and device not covered
+- [x] List the top design problems per screen — design-guide.md section 9
+- [x] Agree on the visual direction (inspiration apps, mood) — "Riyadh evening", design-guide.md section 2
 
 ```
 Read docs/design-guide.md and docs/design-roadmap.md. This is Phase 0.
@@ -52,8 +52,8 @@ summary I can approve. Don't change any code.
 
 Files: `lib/features/home/presentation/` + `lib/core/theme/` + bottom bar.
 
-- [ ] 1.1 Design tokens: clean up `AppColors`, `AppTextStyles` (fit the type scale), `AppSpacing`, radii, shadows
-- [ ] 1.2 Bottom navigation bar (`thuraya_bottom_navigation_bar.dart`)
+- [x] 1.1 Design tokens: clean up `AppColors`, `AppTextStyles` (fit the type scale), `AppSpacing`, radii, shadows
+- [x] 1.2 Bottom navigation bar (`thuraya_bottom_navigation_bar.dart`)
 - [ ] 1.3 Map look: map style, markers, clusters (`thuraya_map.dart`, `restaurant_marker_*`)
 - [ ] 1.4 Map controls and overlays (`home_controls.dart`)
 - [ ] 1.5 Restaurant preview card on the map (`restaurant_map_preview*.dart`)

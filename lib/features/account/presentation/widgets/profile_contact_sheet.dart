@@ -8,6 +8,7 @@ import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/core/theme/thuraya_motion.dart';
 import 'package:thuraya/features/account/models/profile_models.dart';
 import 'package:thuraya/features/account/presentation/widgets/profile_page_support.dart';
+import 'package:thuraya/features/authentication/presentation/otp_wait.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 Future<T?> showProfileSheet<T>(BuildContext context, WidgetBuilder builder) =>
@@ -107,6 +108,7 @@ class ProfileContactSheet extends StatefulWidget {
     required this.pending,
     required this.initial,
     required this.onResend,
+    this.retryAfterSeconds,
     this.onCheckEmail,
     this.onVerifyPhone,
   }) : assert((onCheckEmail == null) != (onVerifyPhone == null));
@@ -115,6 +117,7 @@ class ProfileContactSheet extends StatefulWidget {
   final PendingContactChangeDto? Function() pending;
   final PendingContactChangeDto initial;
   final Future<String?> Function() onResend;
+  final int? Function()? retryAfterSeconds;
   final Future<String?> Function()? onCheckEmail;
   final Future<String?> Function(String code)? onVerifyPhone;
 
@@ -129,6 +132,8 @@ class _ProfileContactSheetState extends State<ProfileContactSheet> {
   bool _busy = false;
   String? _error;
   String? _feedback;
+  DateTime? _retrySend;
+  DateTime? _retryVerify;
 
   bool get _phone => widget.onVerifyPhone != null;
 
@@ -138,7 +143,9 @@ class _ProfileContactSheetState extends State<ProfileContactSheet> {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       final value = widget.pending();
       if (value != null &&
-          (value.resendAvailableAtUtc != null ||
+          (_retrySend != null ||
+              _retryVerify != null ||
+              value.resendAvailableAtUtc != null ||
               value.expiresAtUtc.isAfter(DateTime.now().toUtc()))) {
         setState(() {});
       }
@@ -165,9 +172,22 @@ class _ProfileContactSheetState extends State<ProfileContactSheet> {
     });
     final error = await action();
     if (!mounted) return;
+    final seconds = _phone && error != null
+        ? widget.retryAfterSeconds?.call()
+        : null;
     setState(() {
       _busy = false;
-      _error = error;
+      _error = seconds == null ? error : null;
+      if (seconds != null) {
+        final retry = DateTime.now().toUtc().add(Duration(seconds: seconds));
+        if (closeOnSuccess) {
+          _retryVerify = retry;
+        } else {
+          _retrySend = retry;
+        }
+      } else if (error == null && !closeOnSuccess) {
+        _retrySend = null;
+      }
     });
     if (error != null) return;
     if (closeOnSuccess) {
@@ -183,7 +203,10 @@ class _ProfileContactSheetState extends State<ProfileContactSheet> {
   }
 
   void _verifyPhone() {
-    if (_form.currentState?.validate() != true) return;
+    if (otpSecondsLeft(_retryVerify) > 0 ||
+        _form.currentState?.validate() != true) {
+      return;
+    }
     unawaited(
       _run(
         () => widget.onVerifyPhone!(_code.text.trim()),
@@ -198,7 +221,10 @@ class _ProfileContactSheetState extends State<ProfileContactSheet> {
     builder: (context, _) {
       final l10n = AppLocalizations.of(context);
       final pending = widget.pending() ?? widget.initial;
-      final seconds = profileSecondsRemaining(pending.resendAvailableAtUtc);
+      final seconds = _phone
+          ? otpSecondsLeft(_retrySend ?? pending.resendAvailableAtUtc)
+          : profileSecondsRemaining(pending.resendAvailableAtUtc);
+      final verifyWait = otpSecondsLeft(_retryVerify);
       final expired = !pending.expiresAtUtc.isAfter(DateTime.now().toUtc());
       final message =
           _error ??
@@ -271,7 +297,7 @@ class _ProfileContactSheetState extends State<ProfileContactSheet> {
                 _phone ? 'profile-verify-phone' : 'profile-check-email',
               ),
               style: profilePrimaryButton(context),
-              onPressed: _busy || (_phone && expired)
+              onPressed: _busy || (_phone && expired) || verifyWait > 0
                   ? null
                   : _phone
                   ? _verifyPhone
@@ -281,7 +307,13 @@ class _ProfileContactSheetState extends State<ProfileContactSheet> {
                       dimension: 19,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : Text(_phone ? l10n.verifyCode : l10n.profileCheckEmail),
+                  : Text(
+                      verifyWait > 0
+                          ? otpRetryLabel(l10n, verifyWait)
+                          : _phone
+                          ? l10n.verifyCode
+                          : l10n.profileCheckEmail,
+                    ),
             ),
             const SizedBox(height: 4),
             TextButton(
@@ -296,7 +328,7 @@ class _ProfileContactSheetState extends State<ProfileContactSheet> {
               child: Text(
                 seconds > 0
                     ? (_phone
-                          ? l10n.profilePhoneResendIn(seconds)
+                          ? otpResendLabel(l10n, seconds)
                           : l10n.resendVerificationEmailIn(seconds))
                     : (_phone ? l10n.resendCode : l10n.resendVerificationEmail),
               ),

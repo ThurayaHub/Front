@@ -8,6 +8,7 @@ import 'package:thuraya/core/localization/app_locale_controller.dart';
 import 'package:thuraya/core/routing/app_route_names.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_theme_controller.dart';
+import 'package:thuraya/core/theme/thuraya_motion.dart';
 import 'package:thuraya/features/home/models/supported_map_region.dart';
 import 'package:thuraya/features/home/presentation/widgets/thuraya_map.dart';
 import 'package:thuraya/features/home/services/thuraya_map_style_loader.dart';
@@ -169,7 +170,7 @@ void main() {
     expect(mapBounds.bottom, 812);
     expect(navigation.left, 20);
     expect(navigation.right, 370);
-    expect(navigation.bottom, 798);
+    expect(navigation.bottom, 812 - 12);
     expect(map.attributionButtonMargins?.y, greaterThan(navigation.height));
     expect(find.byIcon(Icons.my_location_rounded), findsOneWidget);
 
@@ -298,7 +299,9 @@ void main() {
       final dock = find.byKey(const ValueKey('thuraya-bottom-navigation'));
       final home = find.byKey(const ValueKey('navigation-home'));
       final account = find.byKey(const ValueKey('navigation-account'));
-      expect(tester.getBottomLeft(dock).dy, 650 - 24 - 14);
+      // The device inset (24) is larger than the 12 px minimum gap, so the
+      // dock sits on the safe-area edge; the two are not added together.
+      expect(tester.getBottomLeft(dock).dy, 650 - 24);
       expect(tester.getTopLeft(dock).dx, 20);
       expect(
         tester.getCenter(home).dx,
@@ -358,7 +361,7 @@ void main() {
       expect(flyingSelection, findsOneWidget);
       expect(tester.getCenter(flyingSelection).dx, closeTo(start, 1));
 
-      await tester.pump(const Duration(milliseconds: 105));
+      await tester.pump(ThurayaMotion.surface ~/ 2);
       expect(
         tester.getCenter(flyingSelection).dx,
         closeTo((start + end) / 2, (start - end).abs() * .05),
@@ -367,6 +370,88 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.getCenter(selection).dx, closeTo(end, 1));
     }
+  });
+
+  testWidgets('the dock keeps a 12 px gap, caption labels and a focus ring', (
+    tester,
+  ) async {
+    // Measure labels with the real font, not the square test glyphs.
+    await tester.runAsync(() async {
+      final tajawal = FontLoader('Tajawal')
+        ..addFont(rootBundle.load('assets/fonts/Tajawal-Regular.ttf'))
+        ..addFont(rootBundle.load('assets/fonts/Tajawal-Medium.ttf'))
+        ..addFont(rootBundle.load('assets/fonts/Tajawal-Bold.ttf'));
+      await tajawal.load();
+    });
+    // 360 wide is the narrowest common Android phone.
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    dispatcher.localesTestValue = const [Locale('en', 'US')];
+    await _prepareEnglishMap(tester);
+    await tester.pumpWidget(const ThurayaApp());
+    await tester.pumpAndSettle();
+
+    final dock = find.byKey(const ValueKey('thuraya-bottom-navigation'));
+    expect(tester.getBottomLeft(dock).dy, 800 - 12);
+
+    // Every English label fits on one 16 px line at the default text size.
+    for (final id in [
+      'home',
+      'trending',
+      'wheel',
+      'choose-restaurant',
+      'account',
+    ]) {
+      final text = find.descendant(
+        of: find.byKey(ValueKey('navigation-$id')),
+        matching: find.byType(Text),
+      );
+      expect(tester.getSize(text).height, 16, reason: id);
+    }
+
+    final label = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('navigation-wheel')),
+        matching: find.byType(Text),
+      ),
+    );
+    expect(label.style!.fontSize, 12);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('navigation-wheel')),
+        matching: find.byIcon(Icons.pie_chart_outline_rounded),
+      ),
+      findsOneWidget,
+    );
+
+    final trendingBody = find
+        .descendant(
+          of: find.byKey(const ValueKey('navigation-trending')),
+          matching: find.byType(Container),
+        )
+        .first;
+    BoxDecoration? ring() =>
+        tester.widget<Container>(trendingBody).foregroundDecoration
+            as BoxDecoration?;
+
+    expect(ring(), isNull);
+    // Tabbing from the top of Home reaches the search field first, which
+    // hides the dock, so focus the item directly as a keyboard user would
+    // after tabbing past the page.
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    Focus.of(tester.element(trendingBody)).requestFocus();
+    await tester.pumpAndSettle();
+
+    final border = ring()!.border! as Border;
+    expect(border.top.width, 2);
+    expect(border.top.color, AppColors.light.primary);
   });
 
   testWidgets('the dock respects the reduced-motion setting', (tester) async {

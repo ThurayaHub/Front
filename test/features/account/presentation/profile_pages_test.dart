@@ -431,6 +431,39 @@ void main() {
     },
   );
 
+  testWidgets('phone change respects the resend interval returned by a 429', (
+    tester,
+  ) async {
+    final auth = await _authenticatedController();
+    final gateway = _ProfileGateway()..phone = '+966500000000';
+    final controller = ProfileDetailsController(gateway: gateway);
+    addTearDown(auth.dispose);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _ProfileTestApp(
+        auth: auth,
+        child: ProfileDetailsPage(controller: controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _editProfileField(tester, 'phone', '+966551234567');
+    gateway.limitResend = true;
+    final resend = find.byKey(const ValueKey('profile-resend-verification'));
+    await tester.ensureVisible(resend);
+    await tester.tap(resend);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextButton>(resend).onPressed, isNull);
+    expect(find.textContaining('إعادة إرسال الرمز بعد'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.byKey(const ValueKey('profile-verify-phone')),
+          )
+          .onPressed,
+      isNotNull,
+    );
+  });
+
   testWidgets(
     'an expired phone challenge offers resend and does not submit the stale code',
     (tester) async {
@@ -618,6 +651,7 @@ class _ProfileGateway implements ProfileGateway {
   final List<String> updatedNames = [];
   final List<String> emailRequests = [];
   final List<String> phoneRequests = [];
+  bool limitResend = false;
 
   @override
   Future<ProfileSummaryDto> getSummary() async {
@@ -671,6 +705,13 @@ class _ProfileGateway implements ProfileGateway {
   @override
   Future<PendingContactChangeDto> requestPhoneChange(String phoneNumber) async {
     phoneRequests.add(phoneNumber);
+    if (limitResend) {
+      throw const ApiException(
+        'limited',
+        statusCode: 429,
+        retryAfterSeconds: 45,
+      );
+    }
     return pendingPhone = PendingContactChangeDto(
       value: phoneNumber,
       expiresAtUtc: DateTime.now().toUtc().add(const Duration(minutes: 10)),

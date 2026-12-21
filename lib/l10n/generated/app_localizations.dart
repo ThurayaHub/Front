@@ -1253,7 +1253,7 @@ abstract class AppLocalizations {
   /// No description provided for @chooseRestaurantNavigation.
   ///
   /// In en, this message translates to:
-  /// **'Pick for me'**
+  /// **'Pick one'**
   String get chooseRestaurantNavigation;
 
   /// No description provided for @account.
@@ -1363,6 +1363,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many attempts. Please wait and try again.'**
   String get otpTooManyRequests;
+
+  /// No description provided for @otpRetryIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in {time}'**
+  String otpRetryIn(String time);
+
+  /// No description provided for @otpUseExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'I already have a code'**
+  String get otpUseExisting;
+
+  /// No description provided for @otpResendAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code in {time}'**
+  String otpResendAfter(String time);
 
   /// No description provided for @otpUnavailable.
   ///

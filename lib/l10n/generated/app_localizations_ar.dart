@@ -721,6 +721,19 @@ class AppLocalizationsAr extends AppLocalizations {
       'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.';
 
   @override
+  String otpRetryIn(String time) {
+    return 'حاول مرة أخرى بعد $time';
+  }
+
+  @override
+  String get otpUseExisting => 'لديّ رمز تحقق بالفعل';
+
+  @override
+  String otpResendAfter(String time) {
+    return 'إعادة إرسال الرمز بعد $time';
+  }
+
+  @override
   String get otpUnavailable =>
       'خدمة توثيق الجوال غير متاحة حالياً. حاول مرة أخرى.';
 

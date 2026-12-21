@@ -5,6 +5,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:thuraya/core/network/api_client.dart';
 
 void main() {
+  test('preserves the OTP retry interval without retrying a 429', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    var calls = 0;
+    server.listen((request) async {
+      calls++;
+      await request.drain<void>();
+      request.response
+        ..statusCode = 429
+        ..headers.set('Retry-After', '47')
+        ..write('{"success":false,"message":"Too many requests"}');
+      await request.response.close();
+    });
+    final client = ApiClient(
+      baseUrl: 'http://127.0.0.1:${server.port}',
+      useAuthentication: false,
+    );
+    addTearDown(client.close);
+    await expectLater(
+      client.postResultData('/api/auth/phone-otp/request'),
+      throwsA(
+        isA<ApiException>().having((e) => e.retryAfterSeconds, 'retry', 47),
+      ),
+    );
+    expect(calls, 1);
+  });
+
   test('automatically sends the current Bearer token', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));

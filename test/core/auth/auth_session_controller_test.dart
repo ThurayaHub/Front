@@ -94,6 +94,33 @@ void main() {
     expect(store.session?.refreshToken, 'refresh-2');
   });
 
+  test('simultaneous refreshes share a single token rotation', () async {
+    final store = _MemorySessionStore();
+    final gateway = _FakeAuthGateway(
+      existingUserResponse: _response(now),
+      refreshResponse: _response(
+        now,
+        accessToken: 'access-2',
+        refreshToken: 'refresh-2',
+      ),
+    );
+    final controller = AuthSessionController(
+      authGateway: gateway,
+      sessionStore: store,
+      now: () => now,
+    );
+    await controller.loginWithPhone('+966500000000');
+
+    final results = await Future.wait([
+      controller.refreshAccessToken(),
+      controller.refreshAccessToken(),
+    ]);
+
+    expect(results, ['access-2', 'access-2']);
+    expect(gateway.refreshedWith, ['refresh-1']);
+    expect(store.session?.refreshToken, 'refresh-2');
+  });
+
   test('clears an invalid session when refresh is unauthorized', () async {
     final expiredAccess = _response(
       now,

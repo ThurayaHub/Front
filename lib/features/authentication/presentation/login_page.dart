@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:thuraya/core/auth/auth_scope.dart';
@@ -8,6 +10,7 @@ import 'package:thuraya/core/routing/app_route_names.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/core/widgets/thuraya_logo.dart';
+import 'package:thuraya/features/authentication/presentation/otp_wait.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 class LoginPage extends StatefulWidget {
@@ -45,9 +48,39 @@ class _LoginPageState extends State<LoginPage> {
   bool _nameHadInvalidCharacters = false;
   bool _emailHadInvalidCharacters = false;
   String? _errorMessage;
+  Timer? _timer;
+  String? _waitingPhone;
+  DateTime? _sendAfter;
+  DateTime? _verifyAfter;
+
+  int get _sendWait =>
+      _waitingPhone == _phoneController.text ? otpSecondsLeft(_sendAfter) : 0;
+  int get _verifyWait =>
+      _waitingPhone == _phoneController.text ? otpSecondsLeft(_verifyAfter) : 0;
+
+  void _waitUntil(DateTime until, {bool verifying = false}) {
+    if (_waitingPhone != _phoneController.text) {
+      _sendAfter = _verifyAfter = null;
+      _waitingPhone = _phoneController.text;
+    }
+    if (verifying) {
+      _verifyAfter = until;
+    } else {
+      _sendAfter = until;
+    }
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (otpSecondsLeft(_sendAfter) == 0 &&
+          otpSecondsLeft(_verifyAfter) == 0) {
+        timer.cancel();
+      }
+      setState(() {});
+    });
+  }
 
   @override
   void dispose() {
+    _timer?.cancel();
     _phoneController.dispose();
     _otpController.dispose();
     _nameController.dispose();
@@ -55,8 +88,11 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  Future<void> _submitPhone() async {
-    if (!_phoneFormKey.currentState!.validate() || _isSubmitting) {
+  Future<void> _sendOtp() async {
+    final resend = _step == _LoginStep.otp;
+    if (_isSubmitting ||
+        _sendWait > 0 ||
+        (!resend && !_phoneFormKey.currentState!.validate())) {
       return;
     }
 
@@ -65,16 +101,24 @@ class _LoginPageState extends State<LoginPage> {
       _errorMessage = null;
     });
     try {
-      await AuthScope.read(context).requestPhoneOtp(_phoneController.text);
+      final challenge = await AuthScope.read(
+        context,
+      ).requestPhoneOtp(_phoneController.text);
       if (!mounted) {
         return;
       }
       setState(() {
+        _waitUntil(challenge.resendAvailableAtUtc);
         _step = _LoginStep.otp;
         _isSubmitting = false;
       });
+      if (resend) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).otpSent)),
+        );
+      }
     } on ApiException catch (error) {
-      _showError(_localizedOtpError(error));
+      _handleOtpError(error);
     } catch (_) {
       if (mounted) {
         _showError(AppLocalizations.of(context).authenticationUnavailable);
@@ -83,7 +127,9 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _submitOtp() async {
-    if (!_otpFormKey.currentState!.validate() || _isSubmitting) {
+    if (_isSubmitting ||
+        _verifyWait > 0 ||
+        !_otpFormKey.currentState!.validate()) {
       return;
     }
 
@@ -108,7 +154,7 @@ class _LoginPageState extends State<LoginPage> {
       }
       Navigator.of(context).pop(true);
     } on ApiException catch (error) {
-      _showError(_localizedOtpError(error, verifying: true));
+      _handleOtpError(error, verifying: true);
     } catch (_) {
       if (mounted) {
         _showError(AppLocalizations.of(context).authenticationUnavailable);
@@ -116,30 +162,20 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  Future<void> _resendOtp() async {
-    if (_isSubmitting) {
+  void _handleOtpError(ApiException error, {bool verifying = false}) {
+    if (!mounted) return;
+    final seconds = error.retryAfterSeconds;
+    if (error.statusCode == 429 && seconds != null) {
+      setState(() {
+        _isSubmitting = false;
+        _waitUntil(
+          DateTime.now().toUtc().add(Duration(seconds: seconds)),
+          verifying: verifying,
+        );
+      });
       return;
     }
-    setState(() {
-      _isSubmitting = true;
-      _errorMessage = null;
-    });
-    try {
-      await AuthScope.read(context).requestPhoneOtp(_phoneController.text);
-      if (!mounted) {
-        return;
-      }
-      setState(() => _isSubmitting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).otpSent)),
-      );
-    } on ApiException catch (error) {
-      _showError(_localizedOtpError(error));
-    } catch (_) {
-      if (mounted) {
-        _showError(AppLocalizations.of(context).authenticationUnavailable);
-      }
-    }
+    _showError(_localizedOtpError(error, verifying: verifying));
   }
 
   Future<void> _submitRegistration() async {
@@ -329,6 +365,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Widget _buildPhoneForm(AppLocalizations localizations) {
+    final wait = _sendWait;
     return Form(
       key: _phoneFormKey,
       child: Column(
@@ -358,7 +395,13 @@ class _LoginPageState extends State<LoginPage> {
               }
               return null;
             },
-            onSubmitted: (_) => _submitPhone(),
+            enabled: !_isSubmitting,
+            onChanged: (_) {
+              if (_waitingPhone != null || _errorMessage != null) {
+                setState(() => _errorMessage = null);
+              }
+            },
+            onSubmitted: (_) => _sendOtp(),
           ),
           if (_errorMessage != null) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -367,16 +410,26 @@ class _LoginPageState extends State<LoginPage> {
           const SizedBox(height: AppSpacing.lg),
           _PrimaryAuthButton(
             key: const ValueKey('login-submit'),
-            label: localizations.continueLabel,
+            label: wait > 0
+                ? otpRetryLabel(localizations, wait)
+                : localizations.continueLabel,
             isLoading: _isSubmitting,
-            onPressed: _submitPhone,
+            onPressed: wait > 0 ? null : _sendOtp,
           ),
+          if (wait > 0)
+            TextButton(
+              key: const ValueKey('otp-use-existing'),
+              onPressed: () => setState(() => _step = _LoginStep.otp),
+              child: Text(localizations.otpUseExisting),
+            ),
         ],
       ),
     );
   }
 
   Widget _buildOtpForm(AppLocalizations localizations) {
+    final sendWait = _sendWait;
+    final verifyWait = _verifyWait;
     return Form(
       key: _otpFormKey,
       child: Column(
@@ -421,15 +474,21 @@ class _LoginPageState extends State<LoginPage> {
           const SizedBox(height: AppSpacing.lg),
           _PrimaryAuthButton(
             key: const ValueKey('otp-submit'),
-            label: localizations.verifyOtp,
+            label: verifyWait > 0
+                ? otpRetryLabel(localizations, verifyWait)
+                : localizations.verifyOtp,
             isLoading: _isSubmitting,
-            onPressed: _submitOtp,
+            onPressed: verifyWait > 0 ? null : _submitOtp,
           ),
           const SizedBox(height: AppSpacing.xs),
           TextButton(
             key: const ValueKey('otp-resend'),
-            onPressed: _isSubmitting ? null : _resendOtp,
-            child: Text(localizations.resendOtp),
+            onPressed: _isSubmitting || sendWait > 0 ? null : _sendOtp,
+            child: Text(
+              sendWait > 0
+                  ? otpResendLabel(localizations, sendWait)
+                  : localizations.resendOtp,
+            ),
           ),
           TextButton(
             key: const ValueKey('otp-change-phone'),
@@ -653,6 +712,8 @@ class _AuthTextField extends StatelessWidget {
     this.inputFormatters,
     this.validator,
     this.onSubmitted,
+    this.onChanged,
+    this.enabled = true,
   });
 
   final TextEditingController controller;
@@ -665,11 +726,15 @@ class _AuthTextField extends StatelessWidget {
   final List<TextInputFormatter>? inputFormatters;
   final FormFieldValidator<String>? validator;
   final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onChanged;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     return TextFormField(
       controller: controller,
+      enabled: enabled,
+      onChanged: onChanged,
       style: context.styles.homeCardTitle.copyWith(fontWeight: FontWeight.w500),
       cursorColor: context.colors.primary,
       keyboardType: keyboardType,
@@ -724,12 +789,12 @@ class _PrimaryAuthButton extends StatelessWidget {
 
   final String label;
   final bool isLoading;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 54,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 54),
       child: FilledButton(
         onPressed: isLoading ? null : onPressed,
         style: FilledButton.styleFrom(
@@ -752,6 +817,7 @@ class _PrimaryAuthButton extends StatelessWidget {
               )
             : Text(
                 label,
+                textAlign: TextAlign.center,
                 style: context.styles.homeCardTitle.copyWith(
                   color: context.colors.onPrimary,
                 ),

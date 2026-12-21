@@ -10,6 +10,7 @@ import 'package:thuraya/features/account/models/profile_models.dart';
 import 'package:thuraya/features/account/presentation/profile_controllers.dart';
 import 'package:thuraya/features/account/presentation/widgets/profile_contact_sheet.dart';
 import 'package:thuraya/features/account/presentation/widgets/profile_page_support.dart';
+import 'package:thuraya/features/authentication/presentation/otp_wait.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 class ProfileDetailsPage extends StatefulWidget {
@@ -229,6 +230,7 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
         changes: _controller,
         pending: pending,
         initial: initial,
+        retryAfterSeconds: () => _controller.mutationError?.retryAfterSeconds,
         onResend: () async {
           final target = pending()?.value ?? initial.value;
           final saved = await _runMutation(
@@ -291,6 +293,8 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
     final error = _controller.mutationError;
     final errors = error?.errors ?? const <String>[];
     if (error?.statusCode == 429) {
+      final seconds = error?.retryAfterSeconds;
+      if (phone && seconds != null) return otpRetryLabel(l10n, seconds);
       return phone
           ? l10n.otpTooManyRequests
           : l10n.verificationEmailRateLimited;

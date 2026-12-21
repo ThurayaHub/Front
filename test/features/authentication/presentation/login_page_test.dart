@@ -14,6 +14,128 @@ import 'package:thuraya/core/widgets/thuraya_logo.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 void main() {
+  testWidgets('an existing code can be checked while sends are limited', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 680);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final gateway = _LoginGateway(isNewUser: false)
+      ..sendError = const ApiException(
+        'limited',
+        statusCode: 429,
+        retryAfterSeconds: 86400,
+      )
+      ..verifyError = const ApiException(
+        'limited',
+        statusCode: 429,
+        retryAfterSeconds: 600,
+      );
+    final controller = _controller(gateway);
+    await tester.pumpWidget(
+      _LoginTestApp(controller: controller, locale: const Locale('en')),
+    );
+    Future<void> tap(String key) async {
+      final button = find.byKey(ValueKey(key));
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    await tap('open-login');
+    await tester.enterText(
+      find.byKey(const ValueKey('login-phone')),
+      '0500000000',
+    );
+    await tap('login-submit');
+    await tap('otp-use-existing');
+    await tester.enterText(find.byKey(const ValueKey('login-otp')), '123456');
+    await tap('otp-submit');
+    expect(find.textContaining('Try again in'), findsOneWidget);
+    expect(find.textContaining('Resend code in'), findsOneWidget);
+    await tap('otp-submit');
+    expect(gateway.requestedPhones, hasLength(1));
+    expect(gateway.verifiedPhones, hasLength(1));
+    expect(controller.isAuthenticated, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('English resend countdown leaves code verification available', (
+    tester,
+  ) async {
+    final gateway = _LoginGateway(isNewUser: false)..resendSeconds = 45;
+    final controller = _controller(gateway);
+    await tester.pumpWidget(
+      _LoginTestApp(
+        controller: controller,
+        locale: const Locale('en'),
+        themeMode: ThemeMode.dark,
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('open-login')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('login-phone')),
+      '0500000000',
+    );
+    await tester.tap(find.byKey(const ValueKey('login-submit')));
+    await tester.pumpAndSettle();
+    final resend = find.byKey(const ValueKey('otp-resend'));
+    expect(tester.widget<TextButton>(resend).onPressed, isNull);
+    expect(find.textContaining('Resend code in'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('login-otp')), '123456');
+    await tester.tap(find.byKey(const ValueKey('otp-submit')));
+    await tester.pumpAndSettle();
+    expect(controller.isAuthenticated, isTrue);
+    expect(gateway.requestedPhones, ['0500000000']);
+  });
+
+  testWidgets(
+    'Arabic login handles 429 without requesting a second SMS or blocking a different phone',
+    (tester) async {
+      final gateway = _LoginGateway(isNewUser: false)
+        ..sendError = const ApiException(
+          'limited',
+          statusCode: 429,
+          retryAfterSeconds: 90,
+        );
+      final controller = _controller(gateway);
+      await tester.pumpWidget(_LoginTestApp(controller: controller));
+      await tester.tap(find.byKey(const ValueKey('open-login')));
+      await tester.pumpAndSettle();
+      final phone = find.byKey(const ValueKey('login-phone'));
+      final submit = find.byKey(const ValueKey('login-submit'));
+      await tester.enterText(phone, '0500000000');
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('حاول مرة أخرى بعد'), findsOneWidget);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(gateway.requestedPhones, ['0500000000']);
+      gateway.sendError = null;
+      await tester.enterText(phone, '0511111111');
+      await tester.pump();
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(gateway.requestedPhones, ['0500000000', '0511111111']);
+      expect(find.byKey(const ValueKey('login-otp-step')), findsOneWidget);
+      gateway.sendError = const ApiException(
+        'limited',
+        statusCode: 429,
+        retryAfterSeconds: 50,
+      );
+      final resend = find.byKey(const ValueKey('otp-resend'));
+      await tester.ensureVisible(resend);
+      await tester.tap(resend);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextButton>(resend).onPressed, isNull);
+      expect(find.textContaining('إعادة إرسال الرمز بعد'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets(
     'guests can read both documents without losing their phone entry',
     (tester) async {
@@ -456,6 +578,9 @@ class _LoginGateway
 
   final bool isNewUser;
   final ApiException? registrationError;
+  ApiException? sendError;
+  ApiException? verifyError;
+  int resendSeconds = 0;
   final List<String> loggedInPhones = [];
   final List<String> requestedPhones = [];
   final List<(String, String)> verifiedPhones = [];
@@ -495,8 +620,11 @@ class _LoginGateway
   @override
   Future<PhoneOtpChallenge> requestPhoneOtp(String phoneNumber) async {
     requestedPhones.add(phoneNumber);
+    if (sendError != null) throw sendError!;
     return PhoneOtpChallenge(
-      resendAvailableAtUtc: DateTime.utc(2026, 9, 8, 12, 1),
+      resendAvailableAtUtc: DateTime.now().toUtc().add(
+        Duration(seconds: resendSeconds),
+      ),
     );
   }
 
@@ -506,6 +634,7 @@ class _LoginGateway
     required String otp,
   }) async {
     verifiedPhones.add((phoneNumber, otp));
+    if (verifyError != null) throw verifyError!;
     if (!isNewUser) {
       return _authenticatedResponse;
     }

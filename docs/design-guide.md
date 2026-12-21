@@ -33,6 +33,37 @@ Goal: make the app feel modern, warm and premium, and keep every screen consiste
   - Restaurant details page is too long
   - Dark mode looks dull
 
+### Approved visual direction — "Riyadh evening" (approved 2026-12-21, Phase 0)
+
+**Mood:** warm, calm, photo-led hospitality. Navy is the ink (text and the one
+primary action), warm sand neutrals are the base, photos bring the colour,
+gold appears only on the Thuraya Star.
+
+- **Cards:** photo first. Large photo (about 16:10, ~20 radius) with the text on the
+  page background below it, not inside a boxed card. One rating line per card.
+  The Star is a small gold label on the photo corner. Group a restaurant's branches
+  instead of repeating the same photo per branch. Search keeps a compact row variant
+  with a larger rounded thumbnail.
+- **Photos:** full-width swipeable hero on details with page dots and floating round
+  icon buttons over it. No duplicate thumbnail strip, no watermark on every photo.
+  Missing photos get a warm `photoFallback` with a cuisine icon.
+- **Sheets:** Apple Maps style. The map preview becomes a bottom sheet with a peek and
+  a half detent. Filters, wheel options and results use the same sheet: ~24 radius,
+  grab handle, neutral dark scrim (not lavender).
+- **Buttons:** three kinds only, defined once in `AppTheme` component themes:
+  - Primary: filled `primary`/`onPrimary`, 52 high, 16 radius, at most one per screen.
+  - Secondary: soft tinted fill (`selection` background, `primary` label and icon).
+  - Tertiary: labeled text button.
+  - Icon buttons are 48 px circles; on photos they get a light surface behind them.
+  - Chips are pills; selected = filled `primary` + check mark.
+- **Layout:** Home has one floating search pill with the filter inside it and the
+  Map/List toggle on the same row (no separate count row). Top-level tabs use a large
+  title and no back arrow (only where this keeps `AppRouter` back behavior unchanged).
+  More breathing room, fewer visible boundaries.
+- **Dark mode:** warm night tones with clear steps between background, card and sheet.
+  Lavender only for the primary action and selection. Muted map so markers and
+  photos stand out.
+
 ## 3. Tech stack (use what exists)
 
 | Area | What the project uses |
@@ -60,16 +91,24 @@ Every new color needs a light and a dark value in `AppColors`.
 | `primary` | `#000666` navy | `#B9BCFF` lavender | Main action, selected control |
 | `onPrimary` | `#FFFFFF` | `#00043F` | Text/icons on primary |
 | `secondary` | `#D4AF37` gold | `#E8C95F` | **Thuraya Star only** |
-| `background` | `#FCF9F8` warm | `#0B0E1F` night navy | Page background |
-| `surface` | `#FFFFFF` | `#141831` | Cards, sheets |
-| `panel` / `panelBorder` | `#F6F3F2` / `#E5E2E1` | `#1D2242` / `#2E3459` | Grouped sections |
+| `background` | `#F7F3EE` warm sand | `#0A0B14` night | Page background |
+| `surface` | `#FFFFFF` | `#1B1D2F` | Cards, list rows |
+| `surfaceRaised` | `#FFFFFF` | `#282A40` | Sheets, dialogs, controls over the map or photos |
+| `panel` / `panelBorder` | `#F1ECE6` / `#E6E0D9` | `#232538` / `#34374F` | Grouped sections, dividers, outline variant |
+| `controlBorder` | `#857E79` | `#7F85B0` | Control boundaries (3:1), theme `outline` |
 | `textPrimary` | `#1C1B1B` | `#F6F3F2` | Main text |
 | `textSecondary` | `#454652` | `#C3C5D6` | Supporting text |
-| `textMuted` | `#767683` | `#9A9EBB` | Hints, captions |
+| `textMuted` | `#686875` | `#A3A5BC` | Hints, captions |
 | `ratingAccent` | `#795A18` | `#DCC48A` | Community ratings (not the Star) |
 | `award*` | warm golds | muted golds | Star badge surfaces |
 | `success` / `error` | `#266044` / `#93000A` | `#8FD3AE` / `#FFB4AB` | States |
-| `selection` | `#EBEDF8` | `#282E57` | Selected rows, chips |
+| `selection` | `#EBEDF8` | `#303459` | Secondary button fill, selected rows |
+| `barrier` | warm dark 35% | black 60% | Scrim behind sheets and dialogs (neutral, never tinted) |
+| `shadow` | warm dark 10% | black 40% | Floating shadows via `AppElevation` |
+
+Every text colour reaches 4.5:1 and `controlBorder` 3:1 on `background`, `surface`,
+`surfaceRaised` and `panel` in both themes; `test/core/theme/app_colors_test.dart`
+enforces it. Dividers and outlines are neutral; gold never appears outside the Star.
 
 `AppColors.navy` is only for backgrounds that look the same in both themes.
 
@@ -83,17 +122,25 @@ Every new color needs a light and a dark value in `AppColors`.
 | Supporting | 14 / 20 | 400–500 |
 | Caption, tab label | 12 / 16 | 500 |
 
-Stay on this scale. Some existing styles drift from it (`homeCardTitle` 18/22.5,
-`wheelSubtitle` 18/28); fold them into the scale when you redesign that screen.
+Use the role getters on `context.styles`: `titleScreen`, `titleCard`, `titleCompact`
+(16/24 bold, for list rows and preview cards), `body`, `bodyStrong`, `supporting`,
+`supportingStrong`, `caption`, `buttonLabel`. The older styles (`homeCardTitle`,
+`detailsBody`, `screenTitle`…) are marked "Legacy" in `AppTextStyles`; switch a
+screen to the role styles when you redesign it.
 Respect system text scaling and let names and labels wrap.
 
 ### Spacing, shape, elevation
 
 - Spacing: `AppSpacing` 4 · 8 · 12 · 16 · 20 (screen gutter) · 24 · 32 · 48.
   Use 16 for compact layouts.
-- Radius: 12–16 controls (inputs use 16), ~20 cards, ~24 sheets.
-- Elevation: group with whitespace or neutral dividers. Use a light shadow only for
-  surfaces that float over photos or the map.
+- Radius (`AppRadius`): `sm` 12 chips/thumbnails · `md` 16 buttons/inputs · `lg` 20
+  cards/photos · `xl` 24 sheets · `pill`.
+- Sizes (`AppSizes`): `minTarget` 48 · `buttonHeight` 52 · `iconButton` 48.
+- Elevation: group with whitespace or neutral dividers. Only surfaces that float over
+  photos or the map get `AppElevation.floating` (a soft shadow in light mode; in dark
+  mode no shadow, use `AppElevation.floatingBorder`).
+- Buttons and chips: `ThurayaButtonStyles.primary` / `secondary` / `tertiary` /
+  `iconCircle` and `ThurayaButtonStyles.chips`. Opt-in per widget until Phase 7.
 
 ### Motion (`ThurayaMotion`)
 
@@ -104,7 +151,8 @@ Respect system text scaling and let names and labels wrap.
 
 ## 5. Component rules
 
-- **Primary button:** filled `primary` / `onPrimary`. **Secondary:** neutral outline or labeled text button.
+- **Primary button:** filled `primary` / `onPrimary`. **Secondary:** tinted fill (`selection` / `primary` label).
+  **Tertiary:** labeled text button for minor actions.
 - Every interactive control has pressed, focused, selected, loading and disabled states.
 - Touch targets at least 48 × 48. Icon-only buttons need a localized semantic label.
 - **Thuraya Star:** always `ThurayaStarBadge`, gold, from the existing award flag. Never mix
@@ -159,10 +207,52 @@ Read `flutter-ui-design/SKILL.md` and its `references/` before a redesign.
   `restaurant_details_redesigned_page.dart`, `home/widgets/home_controls.dart`,
   `restaurant_filter_sheet.dart`, `trending_page.dart`, `choose_restaurant_page.dart`, wheel widgets.
 - Many one-off text styles in `AppTextStyles` (`home*`, `details*`) instead of shared roles.
-- Two restaurant details pages exist (`restaurant_details_page.dart` and
-  `restaurant_details_redesigned_page.dart`); confirm which one is live before editing.
-- <add your own: screens that feel old, crowded or inconsistent>
+- Restaurant details: `restaurant_details_page.dart` only re-exports
+  `restaurant_details_redesigned_page.dart`, so the redesigned page is the live one.
+
+Phase 0 audit findings (2026-12-21, Flutter web 375×812, EN/AR, light/dark):
+
+- No shared button theme: 29 `FilledButton`, 6 `OutlinedButton`, 46 `TextButton`,
+  each styled locally. The same "Write your review" action is outlined in the details
+  header and filled in the Reviews tab.
+- Light theme sets `outline`/`dividerColor` to `secondary` (Star gold) in `app_theme.dart`.
+- Modal scrim (`barrier`, navy 22%) reads as muddy lavender over content.
+- Rating stars render near-black/grey instead of `ratingAccent`; community average
+  shows "4" next to "4.7".
+- Home: three stacked header rows (~135 px) before the map; search, locate button and
+  bottom bar use three different floating styles; dark map is saturated blue.
+- Map preview card: three action styles, three competing quality signals, overlaps the
+  locate button.
+- List/search: same restaurant repeated per branch with identical photo; small thumbnails.
+- Filters vs Pick for me: same chips, different price labels (`$$` vs "Moderate").
+- Details: ~700 px of metadata before content; inset hero + duplicate thumbnail strip +
+  watermark on every photo; Menu tab is a small unreadable image.
+- Trending: back arrow on a top-level tab, pointing right in English; rank badges use
+  hardcoded gold/silver/bronze; in Arabic, names and descriptions show in English.
+- Bottom bar: the Trending icon is mirrored in RTL. Correction (Phase 1.2): this is
+  Material's intended RTL mirroring (the line still rises in reading order); keep it.
+- Wheel: empty state is a grey disc; pastel segments with vertical labels; plain reveal.
+- Login: chevron back icon (arrow everywhere else); gold sparkles in the logo; shadowed card.
+- Account: avatar initials render "م0" for names ending in digits; small red "Log out"
+  link; email wraps mid-word on My details.
+- Not covered in Phase 0: large text, wide phone, real device, loading/error states.
 
 ## 10. Change log
 
 - 2026-12-21 — Design guide created.
+- 2026-12-21 — Phase 0 audit done; "Riyadh evening" visual direction approved (section 2),
+  findings added to section 9.
+- 2026-12-21 — Secondary button changed from neutral outline to tinted fill
+  (`AGENTS.md` and section 5 updated).
+- 2026-12-21 — Phase 1.1 tokens: new light/dark palette values app-wide (contrast
+  fixes, warm sand background, stepped dark layers, neutral scrim and dividers),
+  `surfaceRaised`, `shadow`, role text styles, `AppRadius`, `AppSizes`,
+  `AppElevation`, opt-in `ThurayaButtonStyles`; 9 unused text styles and
+  `inputHint` removed.
+- 2026-12-21 — Phase 1.2 bottom navigation bar: `surfaceRaised` + `AppElevation`,
+  `AppRadius` 24/16, `caption` labels (12/16), 24 px icons, `ThurayaMotion.surface`,
+  pie-chart Wheel icon, 2 px focus ring, bottom gap = max(safe area, 12) instead of
+  safe area + 14.
+- 2026-12-21 — English tab label "Pick for me" → "Pick one": at 12 px the old label
+  wrapped on 360–375 px phones (needs 59.6 px bold; a tab has ~56–60 px). A dock test
+  now loads Tajawal and checks every English label fits on one line at 360 px.

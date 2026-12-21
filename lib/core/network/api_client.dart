@@ -4,10 +4,16 @@ import 'package:http/http.dart' as http;
 import 'package:thuraya/core/network/api_config.dart';
 
 class ApiException implements Exception {
-  const ApiException(this.message, {this.statusCode, this.errors = const []});
+  const ApiException(
+    this.message, {
+    this.statusCode,
+    this.errors = const [],
+    this.retryAfterSeconds,
+  });
 
   final String message;
   final int? statusCode;
+  final int? retryAfterSeconds;
   final List<String> errors;
 
   @override
@@ -219,6 +225,7 @@ class ApiClient {
       throw ApiException(
         _readMessage(response.body) ?? 'The request failed.',
         statusCode: response.statusCode,
+        retryAfterSeconds: response.retryAfterSeconds,
         errors: _readErrors(response.body),
       );
     }
@@ -265,6 +272,12 @@ class ApiClient {
 
     final limit = timeout ?? requestTimeout;
     final rawResponse = await _httpClient.send(request).timeout(limit);
+    final seconds = rawResponse.statusCode == 429
+        ? int.tryParse(rawResponse.headers['retry-after'] ?? '')
+        : null;
+    final retryAfter = seconds != null && seconds > 0 && seconds <= 86400
+        ? seconds
+        : null;
     final responseBody = await rawResponse.stream.bytesToString().timeout(
       limit,
     );
@@ -277,11 +290,12 @@ class ApiClient {
         throw ApiException(
           'The server returned an invalid response.',
           statusCode: rawResponse.statusCode,
+          retryAfterSeconds: retryAfter,
         );
       }
     }
 
-    return _ApiResponse(rawResponse.statusCode, decodedBody);
+    return _ApiResponse(rawResponse.statusCode, decodedBody, retryAfter);
   }
 
   Object? _resultData(Map<String, dynamic> response) {
@@ -316,8 +330,9 @@ class ApiClient {
 }
 
 class _ApiResponse {
-  const _ApiResponse(this.statusCode, this.body);
+  const _ApiResponse(this.statusCode, this.body, this.retryAfterSeconds);
 
   final int statusCode;
   final Object? body;
+  final int? retryAfterSeconds;
 }

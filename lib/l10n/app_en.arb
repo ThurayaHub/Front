@@ -256,7 +256,7 @@
   "wheelNotFoundError": "This wheel session is no longer available. Please try again.",
   "wheelInvalidResponseError": "The wheel returned an unexpected result. Please try again.",
   "chooseRestaurant": "Choose a restaurant",
-  "chooseRestaurantNavigation": "Pick for me",
+  "chooseRestaurantNavigation": "Pick one",
   "account": "Account",
   "home": "Home",
   "loginTitle": "Log in",
@@ -282,6 +282,19 @@
   "otpSent": "A new verification code was sent.",
   "invalidOtp": "Enter a valid verification code",
   "otpTooManyRequests": "Too many attempts. Please wait and try again.",
+  "otpRetryIn": "Try again in {time}",
+  "otpUseExisting": "I already have a code",
+  "otpResendAfter": "Resend code in {time}",
+  "@otpResendAfter": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "@otpRetryIn": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
   "otpUnavailable": "Phone verification is unavailable right now. Please try again.",
   "registrationTitle": "Complete registration",
   "registrationSubtitle": "This number is not registered. Complete your details to create a Thuraya account.",

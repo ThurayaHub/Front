@@ -668,7 +668,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooseRestaurant => 'Choose a restaurant';
 
   @override
-  String get chooseRestaurantNavigation => 'Pick for me';
+  String get chooseRestaurantNavigation => 'Pick one';
 
   @override
   String get account => 'Account';
@@ -728,6 +728,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get otpTooManyRequests =>
       'Too many attempts. Please wait and try again.';
+
+  @override
+  String otpRetryIn(String time) {
+    return 'Try again in $time';
+  }
+
+  @override
+  String get otpUseExisting => 'I already have a code';
+
+  @override
+  String otpResendAfter(String time) {
+    return 'Resend code in $time';
+  }
 
   @override
   String get otpUnavailable =>

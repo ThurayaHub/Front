@@ -3,23 +3,13 @@ import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
 
 abstract final class AppTheme {
-  static final ThemeData light = _build(
-    AppColors.light,
-    Brightness.light,
-    outline: AppColors.light.secondary,
-  );
+  static final ThemeData light = _build(AppColors.light, Brightness.light);
 
-  static final ThemeData dark = _build(
-    AppColors.dark,
-    Brightness.dark,
-    outline: AppColors.dark.controlBorder,
-  );
+  static final ThemeData dark = _build(AppColors.dark, Brightness.dark);
 
-  static ThemeData _build(
-    AppColors colors,
-    Brightness brightness, {
-    required Color outline,
-  }) {
+  // Outlines and dividers are neutral in both themes: gold is reserved for
+  // the Thuraya Star.
+  static ThemeData _build(AppColors colors, Brightness brightness) {
     final styles = AppTextStyles(colors);
     return ThemeData(
       useMaterial3: true,
@@ -34,7 +24,8 @@ abstract final class AppTheme {
         onSurface: colors.textPrimary,
         error: colors.error,
         onError: colors.onError,
-        outline: outline,
+        outline: colors.controlBorder,
+        outlineVariant: colors.panelBorder,
       ),
       scaffoldBackgroundColor: colors.background,
       fontFamily: AppTextStyles.fontFamily,
@@ -42,17 +33,17 @@ abstract final class AppTheme {
         bodyColor: colors.textPrimary,
         displayColor: colors.textPrimary,
       ),
-      dividerColor: outline,
+      dividerColor: colors.panelBorder,
       canvasColor: colors.surface,
       dialogTheme: DialogThemeData(
-        backgroundColor: colors.surface,
+        backgroundColor: colors.surfaceRaised,
         surfaceTintColor: Colors.transparent,
         titleTextStyle: styles.cardTitle,
         contentTextStyle: styles.screenSubtitle,
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: colors.surface,
-        modalBackgroundColor: colors.surface,
+        backgroundColor: colors.surfaceRaised,
+        modalBackgroundColor: colors.surfaceRaised,
         surfaceTintColor: Colors.transparent,
         dragHandleColor: colors.textMuted,
       ),

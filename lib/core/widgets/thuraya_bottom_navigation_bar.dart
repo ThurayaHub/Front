@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:thuraya/core/auth/authentication_guard.dart';
+import 'package:thuraya/core/constants/app_radius.dart';
+import 'package:thuraya/core/constants/app_sizes.dart';
+import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/routing/app_route_names.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
+import 'package:thuraya/core/theme/app_elevation.dart';
+import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/core/theme/thuraya_motion.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
@@ -11,9 +16,12 @@ class ThurayaBottomNavigationBar extends StatelessWidget {
   const ThurayaBottomNavigationBar({super.key, required this.selectedTab});
 
   static const _heroTag = 'thuraya-navigation-dock';
-  static const _dockPadding = 6.0;
-  static const _bottomGap = 14.0;
-  static const _duration = Duration(milliseconds: 210);
+  static const _dockPadding = AppSpacing.xs;
+
+  /// The dock sits this far above the screen edge, or on the safe-area edge
+  /// when the device inset is larger (the two are not added together).
+  static const _minimumBottomGap = AppSpacing.sm;
+  static const _duration = ThurayaMotion.surface;
 
   final ThurayaNavigationTab selectedTab;
 
@@ -33,7 +41,7 @@ class ThurayaBottomNavigationBar extends StatelessWidget {
       ),
       (
         ThurayaNavigationTab.wheel,
-        Icons.donut_large_rounded,
+        Icons.pie_chart_outline_rounded,
         l10n.wheel,
         'wheel',
       ),
@@ -59,21 +67,17 @@ class ThurayaBottomNavigationBar extends StatelessWidget {
 
     return SafeArea(
       top: false,
+      minimum: const EdgeInsets.only(bottom: _minimumBottomGap),
       child: LayoutBuilder(
         builder: (context, constraints) {
           // Preserve the tap targets if the display has narrow side insets.
           final spareWidth =
               constraints.maxWidth -
-              destinations.length * 48 -
+              destinations.length * AppSizes.minTarget -
               _dockPadding * 2;
           final horizontalGap = (spareWidth / 2).clamp(0.0, 20.0);
           return Padding(
-            padding: EdgeInsets.fromLTRB(
-              horizontalGap,
-              0,
-              horizontalGap,
-              _bottomGap,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: horizontalGap),
             child: Align(
               alignment: Alignment.bottomCenter,
               heightFactor: 1,
@@ -175,8 +179,10 @@ class _DockSurface extends StatelessWidget {
     this.onSelect,
   });
 
-  static const _radius = BorderRadius.all(Radius.circular(28));
-  static const _itemRadius = BorderRadius.all(Radius.circular(21));
+  // The item radius is the dock radius minus the dock padding, so the
+  // selection pill sits concentric with the dock.
+  static const _radius = BorderRadius.all(Radius.circular(AppRadius.xl));
+  static const _itemRadius = AppRadius.mdAll;
 
   final List<_Destination> destinations;
   final ThurayaNavigationTab selectedTab;
@@ -189,27 +195,19 @@ class _DockSurface extends StatelessWidget {
     final previous = previousTab ?? selectedTab;
     final position =
         previous.index + (selectedTab.index - previous.index) * progress;
+    final colors = context.colors;
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         borderRadius: _radius,
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x171C2033),
-            blurRadius: 18,
-            offset: Offset(0, 6),
-          ),
-          BoxShadow(
-            color: Color(0x081C2033),
-            blurRadius: 4,
-            offset: Offset(0, 1),
-          ),
-        ],
+        boxShadow: AppElevation.floating(colors),
       ),
       child: Material(
-        color: context.colors.surface,
+        color: colors.surfaceRaised,
         shape: RoundedRectangleBorder(
           borderRadius: _radius,
-          side: BorderSide(color: context.colors.panelBorder),
+          // Kept in both themes: it separates the dock from white cards in
+          // light mode and stands in for the missing shadow in dark mode.
+          side: BorderSide(color: colors.panelBorder),
         ),
         clipBehavior: Clip.antiAlias,
         child: Padding(
@@ -229,7 +227,7 @@ class _DockSurface extends StatelessWidget {
                     child: DecoratedBox(
                       key: const ValueKey('thuraya-navigation-selection'),
                       decoration: BoxDecoration(
-                        color: context.colors.selection,
+                        color: colors.selection,
                         borderRadius: _itemRadius,
                       ),
                     ),
@@ -266,7 +264,7 @@ class _DockSurface extends StatelessWidget {
   }
 }
 
-class _NavigationItem extends StatelessWidget {
+class _NavigationItem extends StatefulWidget {
   const _NavigationItem({
     super.key,
     required this.icon,
@@ -283,49 +281,66 @@ class _NavigationItem extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
+  State<_NavigationItem> createState() => _NavigationItemState();
+}
+
+class _NavigationItemState extends State<_NavigationItem> {
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final foreground = Color.lerp(
-      context.colors.textSecondary,
-      context.colors.primary,
-      emphasis,
+      colors.textSecondary,
+      colors.primary,
+      widget.emphasis,
     );
     return Semantics(
-      selected: isActive,
+      selected: widget.isActive,
       button: true,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          onTap: onTap,
+          onTap: widget.onTap,
+          onFocusChange: (focused) => setState(() => _focused = focused),
           borderRadius: _DockSurface._itemRadius,
           splashFactory: NoSplash.splashFactory,
-          highlightColor: context.colors.primary.withValues(alpha: .07),
-          focusColor: context.colors.primary.withValues(alpha: .16),
-          hoverColor: context.colors.primary.withValues(alpha: .04),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 60),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 23, color: foreground),
-                  const SizedBox(height: 4),
-                  Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: foreground,
-                      fontSize: 11.5,
-                      height: 1.12,
-                      fontWeight: FontWeight.lerp(
-                        FontWeight.w500,
-                        FontWeight.w700,
-                        emphasis,
-                      ),
+          highlightColor: colors.primary.withValues(alpha: .07),
+          focusColor: colors.primary.withValues(alpha: .08),
+          hoverColor: colors.primary.withValues(alpha: .04),
+          child: Container(
+            // A visible ring for keyboard and switch-access focus.
+            foregroundDecoration: _focused
+                ? BoxDecoration(
+                    borderRadius: _DockSurface._itemRadius,
+                    border: Border.all(color: colors.primary, width: 2),
+                  )
+                : null,
+            constraints: const BoxConstraints(minHeight: 56),
+            // 2 px sides leave the most room for long labels to wrap.
+            padding: const EdgeInsets.symmetric(
+              horizontal: 2,
+              vertical: AppSpacing.xxs,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(widget.icon, size: 24, color: foreground),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  widget.label,
+                  textAlign: TextAlign.center,
+                  style: context.styles.caption.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.lerp(
+                      FontWeight.w500,
+                      FontWeight.w700,
+                      widget.emphasis,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
