@@ -59,7 +59,9 @@ void main() {
 
       await tester.pumpWidget(_TestApp(controller: controller));
       await tester.pumpAndSettle();
-      expect(find.text('مطعم واحد'), findsOneWidget);
+      // Browsing shows no count, only the floating Map/List button.
+      expect(find.text('مطعم واحد'), findsNothing);
+      expect(find.byKey(const ValueKey('results-list-view')), findsOneWidget);
 
       await tester.enterText(
         find.byKey(const ValueKey('home-search-input')),

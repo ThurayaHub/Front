@@ -72,19 +72,24 @@ void main() {
     final mapElement = tester.element(map);
     expect(Theme.of(tester.element(home)).brightness, Brightness.dark);
     expect(tester.widget<MapLibreMap>(map).styleString, contains('#0D1021'));
-    final credit = find.byKey(const ValueKey('map-attribution-notice'));
-    expect(
-      tester.widget<Material>(credit).color,
-      AppColors.dark.surface.withValues(alpha: .94),
-    );
+    // The credit is plain text with a halo in the page color.
+    Color creditHalo() => tester
+        .widget<Text>(
+          find.descendant(
+            of: find.byKey(const ValueKey('map-attribution-notice')),
+            matching: find.byType(Text),
+          ),
+        )
+        .style!
+        .shadows!
+        .first
+        .color;
+    expect(creditHalo(), AppColors.dark.background);
 
     await theme.select(ThemeMode.light);
     await tester.pumpAndSettle();
     expect(Theme.of(tester.element(home)).brightness, Brightness.light);
-    expect(
-      tester.widget<Material>(credit).color,
-      AppColors.light.surface.withValues(alpha: .94),
-    );
+    expect(creditHalo(), AppColors.light.background);
     expect(tester.element(map), same(mapElement));
     expect(
       tester.widget<MapLibreMap>(map).styleString,
@@ -112,7 +117,9 @@ void main() {
     expect(find.byType(AppBar), findsNothing);
     expect(find.byKey(const ValueKey('home-brand-logo')), findsOneWidget);
     expect(find.text('ثريا'), findsNothing);
-    expect(find.text('الرياض'), findsOneWidget);
+    // The region label and the browsing count are gone from the header.
+    expect(find.text('الرياض'), findsNothing);
+    expect(find.byKey(const ValueKey('restaurant-result-count')), findsNothing);
     expect(searchHint, findsOneWidget);
     expect(Directionality.of(tester.element(searchHint)), TextDirection.rtl);
     final map = tester.widget<MapLibreMap>(
@@ -163,7 +170,28 @@ void main() {
     final location = bounds('home-current-location');
     final navigation = bounds('thuraya-bottom-navigation');
     expect(search.center.dx, 195);
-    expect(search.bottom, lessThan(mapBounds.top));
+    // The map runs edge to edge; the search bar floats over it and the map
+    // keeps pins and camera fits clear of it.
+    expect(mapBounds.top, 0);
+    expect(mapBounds.contains(search.center), isTrue);
+    expect(
+      tester
+          .widget<ThurayaMap>(
+            find.ancestor(
+              of: find.byKey(const ValueKey('home-map')),
+              matching: find.byType(ThurayaMap),
+            ),
+          )
+          .padding
+          .top,
+      greaterThanOrEqualTo(search.bottom),
+    );
+    // One floating Map/List button, level with the location button.
+    final toggle = bounds('results-list-view');
+    expect(toggle.center.dx, 195);
+    expect(toggle.height, 48);
+    expect(toggle.center.dy, location.center.dy);
+    expect(toggle.bottom, lessThan(navigation.top));
     expect(location.size, const Size.square(48));
     expect(mapBounds.contains(location.center), isTrue);
     expect(location.bottom, lessThan(navigation.top));

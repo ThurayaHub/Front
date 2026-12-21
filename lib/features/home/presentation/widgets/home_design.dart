@@ -10,8 +10,11 @@ abstract final class HomeDesign {
   static const shadow = Color(0x1A26201D);
   static const controlRadius = AppRadius.md;
 
-  /// Off the radius scale; moves to [AppRadius.md] in Phase 1.4.
-  static const searchRadius = 18.0;
+  static const searchRadius = AppRadius.md;
+
+  /// Map controls (current location, Map/List) sit this far above the dock,
+  /// leaving a row underneath for the map credits.
+  static const mapControlsInset = 28.0;
   static const cardRadius = AppRadius.lg;
   static const sheetRadius = AppRadius.xl;
   static const target = AppSizes.minTarget;

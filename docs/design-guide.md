@@ -268,3 +268,11 @@ Phase 0 audit findings (2026-12-21, Flutter web 375×812, EN/AR, light/dark):
 - 2026-12-21 — Dark map pins and clusters brighter: `selection` fill, 1.4 px
   `textSecondary` rim (4.9:1 against major roads), `textPrimary` glyph (10.8:1). A brighter
   fill alone blends with the major roads. Light pins unchanged.
+- 2026-12-21 — Phase 1.4 Home header: map runs edge to edge under one floating search
+  bar (`surfaceRaised`, `AppElevation`, radius 16) with the Thuraya mark at its start
+  (magnifier while searching). Logo row, "Riyadh" label and the browsing count removed;
+  the count and inline Map/List switch stay only while searching. Browsing uses one
+  floating Map/List button (filled `primary`, 48 px) level with a 48 px circular
+  location button, 28 px above the dock. Map credits are plain caption text with a
+  page-color halo (no pill), bottom-start on phones and web. Lists keep room for the
+  floating button.

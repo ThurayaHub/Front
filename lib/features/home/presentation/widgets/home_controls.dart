@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
+import 'package:thuraya/core/constants/app_sizes.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
+import 'package:thuraya/core/theme/app_elevation.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/core/theme/thuraya_motion.dart';
+import 'package:thuraya/core/theme/thuraya_button_styles.dart';
+import 'package:thuraya/core/widgets/thuraya_logo.dart';
 import 'package:thuraya/core/widgets/thuraya_star_badge.dart';
 import 'package:thuraya/features/home/models/restaurant_search_filters.dart';
 import 'package:thuraya/features/home/presentation/restaurant_search_controller.dart';
@@ -82,18 +86,15 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
             duration: ThurayaMotion.duration(context, ThurayaMotion.feedback),
             padding: const EdgeInsets.symmetric(horizontal: 2),
             decoration: BoxDecoration(
-              color: context.colors.surface,
+              color: context.colors.surfaceRaised,
               borderRadius: border,
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x1226201D),
-                  blurRadius: 13,
-                  offset: Offset(0, 3),
-                ),
-              ],
+              boxShadow: AppElevation.floating(context.colors),
               border: Border.all(
+                // Dark mode has no shadow, so a hairline lifts the bar.
                 color: _focus.hasFocus
                     ? context.colors.primary
+                    : identical(context.colors, AppColors.dark)
+                    ? context.colors.panelBorder
                     : Colors.transparent,
               ),
             ),
@@ -113,11 +114,20 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
                         widget.onSearch();
                       }
                     },
-                    icon: Icon(
-                      Icons.search_rounded,
-                      size: 22,
-                      color: context.colors.textPrimary,
-                    ),
+                    // The brand mark leads the closed search bar; while
+                    // searching, the magnifier makes the submit action clear.
+                    icon: widget.isSearchOpen
+                        ? Icon(
+                            Icons.search_rounded,
+                            size: 22,
+                            color: context.colors.textPrimary,
+                          )
+                        : ThurayaLogo(
+                            key: const ValueKey('home-brand-logo'),
+                            width: 28,
+                            height: 28,
+                            semanticLabel: null,
+                          ),
                   ),
                   Expanded(
                     child: TextField(
@@ -143,7 +153,7 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
                         contentPadding: const EdgeInsets.symmetric(
-                          vertical: 10,
+                          vertical: 12,
                         ),
                         isDense: true,
                       ),
@@ -360,6 +370,54 @@ class _ViewOption extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The single floating Map/List switch above the dock. It shows the view the
+/// user can switch to, so its key names that destination view.
+class HomeViewToggleButton extends StatelessWidget {
+  const HomeViewToggleButton({
+    super.key,
+    required this.listSelected,
+    required this.onViewChanged,
+  });
+
+  final bool listSelected;
+  final ValueChanged<RestaurantResultsView> onViewChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final target = listSelected
+        ? RestaurantResultsView.map
+        : RestaurantResultsView.list;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppSizes.minTarget),
+        boxShadow: AppElevation.floating(context.colors),
+      ),
+      child: FilledButton.icon(
+        key: ValueKey(listSelected ? 'results-map-view' : 'results-list-view'),
+        onPressed: () => onViewChanged(target),
+        style: ThurayaButtonStyles.primary(context).copyWith(
+          minimumSize: const WidgetStatePropertyAll(
+            Size(AppSizes.minTarget * 2, AppSizes.minTarget),
+          ),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: AppSpacing.md + 2),
+          ),
+          shape: const WidgetStatePropertyAll(StadiumBorder()),
+          textStyle: WidgetStatePropertyAll(context.styles.bodyStrong),
+        ),
+        icon: Icon(
+          listSelected
+              ? Icons.map_outlined
+              : Icons.format_list_bulleted_rounded,
+          size: 20,
+        ),
+        label: Text(listSelected ? l10n.mapView : l10n.listView),
       ),
     );
   }

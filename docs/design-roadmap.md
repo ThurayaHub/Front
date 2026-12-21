@@ -55,7 +55,7 @@ Files: `lib/features/home/presentation/` + `lib/core/theme/` + bottom bar.
 - [x] 1.1 Design tokens: clean up `AppColors`, `AppTextStyles` (fit the type scale), `AppSpacing`, radii, shadows
 - [x] 1.2 Bottom navigation bar (`thuraya_bottom_navigation_bar.dart`)
 - [x] 1.3 Map look: map style, markers, clusters (`thuraya_map.dart`, `restaurant_marker_*`)
-- [ ] 1.4 Map controls and overlays (`home_controls.dart`)
+- [x] 1.4 Map controls and overlays (`home_controls.dart`)
 - [ ] 1.5 Restaurant preview card on the map (`restaurant_map_preview*.dart`)
 - [ ] 1.6 Home discovery content below/over the map (`discovery_content.dart`, `home_venue_metadata.dart`)
 - [ ] 1.7 Loading, empty, error and no-location states

@@ -98,30 +98,32 @@
       max-width: calc(100% - 20px);
     }
     /* The Flutter web binding resets attribution to bottom-right on partial
-       option updates. Keep that control above the map actions and dock. */
+       option updates, and GL JS ignores the button margin. Pin the credits
+       to the bottom-start corner, just above the floating dock (76 px). */
+    .maplibregl-map .maplibregl-ctrl-bottom-left:has(> .maplibregl-ctrl-attrib),
     .maplibregl-map .maplibregl-ctrl-bottom-right:has(> .maplibregl-ctrl-attrib) {
-      inset: 0 auto auto 0;
+      inset: auto auto 84px 0;
       max-width: calc(100% - 20px);
     }
     .maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib {
       box-sizing: border-box;
       float: left;
-      margin: 8px 0 0 8px;
+      margin: 0 0 0 10px;
       max-width: calc(100% - 8px);
-      padding: 4px 10px;
-      border-radius: 16px;
-      background: rgb(255 255 255 / 94%);
+      padding: 0;
+      background: transparent;
       color: #454652;
-      box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
+      text-shadow: 0 0 2px #F7F3EE, 0 0 2px #F7F3EE, 0 0 2px #F7F3EE;
       direction: ltr;
     }
     .maplibregl-map .maplibregl-ctrl-attrib:has(.thuraya-dark) {
-      background: rgb(20 24 49 / 94%);
+      background: transparent;
       color: #C3C5D6;
+      text-shadow: 0 0 2px #0A0B14, 0 0 2px #0A0B14, 0 0 2px #0A0B14;
     }
     .maplibregl-map .maplibregl-ctrl-attrib-inner {
       white-space: normal;
-      font: 12px/16px Arial, sans-serif;
+      font: 11px/16px Arial, sans-serif;
     }
     .maplibregl-map .maplibregl-ctrl-attrib-inner a {
       color: inherit;

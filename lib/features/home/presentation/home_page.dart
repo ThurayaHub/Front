@@ -1,17 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/routing/app_route_names.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/thuraya_motion.dart';
 import 'package:thuraya/core/widgets/thuraya_bottom_navigation_bar.dart';
-import 'package:thuraya/core/widgets/thuraya_logo.dart';
 import 'package:thuraya/features/home/models/restaurant_map_marker.dart';
 import 'package:thuraya/features/home/models/restaurant_search_filters.dart';
 import 'package:thuraya/features/home/presentation/restaurant_search_controller.dart';
 import 'package:thuraya/features/home/presentation/widgets/discovery_content.dart';
 import 'package:thuraya/features/home/presentation/widgets/home_controls.dart';
+import 'package:thuraya/features/home/presentation/widgets/home_design.dart';
 import 'package:thuraya/features/home/presentation/widgets/restaurant_filter_sheet.dart';
 import 'package:thuraya/features/home/presentation/widgets/thuraya_map.dart';
 import 'package:thuraya/features/home/services/current_location_service.dart';
@@ -295,6 +297,82 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  double? _headerHeight;
+
+  void _onHeaderSize(Size size) {
+    if (!mounted || size.height == _headerHeight) return;
+    setState(() => _headerHeight = size.height);
+  }
+
+  Widget _header(
+    BuildContext context,
+    bool discovery,
+    bool keyboard,
+    bool floating,
+    String regionName,
+  ) => SafeArea(
+    bottom: false,
+    child: Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 690),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: AppSpacing.xs),
+              HomeSearchBar(
+                controller: _searchInput,
+                onSearch: _submitSearch,
+                onChanged: _changeQuery,
+                onFocusChanged: (focused) {
+                  if (focused) _openSearch();
+                },
+                onOpen: _openSearch,
+                onClose: _closeSearch,
+                onClear: _clearQuery,
+                isSearchOpen: discovery,
+                activeFilterCount: _controller.filters.activeFilterCount,
+                onFilters: _openFilters,
+              ),
+              if (!keyboard || discovery) ...[
+                // The count and inline switch only matter while searching;
+                // browsing uses the floating Map/List button instead.
+                if (discovery)
+                  HomeResultsToolbar(
+                    count: _controller.results.length,
+                    showCount: _controller.hasCurrentResults,
+                    partialCount: _controller.hasMore,
+                    listSelected:
+                        _controller.resultsView == RestaurantResultsView.list,
+                    onViewChanged: _changeView,
+                  ),
+                if (discovery && _controller.hasDiscoveryCriteria && !keyboard)
+                  DiscoveryScope(
+                    isArea: _controller.isAreaSearch,
+                    regionName: regionName,
+                    onCity: _searchCity,
+                  ),
+                if (_controller.filters.hasFilters ||
+                    (!discovery && _controller.filters.hasSearchText))
+                  HomeActiveFilters(
+                    controller: _controller,
+                    onApply: _applyFilters,
+                    onClearAll: discovery
+                        ? _clearFilters
+                        : () => _applyFilters(RestaurantSearchFilters()),
+                    showQuery: !discovery,
+                  ),
+              ],
+              if (!discovery) const SizedBox(height: AppSpacing.xs),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _controller,
@@ -306,6 +384,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       final regionName = _controller.region.localizedName(
         Localizations.localeOf(context).languageCode,
       );
+      // The map runs edge to edge under a floating search bar while browsing.
+      final floating = !list && !discovery && !keyboard;
+      final topInset = MediaQuery.paddingOf(context).top;
+      final headerHeight = _headerHeight ?? topInset + 64;
       return PopScope(
         canPop: !discovery && _selectedRestaurant == null,
         onPopInvokedWithResult: (didPop, _) {
@@ -325,237 +407,227 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   selectedTab: ThurayaNavigationTab.home,
                 ),
           body: SafeArea(
+            top: false,
             bottom: keyboard || discovery,
-            child: Column(
-              key: const ValueKey('home-page'),
-              children: [
-                Align(
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 690),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          AnimatedSize(
-                            duration: ThurayaMotion.duration(
-                              context,
-                              ThurayaMotion.selection,
-                            ),
-                            alignment: Alignment.topCenter,
-                            curve: Curves.easeOutCubic,
-                            child: !keyboard && !discovery
-                                ? Padding(
-                                    padding: const EdgeInsetsDirectional.only(
-                                      start: 2,
-                                      end: 4,
-                                      bottom: 2,
+            child: Builder(
+              builder: (bodyContext) => Stack(
+                key: const ValueKey('home-page'),
+                children: [
+                  Positioned.fill(
+                    child: MediaQuery.removePadding(
+                      context: bodyContext,
+                      removeTop: true,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          top: floating ? 0 : headerHeight,
+                        ),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            IndexedStack(
+                              index: _controller.resultsView.index,
+                              children: [
+                                HeroMode(
+                                  enabled: !list,
+                                  child: Builder(
+                                    builder: (bodyContext) => ThurayaMap(
+                                      onLocation: (position) =>
+                                          setState(() => _origin = position),
+                                      region: _controller.region,
+                                      restaurants: _controller.results,
+                                      selectedRestaurant: _selectedRestaurant,
+                                      onSelectedRestaurantChanged:
+                                          _onMapSelectionChanged,
+                                      restaurantDetailsService:
+                                          widget.restaurantDetailsService,
+                                      onViewportChanged:
+                                          _controller.loadViewport,
+                                      fitRestaurants:
+                                          _controller.shouldFitSearchResults,
+                                      fitRequestId:
+                                          _controller.cameraFitRequestId,
+                                      showOverlays: !keyboard,
+                                      padding: EdgeInsets.only(
+                                        // Pins and camera fits stay clear of the
+                                        // floating header.
+                                        top: floating ? headerHeight : 0,
+                                        bottom: MediaQuery.paddingOf(
+                                          bodyContext,
+                                        ).bottom,
+                                      ),
                                     ),
-                                    child: Row(
-                                      children: [
-                                        ThurayaLogo(
-                                          key: const ValueKey(
-                                            'home-brand-logo',
-                                          ),
-                                          width: 36,
-                                          height: 36,
-                                          semanticLabel: l10n.appTitle,
+                                  ),
+                                ),
+                                HeroMode(
+                                  enabled: list,
+                                  child:
+                                      discovery &&
+                                          !_controller.hasDiscoveryCriteria
+                                      ? DiscoveryLanding(
+                                          controller: _controller,
+                                          recent: _history,
+                                          onRecent: _reuseQuery,
+                                          onRemoveRecent: (query) =>
+                                              _updateHistory(
+                                                _history
+                                                    .where(
+                                                      (item) => item != query,
+                                                    )
+                                                    .toList(),
+                                              ),
+                                          onClearRecent: () =>
+                                              _updateHistory(const []),
+                                          onApply: _applyFilters,
+                                          onArea: _searchThisArea,
+                                        )
+                                      : DiscoveryResults(
+                                          origin: _origin,
+                                          controller: _controller,
+                                          scrollController: _resultsScroll,
+                                          onVenue: _openVenue,
+                                          onClearFilters: _clearFilters,
+                                          onCity: _searchCity,
+                                          onClearQuery: _clearQuery,
                                         ),
-                                        const Spacer(),
-                                        Icon(
-                                          Icons.location_on_outlined,
-                                          size: 14,
-                                          color: context.colors.textSecondary,
-                                        ),
-                                        const SizedBox(width: AppSpacing.xxs),
-                                        ConstrainedBox(
-                                          constraints: const BoxConstraints(
-                                            maxWidth: 112,
-                                          ),
-                                          child: Text(
-                                            regionName,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .labelMedium
-                                                ?.copyWith(
-                                                  color: context
-                                                      .colors
-                                                      .textSecondary,
-                                                  height: 1.2,
-                                                ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  )
-                                : const SizedBox(height: AppSpacing.xxs),
-                          ),
-                          HomeSearchBar(
-                            controller: _searchInput,
-                            onSearch: _submitSearch,
-                            onChanged: _changeQuery,
-                            onFocusChanged: (focused) {
-                              if (focused) _openSearch();
-                            },
-                            onOpen: _openSearch,
-                            onClose: _closeSearch,
-                            onClear: _clearQuery,
-                            isSearchOpen: discovery,
-                            activeFilterCount:
-                                _controller.filters.activeFilterCount,
-                            onFilters: _openFilters,
-                          ),
-                          if (!keyboard || discovery) ...[
-                            HomeResultsToolbar(
-                              count: _controller.results.length,
-                              showCount:
-                                  _controller.hasCurrentResults ||
-                                  (!discovery &&
-                                      _controller.results.isNotEmpty),
-                              partialCount: _controller.hasMore,
-                              listSelected: list,
-                              onViewChanged: _changeView,
+                                ),
+                              ],
                             ),
-                            if (discovery &&
-                                _controller.hasDiscoveryCriteria &&
-                                !keyboard)
-                              DiscoveryScope(
-                                isArea: _controller.isAreaSearch,
-                                regionName: regionName,
-                                onCity: _searchCity,
-                              ),
-                            if (_controller.filters.hasFilters ||
-                                (!discovery &&
-                                    _controller.filters.hasSearchText))
-                              HomeActiveFilters(
+                            if (!list && discovery && !keyboard)
+                              DiscoveryMapActions(
                                 controller: _controller,
-                                onApply: _applyFilters,
-                                onClearAll: discovery
-                                    ? _clearFilters
+                                onArea: _searchThisArea,
+                              ),
+                            if (!list && _controller.isLoading)
+                              PositionedDirectional(
+                                top: floating ? topInset : 0,
+                                start: 0,
+                                end: 0,
+                                child: LinearProgressIndicator(
+                                  key: const ValueKey(
+                                    'restaurant-search-loading',
+                                  ),
+                                  minHeight: 2,
+                                  color: context.colors.primary,
+                                  backgroundColor: Colors.transparent,
+                                ),
+                              ),
+                            if (!list &&
+                                !keyboard &&
+                                _selectedRestaurant == null &&
+                                (!discovery ||
+                                    _controller.hasDiscoveryCriteria))
+                              HomeResultsFeedback(
+                                controller: _controller,
+                                top: floating
+                                    ? headerHeight + 12
+                                    : discovery
+                                    ? 116
+                                    : 12,
+                                clearLabel: discovery
+                                    ? _controller.isAreaSearch
+                                          ? l10n.discoveryBroadenArea
+                                          : _controller.filters.hasFilters
+                                          ? l10n.discoveryResetFilters
+                                          : l10n.discoveryClearQuery
+                                    : null,
+                                onClear: discovery
+                                    ? _controller.isAreaSearch
+                                          ? _searchCity
+                                          : _controller.filters.hasFilters
+                                          ? _clearFilters
+                                          : _clearQuery
                                     : () => _applyFilters(
                                         RestaurantSearchFilters(),
                                       ),
-                                showQuery: !discovery,
                               ),
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Expanded(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      IndexedStack(
-                        index: _controller.resultsView.index,
-                        children: [
-                          HeroMode(
-                            enabled: !list,
-                            child: Builder(
-                              builder: (bodyContext) => ThurayaMap(
-                                onLocation: (position) =>
-                                    setState(() => _origin = position),
-                                region: _controller.region,
-                                restaurants: _controller.results,
-                                selectedRestaurant: _selectedRestaurant,
-                                onSelectedRestaurantChanged:
-                                    _onMapSelectionChanged,
-                                restaurantDetailsService:
-                                    widget.restaurantDetailsService,
-                                onViewportChanged: _controller.loadViewport,
-                                fitRestaurants:
-                                    _controller.shouldFitSearchResults,
-                                fitRequestId: _controller.cameraFitRequestId,
-                                showOverlays: !keyboard,
-                                padding: EdgeInsets.only(
-                                  bottom: MediaQuery.paddingOf(
-                                    bodyContext,
-                                  ).bottom,
-                                ),
+                  if (!discovery &&
+                      !keyboard &&
+                      (list || _selectedRestaurant == null))
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom:
+                          MediaQuery.paddingOf(bodyContext).bottom +
+                          HomeDesign.mapControlsInset,
+                      child: Center(
+                        child: HomeViewToggleButton(
+                          listSelected: list,
+                          onViewChanged: _changeView,
+                        ),
+                      ),
+                    ),
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: _SizeReporter(
+                      onSize: _onHeaderSize,
+                      // Over the map the header is only the floating search
+                      // bar; over lists and search it sits on the page color.
+                      child: floating
+                          ? _header(
+                              context,
+                              discovery,
+                              keyboard,
+                              floating,
+                              regionName,
+                            )
+                          : ColoredBox(
+                              color: context.colors.background,
+                              child: _header(
+                                context,
+                                discovery,
+                                keyboard,
+                                floating,
+                                regionName,
                               ),
                             ),
-                          ),
-                          HeroMode(
-                            enabled: list,
-                            child:
-                                discovery && !_controller.hasDiscoveryCriteria
-                                ? DiscoveryLanding(
-                                    controller: _controller,
-                                    recent: _history,
-                                    onRecent: _reuseQuery,
-                                    onRemoveRecent: (query) => _updateHistory(
-                                      _history
-                                          .where((item) => item != query)
-                                          .toList(),
-                                    ),
-                                    onClearRecent: () =>
-                                        _updateHistory(const []),
-                                    onApply: _applyFilters,
-                                    onArea: _searchThisArea,
-                                  )
-                                : DiscoveryResults(
-                                    origin: _origin,
-                                    controller: _controller,
-                                    scrollController: _resultsScroll,
-                                    onVenue: _openVenue,
-                                    onClearFilters: _clearFilters,
-                                    onCity: _searchCity,
-                                    onClearQuery: _clearQuery,
-                                  ),
-                          ),
-                        ],
-                      ),
-                      if (!list && discovery && !keyboard)
-                        DiscoveryMapActions(
-                          controller: _controller,
-                          onArea: _searchThisArea,
-                        ),
-                      if (!list && _controller.isLoading)
-                        PositionedDirectional(
-                          top: 0,
-                          start: 0,
-                          end: 0,
-                          child: LinearProgressIndicator(
-                            key: const ValueKey('restaurant-search-loading'),
-                            minHeight: 2,
-                            color: context.colors.primary,
-                            backgroundColor: Colors.transparent,
-                          ),
-                        ),
-                      if (!list &&
-                          !keyboard &&
-                          _selectedRestaurant == null &&
-                          (!discovery || _controller.hasDiscoveryCriteria))
-                        HomeResultsFeedback(
-                          controller: _controller,
-                          top: discovery ? 116 : 12,
-                          clearLabel: discovery
-                              ? _controller.isAreaSearch
-                                    ? l10n.discoveryBroadenArea
-                                    : _controller.filters.hasFilters
-                                    ? l10n.discoveryResetFilters
-                                    : l10n.discoveryClearQuery
-                              : null,
-                          onClear: discovery
-                              ? _controller.isAreaSearch
-                                    ? _searchCity
-                                    : _controller.filters.hasFilters
-                                    ? _clearFilters
-                                    : _clearQuery
-                              : () => _applyFilters(RestaurantSearchFilters()),
-                        ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       );
     },
   );
+}
+
+/// Reports its child's laid-out size after the frame, so the page can keep
+/// the map and lists clear of the floating header.
+class _SizeReporter extends SingleChildRenderObjectWidget {
+  const _SizeReporter({required this.onSize, required super.child});
+
+  final ValueChanged<Size> onSize;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSizeReporter(onSize);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSizeReporter renderObject,
+  ) => renderObject.onSize = onSize;
+}
+
+class _RenderSizeReporter extends RenderProxyBox {
+  _RenderSizeReporter(this.onSize);
+
+  ValueChanged<Size> onSize;
+  Size? _reported;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (size == _reported) return;
+    final reported = _reported = size;
+    SchedulerBinding.instance.addPostFrameCallback((_) => onSize(reported));
+  }
 }

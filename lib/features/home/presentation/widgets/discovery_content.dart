@@ -361,7 +361,11 @@ class DiscoveryResults extends StatelessWidget {
           AppSpacing.md,
           AppSpacing.xs,
           AppSpacing.md,
-          AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+          // Room for the floating Map/List button above the dock.
+          AppSpacing.lg +
+              HomeDesign.mapControlsInset +
+              HomeDesign.target +
+              MediaQuery.paddingOf(context).bottom,
         ),
         itemCount: hasList ? items.length + (footer ? 1 : 0) : 1,
         itemBuilder: (context, index) {

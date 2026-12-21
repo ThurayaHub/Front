@@ -69,7 +69,9 @@ class ThurayaMap extends StatefulWidget {
 
 class _ThurayaMapState extends State<ThurayaMap>
     with SingleTickerProviderStateMixin {
-  static const double _previewControlClearance = 64;
+  // Clears the current-location and Map/List row above the credits.
+  static const double _previewControlClearance =
+      HomeDesign.mapControlsInset + HomeDesign.target + 6;
   static const Duration _markerRequestDebounce = Duration(milliseconds: 350);
 
   MapLibreMapController? _mapController;
@@ -1038,11 +1040,10 @@ class _ThurayaMapState extends State<ThurayaMap>
                     myLocationEnabled: false,
                     myLocationTrackingMode: MyLocationTrackingMode.none,
                     logoEnabled: false,
-                    // GL JS ignores the button margin. Use the top corner on
-                    // Web so the credits stay accessible above the dock.
-                    attributionButtonPosition: kIsWeb
-                        ? AttributionButtonPosition.topLeft
-                        : AttributionButtonPosition.bottomLeft,
+                    // GL JS ignores the button margin; web/index.html lifts
+                    // its credits above the dock instead.
+                    attributionButtonPosition:
+                        AttributionButtonPosition.bottomLeft,
                     attributionButtonMargins: Point(
                       8,
                       widget.padding.bottom + 8,
@@ -1061,16 +1062,15 @@ class _ThurayaMapState extends State<ThurayaMap>
                 child: IgnorePointer(
                   child: Align(
                     alignment: Alignment.centerLeft,
+                    // Plain credit text with a halo in the page color, so it
+                    // stays readable on the map without a floating pill.
                     child: Material(
                       key: const ValueKey('map-attribution-notice'),
-                      color: context.colors.surface.withValues(alpha: .94),
-                      elevation: 2,
-                      shadowColor: HomeDesign.shadow,
-                      borderRadius: BorderRadius.circular(16),
+                      type: MaterialType.transparency,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
+                          horizontal: 4,
+                          vertical: 2,
                         ),
                         child: Text(
                           // The schema credit stays visible alongside the
@@ -1080,7 +1080,22 @@ class _ThurayaMapState extends State<ThurayaMap>
                               : '© OpenMapTiles.org',
                           textDirection: TextDirection.ltr,
                           textAlign: TextAlign.center,
-                          style: context.styles.detailsCaption,
+                          style: context.styles.caption.copyWith(
+                            color: context.colors.textSecondary,
+                            shadows: [
+                              for (final offset in const [
+                                Offset(-1, 0),
+                                Offset(1, 0),
+                                Offset(0, -1),
+                                Offset(0, 1),
+                              ])
+                                Shadow(
+                                  color: context.colors.background,
+                                  offset: offset,
+                                  blurRadius: 2,
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -1089,16 +1104,19 @@ class _ThurayaMapState extends State<ThurayaMap>
               ),
             if (widget.showOverlays)
               Positioned(
-                bottom: widget.padding.bottom + 10,
+                bottom: widget.padding.bottom + HomeDesign.mapControlsInset,
                 right: 14,
+                // A 48 px circle, matching the floating Map/List button: a soft
+                // shadow in light mode, a hairline in dark mode.
                 child: Material(
                   key: const ValueKey('home-current-location'),
-                  color: context.colors.surface,
-                  elevation: 2,
-                  shadowColor: HomeDesign.shadow,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                    side: BorderSide(color: context.colors.controlBorder),
+                  color: context.colors.surfaceRaised,
+                  elevation: identical(context.colors, AppColors.dark) ? 0 : 3,
+                  shadowColor: context.colors.shadow,
+                  shape: CircleBorder(
+                    side: identical(context.colors, AppColors.dark)
+                        ? BorderSide(color: context.colors.panelBorder)
+                        : BorderSide.none,
                   ),
                   child: IconButton(
                     tooltip: _isLocating
@@ -1119,9 +1137,7 @@ class _ThurayaMapState extends State<ThurayaMap>
                     style: IconButton.styleFrom(
                       foregroundColor: context.colors.primary,
                       minimumSize: const Size.square(HomeDesign.target),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
+                      shape: const CircleBorder(),
                     ),
                   ),
                 ),
@@ -1129,7 +1145,7 @@ class _ThurayaMapState extends State<ThurayaMap>
             PositionedDirectional(
               start: AppSpacing.md,
               end: AppSpacing.md,
-              top: AppSpacing.xs,
+              top: widget.padding.top + AppSpacing.xs,
               bottom: widget.padding.bottom + _previewControlClearance,
               child: Align(
                 alignment: Alignment.bottomCenter,
