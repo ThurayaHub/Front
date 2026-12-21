@@ -492,82 +492,72 @@ void main() {
     );
   });
 
-  testWidgets('shows Thuraya rating comments and their effective dates', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_testPreloadedApp());
-    await tester.pump();
+  for (final language in ['ar', 'en']) {
+    testWidgets('keeps category ratings without past reviews ($language)', (
+      tester,
+    ) async {
+      final details = RestaurantDetailsDto.fromJson({
+        ...restaurantDetailsData,
+        'editorial': {'ratings': categoryRatingsData},
+      });
+      await tester.pumpWidget(
+        _testPreloadedApp(
+          details: details,
+          language: language,
+          dark: language == 'en',
+        ),
+      );
+      await _openTab(tester, 'restaurant-details-thuraya-tab');
 
-    expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 0);
-    await _openTab(tester, 'restaurant-details-thuraya-tab');
-    expect(
-      find.byKey(const ValueKey('restaurant-details-thuraya-rating')),
-      findsOneWidget,
-    );
-    expect(find.text('4.7'), findsOneWidget);
-    expect(find.text('9.5'), findsOneWidget);
-    expect(find.text('Excellent.'), findsOneWidget);
-    expect(
-      tester.widget<Text>(find.text('Excellent.')).textDirection,
-      TextDirection.ltr,
-    );
-    expect(
-      find.byKey(const ValueKey('restaurant-details-editorial-71')),
-      findsOneWidget,
-    );
-    expect(find.text('تقييمات ثريا'), findsOneWidget);
-    expect(
-      find.text('Excellent service and carefully prepared dishes.'),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('restaurant-details-admin-rating-date-81')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('restaurant-details-admin-rating-80')),
-      findsOneWidget,
-    );
-  });
+      expect(
+        find.byKey(const ValueKey('restaurant-details-thuraya-average')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(language == 'ar' ? 'الخدمة' : 'Service'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('restaurant-details-editorial-award')),
+        findsOneWidget,
+      );
+      for (final text in [
+        'Past Thuraya reviews',
+        'مراجعات ثريا السابقة',
+        'Excellent.',
+        'Excellent service and carefully prepared dishes.',
+        '9.5',
+        '4.7',
+        '4.4',
+      ]) {
+        expect(
+          find.text(text, skipOffstage: false),
+          findsNothing,
+          reason: text,
+        );
+      }
+      expect(find.textContaining('Rated on'), findsNothing);
+      expect(find.textContaining('تم التقييم في'), findsNothing);
+    });
+  }
 
-  testWidgets('category ratings replace older scores but keep their reviews', (
+  testWidgets('old review data alone does not render an editorial', (
     tester,
   ) async {
     final details = RestaurantDetailsDto.fromJson({
       ...restaurantDetailsData,
-      'editorial': {
-        'ratings': {
-          'taste': 4,
-          'foodQualityForPrice': 3,
-          'atmosphere': 4,
-          'service': 5,
-        },
-      },
+      'hasThurayaStar': false,
     });
     await tester.pumpWidget(_testPreloadedApp(details: details));
     await _openTab(tester, 'restaurant-details-thuraya-tab');
 
     expect(
-      find.byKey(const ValueKey('restaurant-details-thuraya-average')),
+      find.byKey(const ValueKey('restaurant-details-not-reviewed')),
       findsOneWidget,
     );
-    expect(
-      find.byKey(const ValueKey('restaurant-details-thuraya-rating')),
-      findsNothing,
-    );
-    for (final oldScore in ['9.5', '4.7', '4.4', 'من 10']) {
-      expect(find.text(oldScore), findsNothing, reason: oldScore);
-    }
-    expect(find.text('مراجعات ثريا السابقة'), findsOneWidget);
-    expect(find.text('تقييمات ثريا'), findsNothing);
-    expect(find.text('Excellent.'), findsOneWidget);
+    expect(find.text('Excellent.'), findsNothing);
     expect(
       find.text('Excellent service and carefully prepared dishes.'),
-      findsOneWidget,
-    );
-    // An old score without a written review has nothing left to show.
-    expect(
-      find.byKey(const ValueKey('restaurant-details-admin-rating-80')),
       findsNothing,
     );
   });

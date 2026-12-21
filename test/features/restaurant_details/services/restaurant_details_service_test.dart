@@ -93,7 +93,7 @@ void main() {
     expect(details.reviewSummary.userRatingAverage, 4.5);
     expect(details.reviewSummary.reviewCount, 8);
     expect(details.thurayaReviewSummary.averageRating, 9.5);
-    expect(details.thurayaReviewSummary.latestReview?.id, 71);
+    expect(details.thurayaReviewSummary.totalReviews, 1);
     expect(details.isFavorite, isNull);
   });
 

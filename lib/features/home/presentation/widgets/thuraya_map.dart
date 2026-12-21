@@ -1048,13 +1048,19 @@ class _ThurayaMapState extends State<ThurayaMap>
                       8,
                       widget.padding.bottom + 8,
                     ),
-                    // Native MapLibre opens the provider links from its (i) button.
-                    attributionButtonColor: context.colors.primary,
+                    // Native MapLibre opens the provider links from its (i)
+                    // button, kept quiet so it doesn't compete with the map.
+                    attributionButtonColor: context.colors.textSecondary,
                   ),
                 );
               },
             ),
-            if (!kIsWeb && widget.showOverlays)
+            // Full credits show for five seconds, then fold into the native
+            // (i) button, which keeps every source and licence link.
+            if (!kIsWeb &&
+                widget.showOverlays &&
+                _showAttributionNotice &&
+                _selectedRestaurant == null)
               Positioned(
                 left: 44,
                 right: 68,
@@ -1073,11 +1079,7 @@ class _ThurayaMapState extends State<ThurayaMap>
                           vertical: 2,
                         ),
                         child: Text(
-                          // The schema credit stays visible alongside the
-                          // native links when the initial OSM notice closes.
-                          _showAttributionNotice && _selectedRestaurant == null
-                              ? '© OpenMapTiles.org · © OpenStreetMap'
-                              : '© OpenMapTiles.org',
+                          '© OpenMapTiles.org · © OpenStreetMap',
                           textDirection: TextDirection.ltr,
                           textAlign: TextAlign.center,
                           style: context.styles.caption.copyWith(

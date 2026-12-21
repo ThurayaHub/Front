@@ -276,3 +276,7 @@ Phase 0 audit findings (2026-12-21, Flutter web 375×812, EN/AR, light/dark):
   location button, 28 px above the dock. Map credits are plain caption text with a
   page-color halo (no pill), bottom-start on phones and web. Lists keep room for the
   floating button.
+- 2026-12-21 — Map credits fold away: the full "© OpenMapTiles · © OpenStreetMap" line
+  shows for five seconds (or until the first tap/drag), then folds into a quiet (i)
+  button (`textSecondary`) that opens the credits, as OSM's attribution guidelines allow.
+  Web pins the credits to the bottom-start corner whichever corner the binding picks.

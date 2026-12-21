@@ -56,19 +56,6 @@
   "thurayaStarDescription": "حائز على نجمة التميز للإبداع الطهوي",
   "thurayaRatingLabel": "تقييم ثريا",
   "thurayaReviewLabel": "رأي ثريا",
-  "thurayaEvaluations": "تقييمات ثريا",
-  "thurayaRatedOn": "تم التقييم في {date}",
-  "@thurayaRatedOn": {
-    "placeholders": {
-      "date": {"type": "String"}
-    }
-  },
-  "thurayaRatingUpdatedOn": "تم التحديث في {date}",
-  "@thurayaRatingUpdatedOn": {
-    "placeholders": {
-      "date": {"type": "String"}
-    }
-  },
   "userReviewCount": "{count} تقييم مستخدم",
   "@userReviewCount": {
     "placeholders": {
@@ -95,7 +82,6 @@
   "detailsQualityForPrice": "جودة الأكل مقابل السعر",
   "detailsAtmosphere": "أجواء المكان",
   "detailsService": "الخدمة",
-  "detailsPastThurayaReviews": "مراجعات ثريا السابقة",
   "detailsOpenMenu": "فتح المنيو الإلكتروني",
   "detailsNoMenu": "المنيو غير متوفر لهذا المطعم حاليًا.",
   "detailsMenuUnavailable": "تعذّر فتح رابط المنيو.",

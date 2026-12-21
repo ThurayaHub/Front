@@ -29,38 +29,37 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
-  testWidgets('shows credits for five seconds then keeps native attribution', (
-    tester,
-  ) async {
-    final map = await _loadMap(tester);
-    final notice = find.byKey(const ValueKey('map-attribution-notice'));
-    expect(notice, findsOneWidget);
-    final fullCredit = find.text('© OpenMapTiles.org · © OpenStreetMap');
-    final shortCredit = find.text('© OpenMapTiles.org');
-    expect(fullCredit, findsOneWidget);
+  testWidgets(
+    'shows credits for five seconds then folds them into the (i) button',
+    (tester) async {
+      final map = await _loadMap(tester);
+      final notice = find.byKey(const ValueKey('map-attribution-notice'));
+      expect(notice, findsOneWidget);
+      final fullCredit = find.text('© OpenMapTiles.org · © OpenStreetMap');
+      expect(fullCredit, findsOneWidget);
 
-    await tester.pump(const Duration(milliseconds: 4999));
-    expect(fullCredit, findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 1));
-    expect(fullCredit, findsNothing);
-    expect(shortCredit, findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 4999));
+      expect(fullCredit, findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(notice, findsNothing);
 
-    final currentMap = tester.widget<MapLibreMap>(find.byType(MapLibreMap));
-    expect(
-      currentMap.attributionButtonPosition,
-      AttributionButtonPosition.bottomLeft,
-    );
-    expect(currentMap.attributionButtonColor, AppColors.light.primary);
-    expect(currentMap.attributionButtonMargins, const Point(8, 98));
+      final currentMap = tester.widget<MapLibreMap>(find.byType(MapLibreMap));
+      expect(
+        currentMap.attributionButtonPosition,
+        AttributionButtonPosition.bottomLeft,
+      );
+      expect(currentMap.attributionButtonColor, AppColors.light.textSecondary);
+      expect(currentMap.attributionButtonMargins, const Point(8, 98));
 
-    // Style reloads must not bring back the dismissed strip.
-    map.onStyleLoadedCallback!();
-    await tester.pumpAndSettle();
-    expect(shortCredit, findsOneWidget);
-  });
+      // Style reloads must not bring back the dismissed strip.
+      map.onStyleLoadedCallback!();
+      await tester.pumpAndSettle();
+      expect(notice, findsNothing);
+    },
+  );
 
   testWidgets(
-    'map tap shortens the credit without changing gestures on narrow maps',
+    'map tap folds the credit without changing gestures on narrow maps',
     (tester) async {
       tester.view.physicalSize = const Size(320, 640);
       tester.view.devicePixelRatio = 1;
@@ -77,7 +76,7 @@ void main() {
       map.onMapClick!(const Point(160, 320), const LatLng(24.71, 46.67));
       await tester.pump();
       expect(find.textContaining('OpenStreetMap'), findsNothing);
-      expect(find.text('© OpenMapTiles.org'), findsOneWidget);
+      expect(notice, findsNothing);
       expect(map.zoomGesturesEnabled, isTrue);
       expect(map.scrollGesturesEnabled, isTrue);
       expect(map.doubleClickZoomEnabled, isTrue);

@@ -1148,9 +1148,6 @@ class _ViewData {
     required this.userRating,
     required this.reviewCount,
     required this.hasStar,
-    required this.thurayaRating,
-    required this.thurayaEvaluations,
-    this.editorial,
     this.content,
   });
 
@@ -1206,11 +1203,6 @@ class _ViewData {
           : null,
       reviewCount: switching ? 0 : value.reviewSummary.reviewCount,
       hasStar: value.hasThurayaStar,
-      thurayaRating: value.reviewSummary.adminRatingCount > 0
-          ? value.reviewSummary.adminRatingAverage?.clamp(0, 5)
-          : null,
-      thurayaEvaluations: value.adminRatings,
-      editorial: value.thurayaReviewSummary,
       content: content,
     );
   }
@@ -1238,8 +1230,6 @@ class _ViewData {
           : null,
       reviewCount: value.reviewCount,
       hasStar: value.hasThurayaStar,
-      thurayaRating: value.thurayaRating,
-      thurayaEvaluations: const [],
     );
   }
 
@@ -1254,9 +1244,6 @@ class _ViewData {
   final double? userRating;
   final int reviewCount;
   final bool hasStar;
-  final double? thurayaRating;
-  final List<AdminRestaurantRatingDto> thurayaEvaluations;
-  final ThurayaReviewSummaryDto? editorial;
   final RestaurantEditorialDto? content;
 }
 

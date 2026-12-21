@@ -392,24 +392,6 @@ abstract class AppLocalizations {
   /// **'Thuraya review'**
   String get thurayaReviewLabel;
 
-  /// No description provided for @thurayaEvaluations.
-  ///
-  /// In en, this message translates to:
-  /// **'Thuraya evaluations'**
-  String get thurayaEvaluations;
-
-  /// No description provided for @thurayaRatedOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Rated on {date}'**
-  String thurayaRatedOn(String date);
-
-  /// No description provided for @thurayaRatingUpdatedOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Updated on {date}'**
-  String thurayaRatingUpdatedOn(String date);
-
   /// No description provided for @userReviewCount.
   ///
   /// In en, this message translates to:
@@ -523,12 +505,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Service'**
   String get detailsService;
-
-  /// No description provided for @detailsPastThurayaReviews.
-  ///
-  /// In en, this message translates to:
-  /// **'Past Thuraya reviews'**
-  String get detailsPastThurayaReviews;
 
   /// No description provided for @detailsOpenMenu.
   ///

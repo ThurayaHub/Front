@@ -59,19 +59,6 @@
   "thurayaStarDescription": "Awarded the star of excellence for culinary creativity",
   "thurayaRatingLabel": "Thuraya rating",
   "thurayaReviewLabel": "Thuraya review",
-  "thurayaEvaluations": "Thuraya evaluations",
-  "thurayaRatedOn": "Rated on {date}",
-  "@thurayaRatedOn": {
-    "placeholders": {
-      "date": {"type": "String"}
-    }
-  },
-  "thurayaRatingUpdatedOn": "Updated on {date}",
-  "@thurayaRatingUpdatedOn": {
-    "placeholders": {
-      "date": {"type": "String"}
-    }
-  },
   "userReviewCount": "{count} user reviews",
   "@userReviewCount": {
     "placeholders": {
@@ -98,7 +85,6 @@
   "detailsQualityForPrice": "Food Quality for Price",
   "detailsAtmosphere": "Atmosphere",
   "detailsService": "Service",
-  "detailsPastThurayaReviews": "Past Thuraya reviews",
   "detailsOpenMenu": "Open digital menu",
   "detailsNoMenu": "This restaurant hasn’t shared a menu yet.",
   "detailsMenuUnavailable": "The menu link couldn’t be opened.",

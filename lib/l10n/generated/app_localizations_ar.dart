@@ -176,19 +176,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get thurayaReviewLabel => 'رأي ثريا';
 
   @override
-  String get thurayaEvaluations => 'تقييمات ثريا';
-
-  @override
-  String thurayaRatedOn(String date) {
-    return 'تم التقييم في $date';
-  }
-
-  @override
-  String thurayaRatingUpdatedOn(String date) {
-    return 'تم التحديث في $date';
-  }
-
-  @override
   String userReviewCount(int count) {
     return '$count تقييم مستخدم';
   }
@@ -246,9 +233,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get detailsService => 'الخدمة';
-
-  @override
-  String get detailsPastThurayaReviews => 'مراجعات ثريا السابقة';
 
   @override
   String get detailsOpenMenu => 'فتح المنيو الإلكتروني';

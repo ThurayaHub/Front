@@ -29,7 +29,6 @@ class RestaurantDetailsDto {
     required this.photos,
     required this.badges,
     required this.reviewSummary,
-    required this.adminRatings,
     required this.thurayaReviewSummary,
     required this.isFavorite,
     this.content,
@@ -63,7 +62,6 @@ class RestaurantDetailsDto {
   final List<RestaurantPhotoDto> photos;
   final List<RestaurantBadgeDto> badges;
   final RestaurantReviewSummaryDto reviewSummary;
-  final List<AdminRestaurantRatingDto> adminRatings;
   final ThurayaReviewSummaryDto thurayaReviewSummary;
   final bool? isFavorite;
   final RestaurantEditorialDto? content;
@@ -108,9 +106,6 @@ class RestaurantDetailsDto {
       reviewSummary: RestaurantReviewSummaryDto.fromJson(
         _requiredMap(json, 'reviewSummary'),
       ),
-      adminRatings: json['adminRatings'] is List
-          ? _mapList(json['adminRatings'], AdminRestaurantRatingDto.fromJson)
-          : const [],
       thurayaReviewSummary: ThurayaReviewSummaryDto.fromJson(
         _requiredMap(json, 'thurayaReviewSummary'),
       ),
@@ -149,7 +144,6 @@ class RestaurantDetailsDto {
       categories: categories,
       photos: photos,
       badges: badges,
-      adminRatings: adminRatings,
       thurayaReviewSummary: thurayaReviewSummary,
       isFavorite: favorite ?? isFavorite,
       content: content,
@@ -216,36 +210,6 @@ class RestaurantDetailsDto {
     return trimmedValue == null || trimmedValue.isEmpty
         ? fallback
         : trimmedValue;
-  }
-}
-
-class AdminRestaurantRatingDto {
-  const AdminRestaurantRatingDto({
-    required this.id,
-    required this.stars,
-    required this.comment,
-    required this.createdAtUtc,
-    required this.updatedAtUtc,
-  });
-
-  final int id;
-  final double stars;
-  final String? comment;
-  final DateTime createdAtUtc;
-  final DateTime? updatedAtUtc;
-
-  DateTime get effectiveDate => updatedAtUtc ?? createdAtUtc;
-
-  factory AdminRestaurantRatingDto.fromJson(Map<String, dynamic> json) {
-    return AdminRestaurantRatingDto(
-      id: _requiredNumber(json, 'id').toInt(),
-      stars: _requiredNumber(json, 'stars').toDouble(),
-      comment: json['comment'] as String?,
-      createdAtUtc: DateTime.parse(_requiredString(json, 'createdAtUtc')),
-      updatedAtUtc: json['updatedAtUtc'] is String
-          ? DateTime.parse(json['updatedAtUtc'] as String)
-          : null,
-    );
   }
 }
 
@@ -471,58 +435,15 @@ class ThurayaReviewSummaryDto {
   const ThurayaReviewSummaryDto({
     required this.averageRating,
     required this.totalReviews,
-    required this.latestReview,
-    required this.history,
   });
 
   final double? averageRating;
   final int totalReviews;
-  final ThurayaReviewDto? latestReview;
-  final List<ThurayaReviewDto> history;
 
   factory ThurayaReviewSummaryDto.fromJson(Map<String, dynamic> json) {
-    final latestReview = json['latestReview'];
     return ThurayaReviewSummaryDto(
       averageRating: (json['averageRating'] as num?)?.toDouble(),
       totalReviews: _requiredNumber(json, 'totalReviews').toInt(),
-      latestReview: latestReview is Map
-          ? ThurayaReviewDto.fromJson(Map<String, dynamic>.from(latestReview))
-          : null,
-      history: _mapList(json['history'], ThurayaReviewDto.fromJson),
-    );
-  }
-}
-
-class ThurayaReviewDto {
-  const ThurayaReviewDto({
-    required this.id,
-    required this.rating,
-    required this.comment,
-    required this.createdAtUtc,
-    required this.updatedAtUtc,
-    required this.createdByAdminUserId,
-    required this.hasThurayaStar,
-  });
-
-  final int id;
-  final double rating;
-  final String comment;
-  final DateTime createdAtUtc;
-  final DateTime? updatedAtUtc;
-  final int? createdByAdminUserId;
-  final bool? hasThurayaStar;
-
-  factory ThurayaReviewDto.fromJson(Map<String, dynamic> json) {
-    return ThurayaReviewDto(
-      id: _requiredNumber(json, 'id').toInt(),
-      rating: _requiredNumber(json, 'rating').toDouble(),
-      comment: _requiredString(json, 'comment'),
-      createdAtUtc: DateTime.parse(_requiredString(json, 'createdAtUtc')),
-      updatedAtUtc: json['updatedAtUtc'] is String
-          ? DateTime.parse(json['updatedAtUtc'] as String)
-          : null,
-      createdByAdminUserId: (json['createdByAdminUserId'] as num?)?.toInt(),
-      hasThurayaStar: json['hasThurayaStar'] as bool?,
     );
   }
 }

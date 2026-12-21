@@ -177,19 +177,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thurayaReviewLabel => 'Thuraya review';
 
   @override
-  String get thurayaEvaluations => 'Thuraya evaluations';
-
-  @override
-  String thurayaRatedOn(String date) {
-    return 'Rated on $date';
-  }
-
-  @override
-  String thurayaRatingUpdatedOn(String date) {
-    return 'Updated on $date';
-  }
-
-  @override
   String userReviewCount(int count) {
     return '$count user reviews';
   }
@@ -247,9 +234,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get detailsService => 'Service';
-
-  @override
-  String get detailsPastThurayaReviews => 'Past Thuraya reviews';
 
   @override
   String get detailsOpenMenu => 'Open digital menu';

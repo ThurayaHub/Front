@@ -154,7 +154,7 @@ void main() {
     expect(map.myLocationEnabled, isFalse);
     expect(map.myLocationTrackingMode, MyLocationTrackingMode.none);
     expect(map.attributionButtonPosition, AttributionButtonPosition.bottomLeft);
-    expect(map.attributionButtonColor, AppColors.light.primary);
+    expect(map.attributionButtonColor, AppColors.light.textSecondary);
     expect(
       find.byKey(const ValueKey('map-attribution-notice')),
       findsOneWidget,
