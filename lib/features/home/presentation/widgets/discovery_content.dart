@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:thuraya/core/constants/app_radius.dart';
+import 'package:thuraya/core/constants/app_sizes.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
+import 'package:thuraya/core/theme/app_elevation.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
+import 'package:thuraya/core/theme/thuraya_button_styles.dart';
 import 'package:thuraya/core/theme/thuraya_motion.dart';
 import 'package:thuraya/core/widgets/thuraya_star_badge.dart';
 import 'package:thuraya/features/home/models/restaurant_map_marker.dart';
@@ -63,10 +67,11 @@ class DiscoveryLanding extends StatelessWidget {
                   Expanded(
                     child: InkWell(
                       onTap: () => onRecent(query),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: AppRadius.smAll,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           vertical: AppSpacing.sm,
+                          horizontal: AppSpacing.xxs,
                         ),
                         child: Row(
                           children: [
@@ -81,6 +86,9 @@ class DiscoveryLanding extends StatelessWidget {
                                 query,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
+                                style: context.styles.body.copyWith(
+                                  color: context.colors.textPrimary,
+                                ),
                               ),
                             ),
                           ],
@@ -102,7 +110,7 @@ class DiscoveryLanding extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
           ],
           _Heading(l10n.discoveryExplore),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.xs),
           LayoutBuilder(
             builder: (context, constraints) {
               final compact = MediaQuery.textScalerOf(context).scale(15) > 21;
@@ -112,15 +120,16 @@ class DiscoveryLanding extends StatelessWidget {
               return Wrap(
                 spacing: AppSpacing.xs,
                 runSpacing: AppSpacing.xs,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   SizedBox(
                     width: width,
                     child: _DiscoveryTile(
                       key: const ValueKey('discovery-thuraya-star'),
-                      background: context.colors.awardSurface,
+                      tint: context.colors.awardSurface,
                       icon: const ThurayaStarBadge(
                         hasThurayaStar: true,
-                        size: 30,
+                        size: 24,
                         variant: ThurayaStarBadgeVariant.iconOnly,
                       ),
                       title: l10n.thurayaStar,
@@ -133,10 +142,10 @@ class DiscoveryLanding extends StatelessWidget {
                     width: width,
                     child: _DiscoveryTile(
                       key: const ValueKey('discovery-highly-rated'),
-                      background: context.colors.selection,
+                      tint: context.colors.selection,
                       icon: Icon(
-                        Icons.star_outline_rounded,
-                        size: 28,
+                        Icons.star_rounded,
+                        size: 22,
                         color: context.colors.primary,
                       ),
                       title: l10n.discoveryHighlyRated,
@@ -149,34 +158,63 @@ class DiscoveryLanding extends StatelessWidget {
               );
             },
           ),
-          if (controller.canSearchThisArea)
+          if (controller.canSearchThisArea) ...[
+            const SizedBox(height: AppSpacing.sm),
+            // A compact pill, so it doesn't outweigh the shortcuts above.
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
+              child: FilledButton.icon(
+                key: const ValueKey('discovery-browse-area'),
+                style: ThurayaButtonStyles.secondary(context).copyWith(
+                  minimumSize: const WidgetStatePropertyAll(
+                    Size(AppSizes.minTarget, AppSizes.minTarget),
+                  ),
+                  padding: const WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                  ),
+                  shape: const WidgetStatePropertyAll(StadiumBorder()),
+                  textStyle: WidgetStatePropertyAll(
+                    context.styles.supportingStrong,
+                  ),
+                ),
                 onPressed: onArea,
-                icon: const Icon(Icons.location_searching_rounded, size: 19),
+                icon: const Icon(Icons.location_searching_rounded, size: 18),
                 label: Text(l10n.discoveryBrowseArea),
               ),
             ),
+          ],
           if (controller.categories.isNotEmpty ||
               controller.isLoadingLookups ||
               controller.hasLookupError) ...[
             const SizedBox(height: AppSpacing.lg),
             _Heading(l10n.discoveryCuisines),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.xs),
             if (controller.categories.isNotEmpty)
               Wrap(
                 spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
+                // Each chip's 48 px tap area already adds 8 px between rows.
+                runSpacing: 0,
                 children: [
-                  for (final category in controller.categories)
+                  // "Other" is the least useful filter, so it goes last and
+                  // quieter.
+                  for (final category in [
+                    ...controller.categories.where((c) => !_isOther(c.name)),
+                    ...controller.categories.where((c) => _isOther(c.name)),
+                  ])
                     OutlinedButton(
                       key: ValueKey('discovery-category-${category.id}'),
                       style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(48, 48),
+                        minimumSize: const Size(AppSizes.minTarget, 40),
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                        ),
                         side: BorderSide(color: context.colors.panelBorder),
-                        backgroundColor: context.colors.surface,
-                        foregroundColor: context.colors.textPrimary,
+                        backgroundColor: context.colors.surfaceRaised,
+                        foregroundColor: _isOther(category.name)
+                            ? context.colors.textSecondary
+                            : context.colors.textPrimary,
+                        textStyle: context.styles.supportingStrong,
                         shape: const StadiumBorder(),
                       ),
                       onPressed: () => onApply(
@@ -272,13 +310,26 @@ class DiscoveryMapActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // Floating pills, like the search bar and the Map/List button.
+    final colors = context.colors;
     final actionStyle = FilledButton.styleFrom(
-      backgroundColor: context.colors.surface,
-      foregroundColor: context.colors.primary,
-      minimumSize: const Size(48, 48),
+      backgroundColor: colors.surfaceRaised,
+      foregroundColor: colors.primary,
+      disabledBackgroundColor: colors.surfaceRaised,
+      minimumSize: const Size(AppSizes.minTarget, AppSizes.minTarget),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       visualDensity: VisualDensity.standard,
-      elevation: 2,
-      shadowColor: HomeDesign.shadow,
+      textStyle: context.styles.supportingStrong,
+      elevation: 0,
+      shape: const StadiumBorder(),
+    );
+    Widget floating(Widget child) => DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: AppRadius.pillAll,
+        boxShadow: AppElevation.floating(colors),
+        border: AppElevation.floatingBorder(colors),
+      ),
+      child: child,
     );
     return PositionedDirectional(
       top: 52,
@@ -290,27 +341,41 @@ class DiscoveryMapActions extends StatelessWidget {
           alignment: WrapAlignment.center,
           children: [
             if (controller.canSearchThisArea)
-              FilledButton.tonalIcon(
-                key: const ValueKey('search-this-area'),
-                style: actionStyle,
-                onPressed: controller.isLoading ? null : onArea,
-                icon: const Icon(Icons.location_searching_rounded, size: 18),
-                label: Text(l10n.discoverySearchArea),
+              floating(
+                FilledButton.icon(
+                  key: const ValueKey('search-this-area'),
+                  style: actionStyle,
+                  onPressed: controller.isLoading ? null : onArea,
+                  icon: const Icon(Icons.location_searching_rounded, size: 18),
+                  label: Text(l10n.discoverySearchArea),
+                ),
               ),
             if (controller.hasMore && !controller.isLoadingMore)
-              FilledButton.tonal(
-                style: actionStyle,
-                onPressed: controller.loadMore,
-                child: Text(
-                  controller.hasMoreError ? l10n.retry : l10n.discoveryMorePins,
+              floating(
+                FilledButton(
+                  style: actionStyle,
+                  onPressed: controller.loadMore,
+                  child: Text(
+                    controller.hasMoreError
+                        ? l10n.retry
+                        : l10n.discoveryMorePins,
+                  ),
                 ),
               ),
             if (controller.isLoadingMore)
-              const Padding(
-                padding: EdgeInsets.all(AppSpacing.sm),
-                child: SizedBox.square(
-                  dimension: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+              floating(
+                Container(
+                  width: AppSizes.minTarget,
+                  height: AppSizes.minTarget,
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceRaised,
+                    shape: BoxShape.circle,
+                  ),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: colors.primary,
+                  ),
                 ),
               ),
           ],
@@ -359,7 +424,7 @@ class DiscoveryResults extends StatelessWidget {
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.fromLTRB(
           AppSpacing.md,
-          AppSpacing.xs,
+          AppSpacing.sm,
           AppSpacing.md,
           // Room for the floating Map/List button above the dock.
           AppSpacing.lg +
@@ -442,7 +507,7 @@ class DiscoveryResults extends StatelessWidget {
           final venue = items[index];
           return Padding(
             key: ValueKey(venue.markerId),
-            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
             child: RestaurantSearchResultCard(
               distance: origin == null
                   ? null
@@ -476,54 +541,71 @@ class _DiscoveryWidth extends StatelessWidget {
   );
 }
 
+/// A shortcut card: the icon in a tinted circle, then the label.
 class _DiscoveryTile extends StatelessWidget {
   const _DiscoveryTile({
     super.key,
-    required this.background,
+    required this.tint,
     required this.icon,
     required this.title,
     required this.onTap,
   });
 
-  final Color background;
+  final Color tint;
   final Widget icon;
   final String title;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: background,
-    borderRadius: BorderRadius.circular(18),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 70),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.md,
-          ),
-          child: Row(
-            children: [
-              ExcludeSemantics(child: icon),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: Text(
-                  title,
-                  style: context.styles.reviewName.copyWith(
-                    fontSize: 15,
-                    height: 1.2,
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: context.colors.surfaceRaised,
+      borderRadius: AppRadius.mdAll,
+      border: Border.all(color: context.colors.panelBorder),
+    ),
+    child: Material(
+      type: MaterialType.transparency,
+      borderRadius: AppRadius.mdAll,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 64),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            child: Row(
+              children: [
+                ExcludeSemantics(
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: tint,
+                      shape: BoxShape.circle,
+                    ),
+                    child: icon,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: context.styles.supportingStrong.copyWith(
+                      color: context.colors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     ),
   );
 }
+
+bool _isOther(String name) => name.trim().toLowerCase() == 'other';
 
 class _Heading extends StatelessWidget {
   const _Heading(this.title);
@@ -532,7 +614,12 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
-    child: Text(title, style: context.styles.cardTitle),
+    child: Text(
+      title,
+      style: context.styles.titleCompact.copyWith(
+        color: context.colors.textPrimary,
+      ),
+    ),
   );
 }
 
@@ -592,20 +679,25 @@ class _ResultPlaceholders extends StatelessWidget {
         children: [
           for (var index = 0; index < 3; index++)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-              child: Material(
-                color: context.colors.surface,
-                borderRadius: BorderRadius.circular(16),
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              // Same frame as RestaurantSearchResultCard, so rows don't jump
+              // when results arrive.
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.colors.surfaceRaised,
+                  borderRadius: AppRadius.lgAll,
+                  border: Border.all(color: context.colors.panelBorder),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.sm),
                   child: Row(
                     children: [
                       Container(
-                        width: 80,
-                        height: 76,
+                        width: RestaurantSearchResultCard.photoSize,
+                        height: RestaurantSearchResultCard.photoSize,
                         decoration: BoxDecoration(
                           color: context.colors.panel,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: AppRadius.smAll,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.sm),
@@ -614,8 +706,8 @@ class _ResultPlaceholders extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             FractionallySizedBox(
-                              widthFactor: .85,
-                              child: _SkeletonLine(height: 13),
+                              widthFactor: .75,
+                              child: _SkeletonLine(height: 14),
                             ),
                             SizedBox(height: AppSpacing.sm),
                             FractionallySizedBox(

@@ -280,3 +280,20 @@ Phase 0 audit findings (2026-12-21, Flutter web 375×812, EN/AR, light/dark):
   shows for five seconds (or until the first tap/drag), then folds into a quiet (i)
   button (`textSecondary`) that opens the credits, as OSM's attribution guidelines allow.
   Web pins the credits to the bottom-start corner whichever corner the binding picks.
+- 2026-12-21 — Phase 1.5 map preview: a peek sheet (`surfaceRaised`, radius 24, grab
+  handle) just above the dock, clear of the (i) credits. 96 px photo with the Star on a
+  white chip in its corner; name (`titleCompact`, 2 lines) with a 48 px close; facts line
+  (cuisine or café/restaurant · price) instead of the description; one rating line with
+  the community star in `ratingAccent`. "View details" is the one primary button, the
+  heart a tinted 48 px circle. Swipe down closes, swipe up opens details. Loading and
+  error use the same frame (tinted Retry). Location and Map/List buttons hide while it is
+  open; the camera offset uses the sheet height.
+- 2026-12-22 — Phase 1.6 Home discovery: list rows use the peek sheet's look
+  (`surfaceRaised`, radius 20, `panelBorder`, 12 padding and gap), an 88 px square photo
+  with the Star on the shared white `HomeStarChip`, a `titleCompact` name, one facts line
+  from the shared `homeVenueFacts` (cuisine · district if not already in the name ·
+  distance · price) and one rating line with a `ratingAccent` star. The chevron is gone.
+  Loading placeholders match the row. Search start: 16 px section headings, the two
+  shortcuts as bordered cards with the icon in a tinted circle, "Explore this map area" as
+  a compact tinted pill, cuisine chips on `surfaceRaised` with "Other" last and muted.
+  "Search this area" / "More pins" are floating pills like the search bar.

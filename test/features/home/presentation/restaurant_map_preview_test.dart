@@ -38,7 +38,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('مائدة الرياض'), findsOneWidget);
-    expect(find.text('مطعم سعودي عصري.'), findsOneWidget);
+    // Facts replace the description: cuisine · price.
+    expect(find.text('سعودي · \u2066\$\$\$\u2069'), findsOneWidget);
     expect(service.detailsRequests, 1);
 
     await tester.tap(find.byKey(const ValueKey('restaurant-preview-card')));

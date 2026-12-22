@@ -69,9 +69,9 @@ class ThurayaMap extends StatefulWidget {
 
 class _ThurayaMapState extends State<ThurayaMap>
     with SingleTickerProviderStateMixin {
-  // Clears the current-location and Map/List row above the credits.
-  static const double _previewControlClearance =
-      HomeDesign.mapControlsInset + HomeDesign.target + 6;
+  // The preview sheet sits just above the dock, clear of the (i) credits
+  // button underneath it. The location and Map/List buttons hide meanwhile.
+  static const double _previewSheetInset = HomeDesign.mapControlsInset + 8;
   static const Duration _markerRequestDebounce = Duration(milliseconds: 350);
 
   MapLibreMapController? _mapController;
@@ -741,8 +741,9 @@ class _ThurayaMapState extends State<ThurayaMap>
     // A compact preview can obscure the screen center on short phones.
     final overlap =
         widget.padding.bottom +
-        _previewControlClearance +
-        180 -
+        _previewSheetInset +
+        RestaurantMapPreviewCard.peekHeight +
+        AppSpacing.lg -
         size.height / 2;
     if (overlap <= 0) return CameraUpdate.newLatLngZoom(center, zoom);
     final fit = RestaurantMapCamera.fit(
@@ -1104,7 +1105,7 @@ class _ThurayaMapState extends State<ThurayaMap>
                   ),
                 ),
               ),
-            if (widget.showOverlays)
+            if (widget.showOverlays && _selectedRestaurant == null)
               Positioned(
                 bottom: widget.padding.bottom + HomeDesign.mapControlsInset,
                 right: 14,
@@ -1148,7 +1149,7 @@ class _ThurayaMapState extends State<ThurayaMap>
               start: AppSpacing.md,
               end: AppSpacing.md,
               top: widget.padding.top + AppSpacing.xs,
-              bottom: widget.padding.bottom + _previewControlClearance,
+              bottom: widget.padding.bottom + _previewSheetInset,
               child: Align(
                 alignment: Alignment.bottomCenter,
                 child: Visibility(

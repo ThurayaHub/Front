@@ -1,9 +1,77 @@
 import 'package:flutter/material.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
+import 'package:thuraya/core/theme/app_elevation.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/core/widgets/restaurant_image.dart';
+import 'package:thuraya/core/widgets/thuraya_star_badge.dart';
+import 'package:thuraya/features/home/models/restaurant_map_marker.dart';
+import 'package:thuraya/features/home/presentation/widgets/home_design.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
+
+/// The facts line shared by the map preview and the list rows:
+/// cuisine · [extras] · price, joined with a middle dot.
+///
+/// A missing or "Other" cuisine falls back to café or restaurant from the
+/// place type, so the line never just says "Other".
+String homeVenueFacts(
+  AppLocalizations l10n, {
+  required String? category,
+  required RestaurantMapPlaceType? placeType,
+  required int? priceLevelId,
+  String? priceLevelName,
+  List<String> extras = const [],
+}) {
+  final name = category?.trim() ?? '';
+  final priceName = priceLevelName?.trim() ?? '';
+  final priceId = priceLevelId;
+  final price = priceId != null && priceId >= 1 && priceId <= 4
+      ? List.filled(priceId, r'$').join()
+      : priceName.isEmpty
+      ? ''
+      : HomeDesign.priceSymbol(priceName);
+  final cuisine = name.isEmpty || name.toLowerCase() == 'other'
+      ? switch (placeType) {
+          RestaurantMapPlaceType.cafe => l10n.homeCategoryCafe,
+          null => name.isEmpty ? '' : l10n.homeCategoryOther,
+          _ => l10n.homeRestaurantType,
+        }
+      : HomeDesign.categoryLabel(l10n, name);
+  return [
+    if (cuisine.isNotEmpty) cuisine,
+    for (final extra in extras)
+      if (extra.trim().isNotEmpty) extra.trim(),
+    // Keep the dollar signs left-to-right inside Arabic text.
+    if (price.isNotEmpty) '\u2066$price\u2069',
+  ].join(' · ');
+}
+
+/// The Thuraya Star on a photo corner, apart from the ratings.
+///
+/// The chip sits on a photo, not the page, so it stays white in both themes
+/// and the gold-rimmed Star always reads.
+class HomeStarChip extends StatelessWidget {
+  const HomeStarChip({super.key, this.size = 20});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: AppColors.light.surfaceRaised,
+      shape: BoxShape.circle,
+      boxShadow: AppElevation.floating(context.colors),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(3),
+      child: ThurayaStarBadge(
+        hasThurayaStar: true,
+        size: size,
+        variant: ThurayaStarBadgeVariant.iconOnly,
+      ),
+    ),
+  );
+}
 
 class HomeVenuePhoto extends StatelessWidget {
   const HomeVenuePhoto({
@@ -52,9 +120,13 @@ class HomeVenueRating extends StatelessWidget {
     required this.isThuraya,
     this.count,
     this.semanticLabel,
+    this.starColor,
   });
 
   final double rating;
+
+  /// The community star's color; secondary text by default.
+  final Color? starColor;
   final bool isThuraya;
   final int? count;
   final String? semanticLabel;
@@ -84,7 +156,7 @@ class HomeVenueRating extends StatelessWidget {
             Icon(
               Icons.star_rounded,
               size: 15,
-              color: context.colors.textSecondary,
+              color: starColor ?? context.colors.textSecondary,
             ),
           Text(
             value,

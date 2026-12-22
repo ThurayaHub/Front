@@ -3,12 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:thuraya/core/auth/auth_scope.dart';
 import 'package:thuraya/core/auth/authentication_guard.dart';
-import 'package:thuraya/core/constants/app_spacing.dart';
+import 'package:thuraya/core/constants/app_radius.dart';
+import 'package:thuraya/core/constants/app_sizes.dart';
 import 'package:thuraya/core/network/api_client.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
+import 'package:thuraya/core/theme/thuraya_button_styles.dart';
 import 'package:thuraya/features/home/models/restaurant_map_marker.dart';
-import 'package:thuraya/features/home/presentation/widgets/home_design.dart';
 import 'package:thuraya/features/home/presentation/widgets/restaurant_map_preview_card.dart';
 import 'package:thuraya/features/home/services/restaurant_map_session_cache.dart';
 import 'package:thuraya/features/restaurant_details/models/restaurant_details_dto.dart';
@@ -215,6 +216,7 @@ class _RestaurantMapPreviewState extends State<RestaurantMapPreview> {
     if (details != null) {
       return RestaurantMapPreviewCard(
         restaurant: details,
+        placeType: widget.restaurant.placeType,
         isFavorite: _isFavorite,
         isUpdatingFavorite: _isUpdatingFavorite,
         onTap: () {
@@ -260,81 +262,66 @@ class _RestaurantPreviewStatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final language = Localizations.localeOf(context).languageCode;
-    return Material(
+    final colors = context.colors;
+    // Same frame and height as the loaded sheet, so nothing jumps when the
+    // details arrive.
+    return KeyedSubtree(
       key: ValueKey(
         hasError ? 'restaurant-preview-error' : 'restaurant-preview-loading',
       ),
-      color: context.colors.surface,
-      elevation: 3,
-      shadowColor: HomeDesign.shadow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(HomeDesign.cardRadius),
-        side: BorderSide(color: context.colors.panelBorder),
-      ),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 5, 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: context.colors.panel,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: isLoading
-                    ? SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: context.colors.primary,
-                        ),
-                      )
-                    : Icon(
-                        Icons.wifi_off_rounded,
-                        size: 20,
-                        color: context.colors.textSecondary,
-                      ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      restaurant.localizedName(language),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.styles.homeCardTitle,
+      child: RestaurantPreviewSheet(
+        onClose: onClose,
+        photo: ColoredBox(
+          color: colors.panel,
+          child: Center(
+            child: isLoading
+                ? SizedBox.square(
+                    dimension: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: colors.primary,
                     ),
-                    Text(
-                      isLoading
-                          ? l10n.loadingRestaurantDetails
-                          : l10n.restaurantDetailsUnavailable,
-                      style: context.styles.homeCategory,
-                    ),
-                    if (hasError)
-                      TextButton(
-                        key: const ValueKey('restaurant-preview-retry'),
-                        onPressed: onRetry,
-                        child: Text(l10n.retry),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            IconButton(
-              key: const ValueKey('restaurant-preview-close'),
-              tooltip: MaterialLocalizations.of(context).closeButtonLabel,
-              onPressed: onClose,
-              icon: const Icon(Icons.close_rounded, size: 20),
-            ),
-          ],
+                  )
+                : Icon(
+                    Icons.wifi_off_rounded,
+                    size: 24,
+                    color: colors.textSecondary,
+                  ),
+          ),
         ),
+        title: restaurant.localizedName(language),
+        details: [
+          Text(
+            isLoading
+                ? l10n.loadingRestaurantDetails
+                : l10n.restaurantDetailsUnavailable,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.styles.supporting.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+        ],
+        actions: [
+          Expanded(
+            child: hasError
+                ? FilledButton.icon(
+                    key: const ValueKey('restaurant-preview-retry'),
+                    onPressed: onRetry,
+                    style: ThurayaButtonStyles.secondary(context),
+                    icon: const Icon(Icons.refresh_rounded, size: 20),
+                    label: Text(l10n.retry),
+                  )
+                // A quiet placeholder where "View details" will appear.
+                : Container(
+                    height: AppSizes.buttonHeight,
+                    decoration: BoxDecoration(
+                      color: colors.panel,
+                      borderRadius: AppRadius.mdAll,
+                    ),
+                  ),
+          ),
+        ],
       ),
     );
   }
