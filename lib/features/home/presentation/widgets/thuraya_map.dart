@@ -3,9 +3,12 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/routing/app_route_names.dart';
+import 'package:thuraya/core/constants/app_radius.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/core/theme/thuraya_motion.dart';
@@ -100,6 +103,8 @@ class _ThurayaMapState extends State<ThurayaMap>
   late Future<String> _mapStyle;
   (String, bool)? _styleKey;
   Size? _mapViewportSize;
+  double? _previewHeight;
+  int? _selectionIntent;
   late final AnimationController _selectionAnimation;
   double _markerImagePixelRatio = 1;
   double? _pendingSelectionScale;
@@ -286,6 +291,7 @@ class _ThurayaMapState extends State<ThurayaMap>
       if (mounted && _mapController == controller) {
         _showMapMessage(
           AppLocalizations.of(context).restaurantMarkersUnavailable,
+          icon: Icons.cloud_off_outlined,
         );
       }
     }
@@ -380,6 +386,7 @@ class _ThurayaMapState extends State<ThurayaMap>
       _hasShownMarkerError = true;
       _showMapMessage(
         AppLocalizations.of(context).restaurantMarkersUnavailable,
+        icon: Icons.cloud_off_outlined,
       );
     }
   }
@@ -691,6 +698,7 @@ class _ThurayaMapState extends State<ThurayaMap>
     _pendingSelectionScale = null;
     final revision = ++_selectionRevision;
     final intent = restaurant == null ? _cameraIntent : ++_cameraIntent;
+    _selectionIntent = restaurant == null ? null : intent;
     _needsSelectionFocus = restaurant != null && !_isMarkerLayerReady;
     setState(() => _selectedRestaurant = restaurant);
     if (notify) widget.onSelectedRestaurantChanged?.call(restaurant);
@@ -742,7 +750,7 @@ class _ThurayaMapState extends State<ThurayaMap>
     final overlap =
         widget.padding.bottom +
         _previewSheetInset +
-        RestaurantMapPreviewCard.peekHeight +
+        _previewSheetHeight +
         AppSpacing.lg -
         size.height / 2;
     if (overlap <= 0) return CameraUpdate.newLatLngZoom(center, zoom);
@@ -755,6 +763,32 @@ class _ThurayaMapState extends State<ThurayaMap>
     );
     return CameraUpdate.newLatLngZoom(fit.target, zoom);
   }
+
+  /// The measured sheet, never less than its height at the default text size.
+  double get _previewSheetHeight =>
+      max(RestaurantMapPreviewCard.peekHeight, _previewHeight ?? 0);
+
+  // Enlarged text makes the sheet taller than the estimate used when the pin
+  // was tapped. Refocus once it is measured, unless the map was moved since.
+  void _onPreviewHeightChanged(int markerId, double height) {
+    if (!mounted || _selectedRestaurant?.markerId != markerId) return;
+    final previous = _previewSheetHeight;
+    _previewHeight = height;
+    if ((_previewSheetHeight - previous).abs() < 1) return;
+    final selected = _selectedRestaurant!;
+    final intent = _selectionIntent;
+    if (intent == null ||
+        !_isMarkerLayerReady ||
+        !_isCurrentCameraIntent(intent)) {
+      return;
+    }
+    unawaited(_updateCamera(_selectionCameraUpdate(selected), intent));
+  }
+
+  // The id is captured at build time: the report arrives after the frame, when
+  // the preview may already be dismissed.
+  ValueChanged<double> _previewHeightReporter(int markerId) =>
+      (height) => _onPreviewHeightChanged(markerId, height);
 
   void _onSelectionAnimationTick() {
     if (!_isMarkerLayerReady || _selectedRestaurant == null) return;
@@ -907,38 +941,85 @@ class _ThurayaMapState extends State<ThurayaMap>
       case CurrentLocationFailure.servicesDisabled:
         _showMapMessage(
           localizations.locationServicesDisabled,
+          icon: Icons.location_disabled_rounded,
           action: () {
             unawaited(widget.locationService.openLocationSettings());
           },
         );
       case CurrentLocationFailure.permissionDenied:
-        _showMapMessage(localizations.locationPermissionDenied);
+        _showMapMessage(
+          localizations.locationPermissionDenied,
+          icon: Icons.location_disabled_rounded,
+        );
       case CurrentLocationFailure.permissionDeniedForever:
         _showMapMessage(
           localizations.locationPermissionPermanentlyDenied,
+          icon: Icons.location_disabled_rounded,
           action: () {
             unawaited(widget.locationService.openAppSettings());
           },
         );
       case CurrentLocationFailure.unavailable:
-        _showMapMessage(localizations.locationUnavailable);
+        _showMapMessage(
+          localizations.locationUnavailable,
+          icon: Icons.location_searching_rounded,
+        );
     }
   }
 
-  void _showMapMessage(String message, {VoidCallback? action}) {
+  void _showMapMessage(
+    String message, {
+    VoidCallback? action,
+    IconData icon = Icons.info_outline_rounded,
+  }) {
     final messenger = ScaffoldMessenger.of(context);
     final localizations = AppLocalizations.of(context);
+    final colors = context.colors;
 
+    // A light floating card that sits above the location and Map/List row
+    // instead of covering it, and closes by itself even with an action.
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text(message, textAlign: TextAlign.start),
+          persist: false,
+          duration: const Duration(seconds: 5),
+          backgroundColor: colors.surfaceRaised,
+          elevation: identical(colors, AppColors.dark) ? 0 : 4,
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.mdAll,
+            side: identical(colors, AppColors.dark)
+                ? BorderSide(color: colors.panelBorder)
+                : BorderSide.none,
+          ),
+          margin: EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.md,
+            0,
+            AppSpacing.md,
+            // The Scaffold already lifts it above the bottom bar.
+            HomeDesign.mapControlsInset + HomeDesign.target + AppSpacing.xs,
+          ),
+          content: Row(
+            children: [
+              Icon(icon, size: 20, color: colors.textSecondary),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  message,
+                  textAlign: TextAlign.start,
+                  style: context.styles.supporting.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
           action: action == null
               ? null
               : SnackBarAction(
                   label: localizations.settings,
+                  textColor: colors.primary,
                   onPressed: action,
                 ),
         ),
@@ -1201,11 +1282,17 @@ class _ThurayaMapState extends State<ThurayaMap>
                                 'restaurant-preview-${_selectedRestaurant!.markerId}',
                               ),
                               primary: false,
-                              child: RestaurantMapPreview(
-                                restaurant: _selectedRestaurant!,
-                                detailsService: widget.restaurantDetailsService,
-                                onTap: _openSelectedRestaurantDetails,
-                                onClose: _dismissRestaurantPreview,
+                              child: _HeightReporter(
+                                onHeight: _previewHeightReporter(
+                                  _selectedRestaurant!.markerId,
+                                ),
+                                child: RestaurantMapPreview(
+                                  restaurant: _selectedRestaurant!,
+                                  detailsService:
+                                      widget.restaurantDetailsService,
+                                  onTap: _openSelectedRestaurantDetails,
+                                  onClose: _dismissRestaurantPreview,
+                                ),
                               ),
                             ),
                     ),
@@ -1217,5 +1304,38 @@ class _ThurayaMapState extends State<ThurayaMap>
         );
       },
     );
+  }
+}
+
+/// Reports its child's height after each layout that changes it.
+class _HeightReporter extends SingleChildRenderObjectWidget {
+  const _HeightReporter({required this.onHeight, required super.child});
+
+  final ValueChanged<double> onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderHeightReporter(onHeight);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderHeightReporter renderObject,
+  ) => renderObject.onHeight = onHeight;
+}
+
+class _RenderHeightReporter extends RenderProxyBox {
+  _RenderHeightReporter(this.onHeight);
+
+  ValueChanged<double> onHeight;
+  double? _reported;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final height = size.height;
+    if (height == _reported) return;
+    _reported = height;
+    SchedulerBinding.instance.addPostFrameCallback((_) => onHeight(height));
   }
 }

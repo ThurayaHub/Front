@@ -8,7 +8,10 @@ import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/features/home/presentation/widgets/thuraya_map.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
+import '../map_style_setup.dart';
+
 void main() {
+  prepareArabicMapStyle();
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const channel = MethodChannel('plugins.flutter.io/maplibre_gl_0');

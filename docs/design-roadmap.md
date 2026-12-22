@@ -58,8 +58,8 @@ Files: `lib/features/home/presentation/` + `lib/core/theme/` + bottom bar.
 - [x] 1.4 Map controls and overlays (`home_controls.dart`)
 - [x] 1.5 Restaurant preview card on the map (`restaurant_map_preview*.dart`)
 - [x] 1.6 Home discovery content below/over the map (`discovery_content.dart`, `home_venue_metadata.dart`)
-- [ ] 1.7 Loading, empty, error and no-location states
-- [ ] 1.8 Full phase check on a real device (map, location, attribution)
+- [x] 1.7 Loading, empty, error and no-location states
+- [x] 1.8 Full phase check on a real device (map, location, attribution) — done on the Android emulator; physical phone and TalkBack still to check
 
 ```
 Read docs/design-guide.md and docs/design-roadmap.md. This is Phase 1:

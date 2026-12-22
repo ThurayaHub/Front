@@ -5,13 +5,13 @@ import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_elevation.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
-import 'package:thuraya/core/theme/thuraya_button_styles.dart';
 import 'package:thuraya/core/theme/thuraya_motion.dart';
 import 'package:thuraya/core/widgets/thuraya_star_badge.dart';
 import 'package:thuraya/features/home/models/restaurant_map_marker.dart';
 import 'package:thuraya/features/home/models/restaurant_search_filters.dart';
 import 'package:thuraya/features/home/presentation/restaurant_search_controller.dart';
 import 'package:thuraya/features/home/presentation/widgets/home_design.dart';
+import 'package:thuraya/features/home/presentation/widgets/home_state_message.dart';
 import 'package:thuraya/features/home/presentation/widgets/restaurant_search_result_card.dart';
 import 'package:thuraya/features/home/services/current_location_service.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
@@ -165,18 +165,7 @@ class DiscoveryLanding extends StatelessWidget {
               alignment: AlignmentDirectional.centerStart,
               child: FilledButton.icon(
                 key: const ValueKey('discovery-browse-area'),
-                style: ThurayaButtonStyles.secondary(context).copyWith(
-                  minimumSize: const WidgetStatePropertyAll(
-                    Size(AppSizes.minTarget, AppSizes.minTarget),
-                  ),
-                  padding: const WidgetStatePropertyAll(
-                    EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                  ),
-                  shape: const WidgetStatePropertyAll(StadiumBorder()),
-                  textStyle: WidgetStatePropertyAll(
-                    context.styles.supportingStrong,
-                  ),
-                ),
+                style: homePillButtonStyle(context),
                 onPressed: onArea,
                 icon: const Icon(Icons.location_searching_rounded, size: 18),
                 label: Text(l10n.discoveryBrowseArea),
@@ -227,9 +216,14 @@ class DiscoveryLanding extends StatelessWidget {
                 ],
               )
             else if (controller.hasLookupError)
-              _DiscoveryNotice(
+              HomeStateMessage(
+                key: const ValueKey('discovery-lookups-error'),
+                floating: true,
+                tone: HomeStateTone.error,
+                icon: Icons.cloud_off_outlined,
                 title: l10n.filterOptionsError,
-                action: l10n.retry,
+                actionLabel: l10n.retry,
+                actionIcon: Icons.refresh_rounded,
                 onAction: controller.loadLookups,
               )
             else
@@ -436,23 +430,34 @@ class DiscoveryResults extends StatelessWidget {
         itemBuilder: (context, index) {
           if (newSearch) return const _ResultPlaceholders();
           if (controller.hasSearchError) {
-            return _DiscoveryNotice(
+            return HomeStateMessage(
               key: const ValueKey('restaurant-search-error'),
-              icon: Icons.cloud_off_outlined,
-              title: l10n.discoveryError,
-              action: l10n.retry,
+              tone: HomeStateTone.error,
+              icon: controller.needsZoom
+                  ? Icons.zoom_in_rounded
+                  : Icons.cloud_off_outlined,
+              title: controller.needsZoom
+                  ? l10n.branchZoomIn
+                  : l10n.discoveryError,
+              actionLabel: controller.needsZoom ? null : l10n.retry,
+              actionIcon: Icons.refresh_rounded,
               onAction: () => controller.search(force: true),
             );
           }
           if (!hasList) {
-            if (!controller.hasCurrentResults) return const SizedBox.shrink();
-            return _DiscoveryNotice(
+            // Until the map reports its first area there is nothing to
+            // list yet: show the loading rows, not a blank page.
+            if (!controller.hasCurrentResults) {
+              return const _ResultPlaceholders();
+            }
+            return HomeStateMessage(
               key: const ValueKey('restaurant-search-empty'),
               icon: Icons.search_off_rounded,
               title: controller.filters.hasFilters
                   ? l10n.discoveryNoFilteredResults
                   : l10n.discoveryNoResults,
-              action: controller.isAreaSearch
+              message: l10n.noSearchResultsSubtitle,
+              actionLabel: controller.isAreaSearch
                   ? l10n.discoveryBroadenArea
                   : controller.filters.hasFilters
                   ? l10n.discoveryResetFilters
@@ -484,16 +489,27 @@ class DiscoveryResults extends StatelessWidget {
                     : Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (controller.hasMoreError)
+                          if (controller.hasMoreError) ...[
                             Text(
                               l10n.discoveryMoreError,
                               textAlign: TextAlign.center,
-                              style: context.styles.detailsCaption,
+                              style: context.styles.supporting.copyWith(
+                                color: context.colors.textSecondary,
+                              ),
                             ),
-                          TextButton(
+                            const SizedBox(height: AppSpacing.xs),
+                          ],
+                          FilledButton.icon(
                             key: const ValueKey('restaurant-load-more'),
+                            style: homePillButtonStyle(context),
                             onPressed: controller.loadMore,
-                            child: Text(
+                            icon: Icon(
+                              controller.hasMoreError
+                                  ? Icons.refresh_rounded
+                                  : Icons.expand_more_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
                               controller.hasMoreError
                                   ? l10n.retry
                                   : l10n.discoveryLoadMore,
@@ -619,45 +635,6 @@ class _Heading extends StatelessWidget {
       style: context.styles.titleCompact.copyWith(
         color: context.colors.textPrimary,
       ),
-    ),
-  );
-}
-
-class _DiscoveryNotice extends StatelessWidget {
-  const _DiscoveryNotice({
-    super.key,
-    this.icon,
-    required this.title,
-    this.action,
-    this.onAction,
-  });
-
-  final IconData? icon;
-  final String title;
-  final String? action;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(
-      horizontal: AppSpacing.md,
-      vertical: AppSpacing.xl,
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (icon != null) ...[
-          Icon(icon, size: 32, color: context.colors.primary),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: context.styles.detailsMetadata,
-        ),
-        if (action != null && onAction != null)
-          TextButton(onPressed: onAction, child: Text(action!)),
-      ],
     ),
   );
 }

@@ -214,49 +214,57 @@ class _DockSurface extends StatelessWidget {
           padding: const EdgeInsets.all(
             ThurayaBottomNavigationBar._dockPadding,
           ),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: FractionallySizedBox(
-                    widthFactor: 1 / destinations.length,
-                    alignment: AlignmentDirectional(
-                      2 * position / (destinations.length - 1) - 1,
-                      0,
-                    ),
-                    child: DecoratedBox(
-                      key: const ValueKey('thuraya-navigation-selection'),
-                      decoration: BoxDecoration(
-                        color: colors.selection,
-                        borderRadius: _itemRadius,
+          // Measured outside IntrinsicHeight, which cannot hold a LayoutBuilder.
+          child: LayoutBuilder(
+            builder: (context, constraints) => Stack(
+              children: [
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: FractionallySizedBox(
+                      widthFactor: 1 / destinations.length,
+                      alignment: AlignmentDirectional(
+                        2 * position / (destinations.length - 1) - 1,
+                        0,
+                      ),
+                      child: DecoratedBox(
+                        key: const ValueKey('thuraya-navigation-selection'),
+                        decoration: BoxDecoration(
+                          color: colors.selection,
+                          borderRadius: _itemRadius,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (tab, icon, label, id) in destinations)
-                      Expanded(
-                        child: _NavigationItem(
-                          key: ValueKey('navigation-$id'),
-                          icon: icon,
-                          label: label,
-                          isActive: tab == selectedTab,
-                          emphasis: previous == selectedTab
-                              ? (tab == selectedTab ? 1 : 0)
-                              : (tab == selectedTab
-                                    ? progress
-                                    : (tab == previous ? 1 - progress : 0)),
-                          onTap: onSelect == null ? null : () => onSelect!(tab),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (tab, icon, label, id) in destinations)
+                        Expanded(
+                          child: _NavigationItem(
+                            key: ValueKey('navigation-$id'),
+                            icon: icon,
+                            label: label,
+                            isActive: tab == selectedTab,
+                            emphasis: previous == selectedTab
+                                ? (tab == selectedTab ? 1 : 0)
+                                : (tab == selectedTab
+                                      ? progress
+                                      : (tab == previous ? 1 - progress : 0)),
+                            onTap: onSelect == null
+                                ? null
+                                : () => onSelect!(tab),
+                            labelWidth:
+                                constraints.maxWidth / destinations.length -
+                                _NavigationItem.horizontalPadding * 2,
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -272,13 +280,20 @@ class _NavigationItem extends StatefulWidget {
     required this.isActive,
     required this.emphasis,
     required this.onTap,
+    required this.labelWidth,
   });
+
+  // 2 px sides leave the most room for long labels to wrap.
+  static const horizontalPadding = 2.0;
 
   final IconData icon;
   final String label;
   final bool isActive;
   final double emphasis;
   final VoidCallback? onTap;
+
+  /// The width a label can use, for keeping each word on one line.
+  final double labelWidth;
 
   @override
   State<_NavigationItem> createState() => _NavigationItemState();
@@ -294,6 +309,14 @@ class _NavigationItemState extends State<_NavigationItem> {
       colors.textSecondary,
       colors.primary,
       widget.emphasis,
+    );
+    final labelStyle = context.styles.caption.copyWith(
+      color: foreground,
+      fontWeight: FontWeight.lerp(
+        FontWeight.w500,
+        FontWeight.w700,
+        widget.emphasis,
+      ),
     );
     return Semantics(
       selected: widget.isActive,
@@ -317,9 +340,8 @@ class _NavigationItemState extends State<_NavigationItem> {
                   )
                 : null,
             constraints: const BoxConstraints(minHeight: 56),
-            // 2 px sides leave the most room for long labels to wrap.
             padding: const EdgeInsets.symmetric(
-              horizontal: 2,
+              horizontal: _NavigationItem.horizontalPadding,
               vertical: AppSpacing.xxs,
             ),
             child: Column(
@@ -331,14 +353,8 @@ class _NavigationItemState extends State<_NavigationItem> {
                 Text(
                   widget.label,
                   textAlign: TextAlign.center,
-                  style: context.styles.caption.copyWith(
-                    color: foreground,
-                    fontWeight: FontWeight.lerp(
-                      FontWeight.w500,
-                      FontWeight.w700,
-                      widget.emphasis,
-                    ),
-                  ),
+                  textScaler: _labelScaler(context, labelStyle),
+                  style: labelStyle,
                 ),
               ],
             ),
@@ -346,5 +362,33 @@ class _NavigationItemState extends State<_NavigationItem> {
         ),
       ),
     );
+  }
+
+  // Labels follow the system text size and may wrap between words, but a
+  // word never breaks: the scale shrinks until the widest word fits.
+  TextScaler _labelScaler(BuildContext context, TextStyle labelStyle) {
+    // Text merges its style over the inherited one, including letter spacing.
+    final style = DefaultTextStyle.of(context).style.merge(labelStyle);
+    final scaler = MediaQuery.textScalerOf(context);
+    final fontSize = style.fontSize ?? 12;
+    final scale = scaler.scale(fontSize) / fontSize;
+    final words = widget.label.split(RegExp(r'\s+'));
+    var widest = 0.0;
+    for (final word in words) {
+      final painter = TextPainter(
+        text: TextSpan(text: word, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: TextScaler.linear(scale),
+        maxLines: 1,
+      )..layout();
+      if (painter.width > widest) widest = painter.width;
+      painter.dispose();
+    }
+    // A pixel of slack keeps rounding from wrapping a word that just fits.
+    final available = widget.labelWidth - 1;
+    if (widest <= available || widest == 0) return scaler;
+    // Never below the default size, or below a smaller size the user chose.
+    final floor = scale < 1 ? scale : 1.0;
+    return TextScaler.linear((scale * available / widest).clamp(floor, scale));
   }
 }

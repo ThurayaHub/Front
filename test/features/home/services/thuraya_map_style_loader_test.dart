@@ -7,16 +7,21 @@ import 'package:thuraya/features/home/services/thuraya_map_style_loader.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('iOS loader uses MapLibre native PBF shaping for Arabic', () async {
-    final prepared = await ThurayaMapStyleLoader.loadForCurrentPlatform(
-      styleAsset: 'assets/map/thuraya_map_style.json',
-      platform: TargetPlatform.iOS,
-    );
-    final style = jsonDecode(prepared) as Map<String, dynamic>;
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    test(
+      '${platform.name} loader uses MapLibre native PBF shaping for Arabic',
+      () async {
+        final prepared = await ThurayaMapStyleLoader.loadForCurrentPlatform(
+          styleAsset: 'assets/map/thuraya_map_style.json',
+          platform: platform,
+        );
+        final style = jsonDecode(prepared) as Map<String, dynamic>;
 
-    expect(style, isNot(contains('font-faces')));
-    expect(style['glyphs'], contains('tiles.openfreemap.org/fonts/'));
-  });
+        expect(style, isNot(contains('font-faces')));
+        expect(style['glyphs'], contains('tiles.openfreemap.org/fonts/'));
+      },
+    );
+  }
 
   test(
     'English map labels prefer English and retain the provider resources',
@@ -38,8 +43,8 @@ void main() {
         expect(labels[1], ['get', 'name:en']);
         expect(labels.last, ['get', 'name:ar']);
       }
-      expect(style['font-faces'], isNotNull);
       expect(style['glyphs'], contains('tiles.openfreemap.org/fonts/'));
+      expect(style['sources'], contains('openmaptiles'));
     },
   );
 

@@ -6,10 +6,10 @@ import 'package:flutter/services.dart';
 /// Prepares the MapLibre style for the renderer used by the current platform.
 ///
 /// MapLibre Native 6.28's OpenType `font-faces` path shapes Arabic glyphs but
-/// lays them out in left-to-right order. On iOS, keep the whole label on the
-/// PBF glyph path, where MapLibre applies Arabic shaping and the Unicode bidi
-/// algorithm together. Other platforms retain the original style in Arabic and
-/// the light theme.
+/// lays them out in left-to-right order. On iOS and Android, keep the whole
+/// label on the PBF glyph path, where MapLibre applies Arabic shaping and the
+/// Unicode bidi algorithm together. The web retains the original style in
+/// Arabic and the light theme.
 class ThurayaMapStyleLoader {
   const ThurayaMapStyleLoader._();
 
@@ -22,7 +22,10 @@ class ThurayaMapStyleLoader {
     bool dark = false,
   }) {
     final resolvedPlatform = platform ?? defaultTargetPlatform;
-    final usePbf = !kIsWeb && resolvedPlatform == TargetPlatform.iOS;
+    final usePbf =
+        !kIsWeb &&
+        (resolvedPlatform == TargetPlatform.iOS ||
+            resolvedPlatform == TargetPlatform.android);
     if (!usePbf && languageCode != 'en' && !dark) {
       return SynchronousFuture(styleAsset);
     }

@@ -11,6 +11,8 @@ import 'package:thuraya/core/widgets/thuraya_star_badge.dart';
 import 'package:thuraya/features/home/models/restaurant_search_filters.dart';
 import 'package:thuraya/features/home/presentation/restaurant_search_controller.dart';
 import 'package:thuraya/features/home/presentation/widgets/home_design.dart';
+import 'package:thuraya/features/home/presentation/widgets/home_state_message.dart';
+import 'package:thuraya/features/home/presentation/widgets/restaurant_map_preview_card.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 class HomeSearchBar extends StatefulWidget {
@@ -589,13 +591,38 @@ class HomeResultsFeedback extends StatelessWidget {
       return const SizedBox.shrink();
     }
     void retry() => controller.search(force: true);
-    final action = controller.needsZoom
-        ? null
+    final zoom = error && controller.needsZoom;
+    final canClear = controller.filters.isActive || controller.isAreaSearch;
+    // The same card and words as the list; while browsing (no search), a
+    // failure is about the map's restaurants, not "search results".
+    final message = zoom
+        ? HomeStateMessage(
+            floating: true,
+            icon: Icons.zoom_in_rounded,
+            title: l10n.branchZoomIn,
+          )
         : error
-        ? retry
-        : (controller.filters.isActive || controller.isAreaSearch
-              ? onClear
-              : null);
+        ? HomeStateMessage(
+            floating: true,
+            tone: HomeStateTone.error,
+            icon: Icons.cloud_off_outlined,
+            title: controller.isDiscovering
+                ? l10n.discoveryError
+                : l10n.restaurantMarkersUnavailable,
+            actionLabel: l10n.retry,
+            actionIcon: Icons.refresh_rounded,
+            onAction: retry,
+          )
+        : HomeStateMessage(
+            floating: true,
+            icon: Icons.search_off_rounded,
+            title: controller.filters.hasFilters
+                ? l10n.discoveryNoFilteredResults
+                : l10n.discoveryNoResults,
+            message: l10n.noSearchResultsSubtitle,
+            actionLabel: canClear ? clearLabel ?? l10n.clearFilters : null,
+            onAction: canClear ? onClear : null,
+          );
     return PositionedDirectional(
       top: top,
       start: AppSpacing.md,
@@ -603,67 +630,12 @@ class HomeResultsFeedback extends StatelessWidget {
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Material(
-            color: context.colors.surface,
-            elevation: 2,
-            shadowColor: HomeDesign.shadow,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(HomeDesign.cardRadius),
-              side: BorderSide(color: context.colors.panelBorder),
-            ),
-            child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 10, 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Icon(
-                      controller.needsZoom
-                          ? Icons.zoom_in_rounded
-                          : error
-                          ? Icons.wifi_off_rounded
-                          : Icons.search_off_rounded,
-                      color: context.colors.textSecondary,
-                      size: 23,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          controller.needsZoom
-                              ? l10n.branchZoomIn
-                              : error
-                              ? l10n.searchResultsError
-                              : l10n.noSearchResultsTitle,
-                          style: context.styles.homeCardTitle.copyWith(
-                            fontSize: 16,
-                          ),
-                        ),
-                        if (!error)
-                          Text(
-                            l10n.noSearchResultsSubtitle,
-                            style: context.styles.homeCategory,
-                          ),
-                        if (action != null)
-                          TextButton(
-                            onPressed: action,
-                            child: Text(
-                              error
-                                  ? l10n.retry
-                                  : clearLabel ?? l10n.clearFilters,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          constraints: const BoxConstraints(
+            maxWidth: RestaurantMapPreviewCard.maxWidth,
+          ),
+          child: KeyedSubtree(
+            key: const ValueKey('home-results-feedback'),
+            child: message,
           ),
         ),
       ),

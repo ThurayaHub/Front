@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/features/home/models/supported_map_region.dart';
 import 'package:thuraya/features/home/presentation/widgets/thuraya_map.dart';
 import 'package:thuraya/features/home/services/current_location_service.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
+import '../map_style_setup.dart';
+
 void main() {
+  prepareArabicMapStyle();
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const mapChannel = MethodChannel('plugins.flutter.io/maplibre_gl_0');
@@ -100,6 +104,64 @@ void main() {
     expect(map.myLocationEnabled, isFalse);
     expect(locationButton, findsOneWidget);
   });
+
+  testWidgets('blocked location shows a light message that closes itself', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const Scaffold(
+          body: ThurayaMap(
+            restaurants: [],
+            locationService: _BlockedLocationService(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final map = tester.widget<MapLibreMap>(
+      find.byKey(const ValueKey('home-map')),
+    );
+    final platform = MapLibreMethodChannel();
+    await platform.initPlatform(0);
+    final controller = MapLibreMapController(
+      maplibrePlatform: platform,
+      initialCameraPosition: map.initialCameraPosition!,
+      annotationOrder: const [],
+      annotationConsumeTapEvents: const [],
+    );
+    addTearDown(controller.dispose);
+    map.onMapCreated!(controller);
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('home-current-location')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final snackBar = tester.widget<SnackBar>(find.byType(SnackBar));
+    expect(snackBar.backgroundColor, AppColors.light.surfaceRaised);
+    // It keeps its Settings action but no longer waits to be dismissed.
+    expect(snackBar.persist, isFalse);
+    expect(find.text('الإعدادات'), findsOneWidget);
+    expect(find.byIcon(Icons.location_disabled_rounded), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+  });
+}
+
+class _BlockedLocationService extends CurrentLocationService {
+  const _BlockedLocationService();
+
+  @override
+  Future<CurrentCoordinates> getCurrentCoordinates() async =>
+      throw const CurrentLocationException(
+        CurrentLocationFailure.permissionDeniedForever,
+      );
 }
 
 class _FixedLocationService extends CurrentLocationService {

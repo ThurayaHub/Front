@@ -15,7 +15,10 @@ import 'package:thuraya/features/restaurant_details/models/restaurant_details_dt
 import 'package:thuraya/features/restaurant_details/services/restaurant_details_service.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
+import '../map_style_setup.dart';
+
 void main() {
+  prepareArabicMapStyle();
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/maplibre_gl_0');
   late MapLibrePlatform Function() previousFactory;

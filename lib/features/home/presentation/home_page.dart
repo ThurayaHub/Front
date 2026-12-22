@@ -518,11 +518,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                     _controller.hasDiscoveryCriteria))
                               HomeResultsFeedback(
                                 controller: _controller,
+                                // Below the floating header, or below the
+                                // "Search this area" / "More pins" row when
+                                // it shows.
                                 top: floating
-                                    ? headerHeight + 12
-                                    : discovery
-                                    ? 116
-                                    : 12,
+                                    ? headerHeight + AppSpacing.sm
+                                    : discovery &&
+                                          (_controller.canSearchThisArea ||
+                                              _controller.hasMore)
+                                    ? 52 + HomeDesign.target + AppSpacing.md
+                                    : AppSpacing.sm,
                                 clearLabel: discovery
                                     ? _controller.isAreaSearch
                                           ? l10n.discoveryBroadenArea

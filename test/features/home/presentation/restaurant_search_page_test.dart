@@ -20,7 +20,10 @@ import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 import '../../../fixtures/restaurant_details_fixture.dart';
 
+import '../map_style_setup.dart';
+
 void main() {
+  prepareArabicMapStyle();
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const mapChannel = MethodChannel('plugins.flutter.io/maplibre_gl_0');
@@ -249,7 +252,10 @@ void main() {
     final error = find.byKey(const ValueKey('restaurant-search-error'));
     expect(error, findsOneWidget);
     await tester.tap(
-      find.descendant(of: error, matching: find.byType(TextButton)),
+      find.descendant(
+        of: error,
+        matching: find.byWidgetPredicate((widget) => widget is FilledButton),
+      ),
     );
     await tester.pumpAndSettle();
     expect(error, findsNothing);

@@ -297,3 +297,18 @@ Phase 0 audit findings (2026-12-21, Flutter web 375×812, EN/AR, light/dark):
   shortcuts as bordered cards with the icon in a tinted circle, "Explore this map area" as
   a compact tinted pill, cuisine chips on `surfaceRaised` with "Other" last and muted.
   "Search this area" / "More pins" are floating pills like the search bar.
+- 2026-12-22 — Phase 1.7 Home states: one `HomeStateMessage` for empty and error
+  states (icon in a tinted circle, `titleCompact` title, optional hint, tinted pill
+  action; errors use a soft `error` tint). Inline in lists, a raised card over the map,
+  spaced below the "Search this area" row. Map and list now share the same copy; while
+  browsing, a map failure says the map's restaurants couldn't load, not "search
+  results". Location and marker messages are a light floating card with an icon, placed
+  above the location and Map/List row, and close after 5 s even with a Settings action.
+  The list shows loading rows until the first results arrive; "Load more" and the
+  cuisine-options error use the tinted retry.
+- 2026-12-22 — Phase 1.8 device check (Pixel 7 emulator, Android 16). Fixed three
+  issues: Arabic map labels drew reversed on Android, so Android now uses the PBF
+  glyph path like iOS; at large text the camera measures the real preview height
+  and refocuses so the pin stays above the sheet (only if the map wasn't moved since
+  the tap); bottom bar labels shrink just enough to keep each word on one line and
+  wrap only between words. Not yet checked: a physical phone and TalkBack.

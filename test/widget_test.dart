@@ -16,6 +16,8 @@ import 'package:thuraya/features/restaurants/data/mock_restaurants.dart';
 import 'package:thuraya/features/restaurants/models/restaurant.dart';
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
+import 'features/home/map_style_setup.dart';
+
 Future<void> _prepareEnglishMap(WidgetTester tester) async {
   // The localized style reads an asset outside the test's fake clock.
   rootBundle.evict(ThurayaMap.customStyleAsset);
@@ -27,7 +29,16 @@ Future<void> _prepareEnglishMap(WidgetTester tester) async {
   );
 }
 
+// Arabic in the light theme: the native PBF glyph path, so Android shapes and
+// orders Arabic labels, with the light colors.
+final _arabicLightStyle = allOf(
+  contains('tiles.openfreemap.org/fonts/'),
+  isNot(contains('font-faces')),
+  isNot(contains('#0D1021')),
+);
+
 void main() {
+  prepareArabicMapStyle();
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const mapChannel = MethodChannel('plugins.flutter.io/maplibre_gl_0');
@@ -91,10 +102,7 @@ void main() {
     expect(Theme.of(tester.element(home)).brightness, Brightness.light);
     expect(creditHalo(), AppColors.light.background);
     expect(tester.element(map), same(mapElement));
-    expect(
-      tester.widget<MapLibreMap>(map).styleString,
-      ThurayaMap.customStyleAsset,
-    );
+    expect(tester.widget<MapLibreMap>(map).styleString, _arabicLightStyle);
     final laterLaunch = AppThemeController();
     addTearDown(laterLaunch.dispose);
     await laterLaunch.restore();
@@ -125,7 +133,7 @@ void main() {
     final map = tester.widget<MapLibreMap>(
       find.byKey(const ValueKey('home-map')),
     );
-    expect(map.styleString, ThurayaMap.customStyleAsset);
+    expect(map.styleString, _arabicLightStyle);
     const riyadh = SupportedMapRegions.riyadh;
     expect(
       map.initialCameraPosition?.target,
@@ -275,10 +283,7 @@ void main() {
     expect(tester.element(home), same(homeElement));
     expect(tester.element(map), same(mapElement));
     expect(Directionality.of(homeElement), TextDirection.rtl);
-    expect(
-      tester.widget<MapLibreMap>(map).styleString,
-      ThurayaMap.customStyleAsset,
-    );
+    expect(tester.widget<MapLibreMap>(map).styleString, _arabicLightStyle);
     await locale.select(AppLanguage.english);
     await tester.pumpAndSettle();
     expect(tester.element(map), same(mapElement));
