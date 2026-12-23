@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/features/home/presentation/widgets/restaurant_marker_images.dart';
 import 'package:thuraya/features/home/presentation/widgets/restaurant_marker_layer.dart';
 
@@ -21,18 +22,19 @@ void main() {
     final canvas = Canvas(recorder)..scale(2);
     canvas.drawColor(const Color(0xFFF8F6F1), BlendMode.src);
     var index = 0;
-    for (final entry in RestaurantMarkerImages.assets.entries) {
+    // The sprites are drawn from generated artwork, one per name.
+    for (final name in RestaurantMarkerImages.artwork(AppColors.light).keys) {
       final origin = Offset(54 + index % 5 * 156.0, 24 + index ~/ 5 * 132.0);
-      final selected = entry.value.contains('selected');
+      final selected = name.contains('selected');
       _image(
         canvas,
-        decoded[entry.key]!,
+        decoded[name]!,
         origin,
         Size.square(64 * (selected ? RestaurantMarkerLayer.selectedScale : 1)),
       );
       _label(
         canvas,
-        entry.value.replaceAll('.svg', '').replaceAll('_', '\n'),
+        name.replaceFirst('thuraya-', '').replaceAll('-', '\n'),
         origin + const Offset(-8, 66),
       );
       index++;
