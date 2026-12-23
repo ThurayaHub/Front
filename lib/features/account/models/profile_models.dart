@@ -97,6 +97,24 @@ class UserProfileDto {
   }
 }
 
+class DeletionChallenge {
+  const DeletionChallenge(this.challenge, this.verification);
+
+  final String challenge;
+  final PendingContactChangeDto verification;
+
+  factory DeletionChallenge.fromJson(Map<String, dynamic> json) =>
+      DeletionChallenge(
+        _requiredString(json, 'challenge'),
+        PendingContactChangeDto(
+          value: _requiredString(json, 'phoneEnding'),
+          expiresAtUtc: _requiredDate(json, 'expiresAtUtc'),
+          resendAvailableAtUtc: _optionalDate(json['resendAvailableAtUtc']),
+          attemptCount: 0,
+        ),
+      );
+}
+
 class PendingContactChangeDto {
   const PendingContactChangeDto({
     required this.value,

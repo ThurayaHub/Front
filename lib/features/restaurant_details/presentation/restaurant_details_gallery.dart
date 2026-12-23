@@ -645,6 +645,14 @@ class _PhotoViewerState extends State<_PhotoViewer> {
                     child: const Icon(Icons.close_rounded),
                   ),
                   _PhotoCount(current: _current, total: widget.photos.length),
+                  if (photo.isGuest &&
+                      photo.reviewId != null &&
+                      photo.photoId != null)
+                    ModerationMenu(
+                      key: ValueKey(photo.photoId),
+                      reviewId: photo.reviewId!,
+                      photoId: photo.photoId,
+                    ),
                 ],
               ),
             ),

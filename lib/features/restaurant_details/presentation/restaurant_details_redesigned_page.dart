@@ -26,6 +26,8 @@ import 'package:thuraya/features/restaurant_details/presentation/restaurant_deta
 import 'package:thuraya/features/restaurant_details/services/restaurant_details_service.dart';
 import 'package:thuraya/features/restaurant_details/services/restaurant_external_actions.dart';
 import 'package:thuraya/features/restaurant_reviews/presentation/create_restaurant_review_sheet.dart';
+import 'package:thuraya/features/restaurant_reviews/presentation/moderation_menu.dart';
+import 'package:thuraya/features/restaurant_reviews/services/moderation_service.dart';
 import 'package:thuraya/features/restaurant_reviews/services/restaurant_review_service.dart';
 import 'package:thuraya/features/restaurants/models/restaurant.dart';
 import 'package:thuraya/features/restaurants/models/restaurant_review.dart';
@@ -170,6 +172,7 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
     super.initState();
     _ownsDetailsService = widget.detailsService == null;
     _detailsService = widget.detailsService ?? RestaurantDetailsService();
+    ModerationService.revision.addListener(_moderationChanged);
     _ownsReviewService = widget.reviewService == null;
     _reviewService = widget.reviewService ?? RestaurantReviewService();
     _externalActions =
@@ -239,6 +242,17 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
     } catch (_) {
       return null;
     }
+  }
+
+  void _moderationChanged() {
+    if (!mounted || _switching) return;
+    // Never retain the old gallery if the refresh fails after a block or takedown.
+    setState(() {
+      _reviews = const [];
+      _details = _details?.withoutCommunityPhotos();
+    });
+    unawaited(_loadDetails());
+    unawaited(_loadReviews(force: true));
   }
 
   Future<void> _loadReviews({bool force = false}) async {
@@ -348,6 +362,8 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
   Future<void> _writeReview(_ViewData restaurant) async {
     final id = _restaurantId;
     final branchId = _branchId;
+    bool published = false;
+    bool hasPhotos = false;
     final name =
         _details?.branch?.title(
           restaurant.name,
@@ -370,16 +386,21 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
                 ),
                 builder: (_) => CreateRestaurantReviewSheet(
                   restaurantName: name,
-                  onSubmitWithPhotos: (stars, comment, photos) =>
-                      _reviewService.createReviewWithPhotos(
-                        restaurantId: id,
-                        branchId: branchId,
-                        stars: stars,
-                        comment: comment,
-                        photos: photos,
-                      ),
-                  onSubmit: (stars, comment) async {
-                    await _reviewService.createReview(
+                  onSubmitWithPhotos: (stars, comment, photos, allowAi) async {
+                    hasPhotos = true;
+                    published = await _reviewService.createReviewWithPhotos(
+                      allowAiModeration: allowAi,
+                      restaurantId: id,
+                      branchId: branchId,
+                      stars: stars,
+                      comment: comment,
+                      photos: photos,
+                    );
+                  },
+                  onSubmit: (stars, comment, allowAi) async {
+                    hasPhotos = false;
+                    published = await _reviewService.createReview(
+                      allowAiModeration: allowAi,
                       restaurantId: id,
                       branchId: branchId,
                       stars: stars,
@@ -395,7 +416,14 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
         await _loadDetails();
         if (!mounted) return;
         unawaited(_loadReviews(force: true));
-        _message(AppLocalizations.of(context).reviewCreatedSuccess);
+        final l10n = AppLocalizations.of(context);
+        _message(
+          !published
+              ? l10n.modHeld
+              : hasPhotos
+              ? l10n.modPhotosHeld
+              : l10n.reviewCreatedSuccess,
+        );
       }
     } catch (_) {
       if (mounted) _message(AppLocalizations.of(context).reviewSubmitError);
@@ -424,6 +452,7 @@ class _RestaurantDetailsPageState extends State<RestaurantDetailsPage> {
     _loadGeneration++;
     _reviewsGeneration++;
     if (_ownsDetailsService) _detailsService.close();
+    ModerationService.revision.removeListener(_moderationChanged);
     if (_ownsReviewService) _reviewService.close();
     super.dispose();
   }
@@ -1371,6 +1400,8 @@ class _PhotoData {
     String? caption, {
     this.isOfficial = false,
     this.isGuest = false,
+    this.reviewId,
+    this.photoId,
   }) : url = url.trim(),
        caption = caption?.trim().isNotEmpty == true ? caption!.trim() : null;
 
@@ -1384,12 +1415,16 @@ class _PhotoData {
     value.caption,
     isOfficial: value.isOfficial,
     isGuest: !value.isOfficial,
+    reviewId: value.reviewId,
+    photoId: value.photoId,
   );
 
   final String url;
   final String? caption;
   final bool isOfficial;
   final bool isGuest;
+  final int? reviewId;
+  final int? photoId;
 }
 
 List<_PhotoData> _distinctPhotos(Iterable<_PhotoData> photos) {

@@ -7,13 +7,39 @@ import 'package:thuraya/features/restaurant_reviews/presentation/create_restaura
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 void main() {
+  testWidgets('AI screening is opt-in for each comment', (tester) async {
+    bool? submitted;
+    await tester.pumpWidget(
+      _testApp((_, _, allowed) async {
+        submitted = allowed;
+      }),
+    );
+    await tester.tap(find.byKey(const ValueKey('review-star-4')));
+    await tester.enterText(
+      find.byKey(const ValueKey('review-comment-field')),
+      'خدمة ممتازة',
+    );
+    await tester.pumpAndSettle();
+    final consent = find.byType(CheckboxListTile);
+    expect(tester.widget<CheckboxListTile>(consent).value, isFalse);
+    await tester.ensureVisible(consent);
+    await tester.tap(consent);
+    await tester.pumpAndSettle();
+    final submit = find.byKey(const ValueKey('review-submit-button'));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(submitted, isTrue);
+  });
+
   testWidgets('requires a whole-star rating and allows an empty comment', (
     tester,
   ) async {
     int? submittedStars;
     String? submittedComment;
     await tester.pumpWidget(
-      _testApp((stars, comment) async {
+      _testApp((stars, comment, allowAi) async {
+        expect(allowAi, isFalse);
         submittedStars = stars;
         submittedComment = comment;
       }),
@@ -38,7 +64,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _testApp((_, _) async {
+      _testApp((_, _, _) async {
         throw const ApiException('raw server error', statusCode: 409);
       }),
     );
@@ -49,6 +75,9 @@ void main() {
       'مطعم رائع',
     );
     await tester.pump();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('review-submit-button')),
+    );
     await tester.tap(find.byKey(const ValueKey('review-submit-button')));
     await tester.pumpAndSettle();
 

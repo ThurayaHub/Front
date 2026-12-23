@@ -63,7 +63,8 @@ class RestaurantReviewService {
     }
   }
 
-  Future<void> createReview({
+  Future<bool> createReview({
+    bool allowAiModeration = false,
     required int restaurantId,
     int? branchId,
     required int stars,
@@ -71,18 +72,21 @@ class RestaurantReviewService {
   }) async {
     await _checkSupport(branchId);
     final normalizedComment = comment.trim();
-    await _apiClient.postResultData(
+    final result = await _apiClient.postResultData(
       '/api/restaurants/$restaurantId/user-reviews',
       queryParameters: _query(branchId),
       body: <String, Object?>{
         'stars': stars,
+        if (allowAiModeration) 'allowAiModeration': true,
         'comment': normalizedComment.isEmpty ? null : normalizedComment,
       },
     );
     RestaurantMapSessionCache.invalidate();
+    return result is Map && result["isPublished"] == true;
   }
 
-  Future<void> updateReview({
+  Future<bool> updateReview({
+    bool allowAiModeration = false,
     required int restaurantId,
     int? branchId,
     required int reviewId,
@@ -91,18 +95,21 @@ class RestaurantReviewService {
   }) async {
     await _checkSupport(branchId);
     final normalizedComment = comment.trim();
-    await _apiClient.putResultData(
+    final result = await _apiClient.putResultData(
       '/api/restaurants/$restaurantId/user-reviews/$reviewId',
       queryParameters: _query(branchId),
       body: {
         'stars': stars,
+        if (allowAiModeration) 'allowAiModeration': true,
         'comment': normalizedComment.isEmpty ? null : normalizedComment,
       },
     );
     RestaurantMapSessionCache.invalidate();
+    return result is Map && result["isPublished"] == true;
   }
 
-  Future<void> createReviewWithPhotos({
+  Future<bool> createReviewWithPhotos({
+    bool allowAiModeration = false,
     required int restaurantId,
     int? branchId,
     required int stars,
@@ -123,12 +130,13 @@ class RestaurantReviewService {
     );
     await _checkSupport(branchId);
     final normalizedComment = comment.trim();
-    await _apiClient.postMultipartResultData(
+    final result = await _apiClient.postMultipartResultData(
       '/api/restaurants/$restaurantId/user-reviews/with-photos',
       queryParameters: _query(branchId),
       timeout: const Duration(seconds: 45),
       fields: {
         'stars': stars.toString(),
+        if (allowAiModeration) 'allowAiModeration': 'true',
         if (normalizedComment.isNotEmpty) 'comment': normalizedComment,
       },
       files: () => [
@@ -141,6 +149,7 @@ class RestaurantReviewService {
       ],
     );
     RestaurantMapSessionCache.invalidate();
+    return result is Map && result["isPublished"] == true;
   }
 
   void close() {

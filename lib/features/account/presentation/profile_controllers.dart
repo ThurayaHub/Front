@@ -15,7 +15,7 @@ enum ProfileMutationStatus { idle, saving, success, error }
 
 typedef FavoriteRemover = Future<void> Function(int restaurantId);
 typedef ReviewUpdater =
-    Future<void> Function(ProfileReviewDto review, int stars, String comment);
+    Future<bool> Function(ProfileReviewDto review, int stars, String comment, bool allowAi);
 
 class AccountSummaryController extends ChangeNotifier {
   AccountSummaryController({ProfileGateway? gateway}) {
@@ -175,6 +175,11 @@ class ProfileDetailsController extends ChangeNotifier {
       return false;
     }
   }
+
+  Future<DeletionChallenge> requestDeletion() => _gateway.requestDeletion();
+
+  Future<void> deleteAccount(String challenge, String code) =>
+      _gateway.deleteAccount(challenge, code);
 
   Future<bool> updateName(String name) {
     return _mutate(() => _gateway.updateName(name));
@@ -369,7 +374,8 @@ class ReviewsController extends ChangeNotifier {
     } else {
       final service = RestaurantReviewService();
       _ownedReviewService = service;
-      _reviewUpdater = (review, stars, comment) => service.updateReview(
+      _reviewUpdater = (review, stars, comment, allowAi) => service.updateReview(
+        allowAiModeration: allowAi,
         restaurantId: review.restaurantId,
         branchId: review.branch?.id,
         reviewId: review.reviewId,
@@ -388,11 +394,12 @@ class ReviewsController extends ChangeNotifier {
   ProfileLoadStatus status = ProfileLoadStatus.idle;
   List<ProfileReviewDto> reviews = const [];
 
-  Future<void> updateReview(
+  Future<bool> updateReview(
     ProfileReviewDto review,
     int stars,
     String comment,
-  ) => _reviewUpdater(review, stars, comment);
+    bool allowAi,
+  ) => _reviewUpdater(review, stars, comment, allowAi);
 
   Future<void> load({bool refresh = false}) async {
     if (status == ProfileLoadStatus.loading ||

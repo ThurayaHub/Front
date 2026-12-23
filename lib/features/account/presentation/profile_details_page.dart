@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:thuraya/features/restaurant_reviews/presentation/moderation_page.dart';
 import 'package:flutter/services.dart';
 import 'package:thuraya/core/auth/auth_scope.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
+import 'package:thuraya/core/network/api_client.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/features/account/models/profile_models.dart';
@@ -27,8 +29,10 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
   late final ProfileDetailsController _controller;
   late final Timer _timer;
   bool _hadActiveDeadline = false;
+  bool _requestingDeletion = false;
 
   bool get _busy =>
+      _requestingDeletion ||
       _controller.mutationStatus == ProfileMutationStatus.saving ||
       _controller.verificationRequestStatus ==
           EmailVerificationRequestStatus.sending ||
@@ -109,6 +113,108 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _manageAccount() async {
+    final l10n = AppLocalizations.of(context);
+    final proceed = await showProfileSheet<bool>(
+      context,
+      (sheet) => ProfileSheetLayout(
+        title: l10n.manageAccount,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.block_outlined),
+              title: Text(l10n.modBlocked),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.pop(sheet, false),
+            ),
+            const Divider(),
+            Text(l10n.deleteAccount, style: context.styles.homeCardTitle),
+            const SizedBox(height: AppSpacing.sm),
+            Text(l10n.deletionWarning, style: context.styles.screenSubtitle),
+            const SizedBox(height: AppSpacing.md),
+            FilledButton(
+              key: const ValueKey('request-deletion-code'),
+              style: profilePrimaryButton(context),
+              onPressed: () => Navigator.pop(sheet, true),
+              child: Text(l10n.sendDeletionCode),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(sheet),
+              child: Text(l10n.cancel),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || proceed == null) return;
+    if (!proceed) {
+      await Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const ModerationPage()));
+      return;
+    }
+
+    late DeletionChallenge current;
+    int? retryAfter;
+    Future<String?> run({String? code}) async {
+      retryAfter = null;
+      try {
+        if (code == null) {
+          current = await _controller.requestDeletion();
+        } else {
+          await _controller.deleteAccount(current.challenge, code);
+        }
+        return null;
+      } on AuthenticationRequiredException {
+        if (mounted) leavePrivateArea(context);
+        return l10n.deletionFailed;
+      } on ApiException catch (error) {
+        retryAfter = error.retryAfterSeconds;
+        return switch (error.statusCode) {
+          400 => l10n.profilePhoneCodeInvalid,
+          409 => l10n.deletionSupport,
+          429 => l10n.otpTooManyRequests,
+          _ => code == null ? l10n.otpUnavailable : l10n.deletionFailed,
+        };
+      } catch (_) {
+        return code == null ? l10n.otpUnavailable : l10n.deletionFailed;
+      }
+    }
+
+    setState(() => _requestingDeletion = true);
+    final error = await run();
+    if (!mounted) return;
+    setState(() => _requestingDeletion = false);
+    if (error != null) {
+      _message(error);
+      return;
+    }
+    final deleted = await showProfileSheet<bool>(
+      context,
+      (_) => ProfileContactSheet(
+        deletingAccount: true,
+        changes: _controller,
+        initial: current.verification,
+        pending: () => current.verification,
+        retryAfterSeconds: () => retryAfter,
+        onResend: () => run(),
+        onVerifyPhone: (code) => run(code: code),
+      ),
+    );
+    if (!mounted || deleted != true) return;
+    try {
+      await AuthScope.read(context).clearSession();
+    } catch (_) {
+      // The server has deleted the account and the in-memory session is clear.
+      // Leave the private screen even if secure storage is unavailable.
+    }
+    if (!mounted) return;
+    _message(l10n.accountDeleted);
+    leavePrivateArea(context);
   }
 
   Future<void> _editName() async {
@@ -540,6 +646,24 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage>
               onCancel: _busy ? null : () => _cancelChange(true),
             ),
           ],
+          const SizedBox(height: AppSpacing.lg),
+          Material(
+            color: context.colors.surface,
+            borderRadius: BorderRadius.circular(18),
+            child: ListTile(
+              key: const ValueKey('manage-account'),
+              leading: Icon(
+                Icons.manage_accounts_outlined,
+                color: context.colors.primary,
+              ),
+              title: Text(
+                l10n.manageAccount,
+                style: context.styles.homeCardTitle,
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: _busy ? null : _manageAccount,
+            ),
+          ),
         ],
       ),
     );

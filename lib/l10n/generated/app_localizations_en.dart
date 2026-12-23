@@ -831,6 +831,40 @@ class AppLocalizationsEn extends AppLocalizations {
       'Favorites cannot be updated right now. Please try again.';
 
   @override
+  String get manageAccount => 'Manage account';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deletionWarning =>
+      'This permanently deletes your profile, ratings, reviews, photos, favorites and wheel history. You’ll be signed out on all devices. This cannot be undone.';
+
+  @override
+  String get sendDeletionCode => 'Send verification code';
+
+  @override
+  String get confirmDeletion => 'Confirm account deletion';
+
+  @override
+  String get deletionCodeHint =>
+      'Enter the code sent to your mobile number ending in';
+
+  @override
+  String get deletePermanently => 'Permanently delete account';
+
+  @override
+  String get accountDeleted => 'Your account has been deleted.';
+
+  @override
+  String get deletionFailed =>
+      'We couldn’t confirm deletion. Check your connection and try again.';
+
+  @override
+  String get deletionSupport =>
+      'For help deleting your account, email thuraya.rd@gmail.com. Never share a verification code.';
+
+  @override
   String get profileDetailsTitle => 'My details';
 
   @override
@@ -1050,6 +1084,157 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get submitReview => 'Submit review';
+
+  @override
+  String get modAi =>
+      'Allow OpenAI to check this comment and any photos for harmful content.';
+
+  @override
+  String get modManual =>
+      'Optional. Without permission, an admin reviews your comment. Photos always need approval.';
+
+  @override
+  String get modHeld => 'Your review is waiting for approval.';
+
+  @override
+  String get modPhotosHeld => 'Rating published. Photos are awaiting approval.';
+
+  @override
+  String get modMenu => 'Report or block';
+
+  @override
+  String get modReview => 'Report review';
+
+  @override
+  String get modPhoto => 'Report photo';
+
+  @override
+  String get modAuthor => 'Report user';
+
+  @override
+  String get modBlock => 'Block user';
+
+  @override
+  String get modBlockHelp =>
+      'Hide this person’s reviews and photos from your account? You can unblock them in Manage account.';
+
+  @override
+  String get modBlocked => 'Blocked users';
+
+  @override
+  String get modEmptyBlocks => 'You haven’t blocked anyone.';
+
+  @override
+  String get modUnblock => 'Unblock';
+
+  @override
+  String get modReason => 'Why are you reporting this?';
+
+  @override
+  String get modIndecency => 'Indecent content';
+
+  @override
+  String get modThreat => 'Threats or harassment';
+
+  @override
+  String get modPrivacy => 'Privacy violation';
+
+  @override
+  String get modFake => 'Fake review';
+
+  @override
+  String get modSpam => 'Advertising or spam';
+
+  @override
+  String get modIrrelevant => 'Unrelated to the venue';
+
+  @override
+  String get modOther => 'Other';
+
+  @override
+  String get modThanks => 'Report received. Our team will review it.';
+
+  @override
+  String get modHidden => 'Content hidden pending review.';
+
+  @override
+  String get modBlockedDone => 'User blocked.';
+
+  @override
+  String get modAlready => 'You already reported this item.';
+
+  @override
+  String get modOwn => 'You cannot report or block yourself.';
+
+  @override
+  String get modFailed =>
+      'Couldn’t complete this action. Refresh and try again.';
+
+  @override
+  String get modBanned =>
+      'Your account is suspended. For assistance or to appeal, email thuraya.rd@gmail.com.';
+
+  @override
+  String get modQueue => 'Content moderation';
+
+  @override
+  String get modEmpty => 'No content is awaiting review.';
+
+  @override
+  String get modBan => 'Suspend account';
+
+  @override
+  String get modBanHelp =>
+      'This will end all sessions and prevent the user from signing in.';
+
+  @override
+  String get modBannedUsers => 'Suspended accounts';
+
+  @override
+  String get modRestoreUser => 'Lift suspension';
+
+  @override
+  String get modApprove => 'Approve';
+
+  @override
+  String get modDismiss => 'Dismiss reports';
+
+  @override
+  String get modRemove => 'Remove permanently';
+
+  @override
+  String get modRemoveHelp =>
+      'This cannot be undone. Removing a review also deletes its photos.';
+
+  @override
+  String get modPending => 'Pending approval';
+
+  @override
+  String get modAiFlag => 'Flagged by OpenAI';
+
+  @override
+  String get modKeyword => 'Matched a filtered term';
+
+  @override
+  String get modUnavailable => 'AI check unavailable';
+
+  @override
+  String get modReported => 'Hidden after a report';
+
+  @override
+  String get modPreview => 'View photo';
+
+  @override
+  String get modApproved => 'Approved';
+
+  @override
+  String get modPhotoLabel => 'Review photo';
+
+  @override
+  String get modReportOnAuthor => 'User report';
+
+  @override
+  String get modUserAction => 'Account action';
 
   @override
   String get reviewCreatedSuccess => 'Your review was added successfully';
@@ -1353,7 +1538,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyPublic =>
-      'Reviews are public. If you post a rating, your account name, profile photo if available, rating, date, comment and selected photos can appear immediately. Visitors can see reviews without signing in. Photos may also appear in the venue’s gallery. Your phone number and email are not part of the public review.\n\nComments and photos are optional. We process the photos you select to create display copies. Check images for faces, receipts and personal details before posting. Others can save public content, and we cannot recall copies they control.';
+      'Reviews are public. If you post a rating, your account name, profile photo if available, rating, date and comment may appear once the review passes moderation. An admin must approve each photo before it appears. Visitors can see reviews without signing in. Photos may also appear in the venue’s gallery. Your phone number and email are not part of the public review.\n\nComments and photos are optional. We process the photos you select to create display copies. Check images for faces, receipts and personal details before posting. Others can save public content, and we cannot recall copies they control.';
 
   @override
   String get privacyFeaturesTitle => 'How other features use data';
@@ -1374,7 +1559,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacySharing =>
-      'Hosting and storage providers process service records and images for us. Authentica handles mobile verification. Google’s Gmail service handles verification emails and support correspondence. We share information with authorities when legally required.\n\nOpenFreeMap and providers of web scripts and fonts may receive your IP address and resource requests. If you open directions, menus or the share sheet, the destination service or recipient may receive the venue details you send. External services apply their own policies.\n\nInternational processing. Hosting, email and map services may process data outside Saudi Arabia. For transfers we arrange, we limit data to what is necessary and use the protections required by Saudi law.';
+      'With your permission for each submission, we may send the comment and re-encoded photos to OpenAI to check for harmful content. This may involve processing outside Saudi Arabia. We do not attach account details. You can decline and use manual review. We also filter words locally. Administrators make account decisions.\n\nHosting and storage providers process service records and images for us. Authentica handles mobile verification. Google’s Gmail service handles verification emails and support correspondence. We share information with authorities when legally required.\n\nOpenFreeMap and providers of web scripts and fonts may receive your IP address and resource requests. If you open directions, menus or the share sheet, the destination service or recipient may receive the venue details you send. External services apply their own policies.\n\nInternational processing. Hosting, email and map services may process data outside Saudi Arabia. For transfers we arrange, we limit data to what is necessary and use the protections required by Saudi law.';
 
   @override
   String get privacyStorageTitle => 'Storage and deletion';
@@ -1388,7 +1573,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String privacyRights(String email) {
-    return 'You may ask how we use your data, access it and obtain a readable copy. You may also ask us to correct, complete, update or, where applicable, destroy it. You can withdraw consent at any time without affecting earlier lawful use. A legal guardian may act where required.\n\nEmail $email to exercise a right or request deletion of your account and associated data, including reviews and photos. Identify the account and the request. Never send a verification code. We may verify your identity. We will explain any limits. Signing out does not delete your account.\n\nWe act without delay, within 30 days. Where permitted, we may extend by up to 30 more days with advance notice and reasons. You can also file a complaint with SDAIA within 90 days of the incident or learning of it. We will publish updates here and seek fresh consent when required.';
+    return 'You may ask how we use your data, access it and obtain a readable copy. You may also ask us to correct, complete, update or, where applicable, destroy it. You can withdraw consent at any time without affecting earlier lawful use. A legal guardian may act where required.\n\nTo delete your account, open My details, then Manage account and confirm by SMS. You can also email $email to exercise a right or request deletion of your account and associated data, including reviews and photos. Identify the account and the request. Never send a verification code. We may verify your identity. We will explain any limits. Signing out does not delete your account.\n\nWe act without delay, within 30 days. Where permitted, we may extend by up to 30 more days with advance notice and reasons. You can also file a complaint with SDAIA within 90 days of the incident or learning of it. We will publish updates here and seek fresh consent when required.';
   }
 
   @override
@@ -1421,7 +1606,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get termsReviews =>
-      'You must agree to these terms before posting. Review a place only if you have firsthand experience of it. You may post one review per branch and include a comment and up to three photos. Your rating can affect the venue’s community score.\n\nYour account name, profile photo if available, rating, date, comment and photos may become public immediately. Photos may also appear in the venue’s gallery. Check the whole image before uploading it.';
+      'You must agree to these terms before posting. Review a place only if you have firsthand experience of it. You may post one review per branch and include a comment and up to three photos. Your rating can affect the venue’s community score.\n\nYour account name, profile photo if available, rating, date and comment may become public after moderation. An admin checks every photo before publication. Photos may also appear in the venue’s gallery. Check the whole image before uploading it.';
 
   @override
   String get termsCommunityTitle => 'Community rules';
@@ -1435,7 +1620,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String termsReporting(String email) {
-    return 'To report a review, photo, account, rights violation or incorrect listing, email $email. Include the venue, a description of the item, the reason and any relevant evidence. Redact unrelated personal details. You do not need a Thuraya account to report a problem.';
+    return 'Use the menu on a review or photo to report content or block the author. We may hide content during an investigation. You can also contact us without signing in.\n\nTo report a review, photo, account, rights violation or incorrect listing, email $email. Include the venue, a description of the item, the reason and any relevant evidence. Redact unrelated personal details. You do not need a Thuraya account to report a problem.';
   }
 
   @override
@@ -1450,7 +1635,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String termsEnforcement(String email) {
-    return 'We may review reports, remove content or restrict accounts to address violations, protect users or comply with the law. Serious risks may require immediate action. To ask us to reconsider, email us the decision and your reasons. We will review the context and reply where permitted.\n\nYou may stop using Thuraya at any time. Email $email to request removal of your content or deletion of your account and associated data. We may verify account ownership. The Privacy Policy explains retention and your rights.';
+    return 'We may review reports, remove content or restrict accounts to address violations, protect users or comply with the law. Serious risks may require immediate action. To ask us to reconsider, email us the decision and your reasons. We will review the context and reply where permitted.\n\nYou may stop using Thuraya at any time. You can delete your account in My details under Manage account. Email $email to request removal of your content or deletion of your account and associated data. We may verify account ownership. The Privacy Policy explains retention and your rights.';
   }
 
   @override

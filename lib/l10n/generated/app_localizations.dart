@@ -1538,6 +1538,66 @@ abstract class AppLocalizations {
   /// **'Favorites cannot be updated right now. Please try again.'**
   String get favoriteUpdateUnavailable;
 
+  /// No description provided for @manageAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage account'**
+  String get manageAccount;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deletionWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your profile, ratings, reviews, photos, favorites and wheel history. You’ll be signed out on all devices. This cannot be undone.'**
+  String get deletionWarning;
+
+  /// No description provided for @sendDeletionCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send verification code'**
+  String get sendDeletionCode;
+
+  /// No description provided for @confirmDeletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm account deletion'**
+  String get confirmDeletion;
+
+  /// No description provided for @deletionCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code sent to your mobile number ending in'**
+  String get deletionCodeHint;
+
+  /// No description provided for @deletePermanently.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently delete account'**
+  String get deletePermanently;
+
+  /// No description provided for @accountDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been deleted.'**
+  String get accountDeleted;
+
+  /// No description provided for @deletionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t confirm deletion. Check your connection and try again.'**
+  String get deletionFailed;
+
+  /// No description provided for @deletionSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'For help deleting your account, email thuraya.rd@gmail.com. Never share a verification code.'**
+  String get deletionSupport;
+
   /// No description provided for @profileDetailsTitle.
   ///
   /// In en, this message translates to:
@@ -1939,6 +1999,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Submit review'**
   String get submitReview;
+
+  /// No description provided for @modAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow OpenAI to check this comment and any photos for harmful content.'**
+  String get modAi;
+
+  /// No description provided for @modManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Without permission, an admin reviews your comment. Photos always need approval.'**
+  String get modManual;
+
+  /// No description provided for @modHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review is waiting for approval.'**
+  String get modHeld;
+
+  /// No description provided for @modPhotosHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating published. Photos are awaiting approval.'**
+  String get modPhotosHeld;
+
+  /// No description provided for @modMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Report or block'**
+  String get modMenu;
+
+  /// No description provided for @modReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Report review'**
+  String get modReview;
+
+  /// No description provided for @modPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Report photo'**
+  String get modPhoto;
+
+  /// No description provided for @modAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'Report user'**
+  String get modAuthor;
+
+  /// No description provided for @modBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block user'**
+  String get modBlock;
+
+  /// No description provided for @modBlockHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide this person’s reviews and photos from your account? You can unblock them in Manage account.'**
+  String get modBlockHelp;
+
+  /// No description provided for @modBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked users'**
+  String get modBlocked;
+
+  /// No description provided for @modEmptyBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven’t blocked anyone.'**
+  String get modEmptyBlocks;
+
+  /// No description provided for @modUnblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get modUnblock;
+
+  /// No description provided for @modReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why are you reporting this?'**
+  String get modReason;
+
+  /// No description provided for @modIndecency.
+  ///
+  /// In en, this message translates to:
+  /// **'Indecent content'**
+  String get modIndecency;
+
+  /// No description provided for @modThreat.
+  ///
+  /// In en, this message translates to:
+  /// **'Threats or harassment'**
+  String get modThreat;
+
+  /// No description provided for @modPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy violation'**
+  String get modPrivacy;
+
+  /// No description provided for @modFake.
+  ///
+  /// In en, this message translates to:
+  /// **'Fake review'**
+  String get modFake;
+
+  /// No description provided for @modSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'Advertising or spam'**
+  String get modSpam;
+
+  /// No description provided for @modIrrelevant.
+  ///
+  /// In en, this message translates to:
+  /// **'Unrelated to the venue'**
+  String get modIrrelevant;
+
+  /// No description provided for @modOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get modOther;
+
+  /// No description provided for @modThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Report received. Our team will review it.'**
+  String get modThanks;
+
+  /// No description provided for @modHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Content hidden pending review.'**
+  String get modHidden;
+
+  /// No description provided for @modBlockedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'User blocked.'**
+  String get modBlockedDone;
+
+  /// No description provided for @modAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'You already reported this item.'**
+  String get modAlready;
+
+  /// No description provided for @modOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot report or block yourself.'**
+  String get modOwn;
+
+  /// No description provided for @modFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t complete this action. Refresh and try again.'**
+  String get modFailed;
+
+  /// No description provided for @modBanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is suspended. For assistance or to appeal, email thuraya.rd@gmail.com.'**
+  String get modBanned;
+
+  /// No description provided for @modQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Content moderation'**
+  String get modQueue;
+
+  /// No description provided for @modEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No content is awaiting review.'**
+  String get modEmpty;
+
+  /// No description provided for @modBan.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspend account'**
+  String get modBan;
+
+  /// No description provided for @modBanHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This will end all sessions and prevent the user from signing in.'**
+  String get modBanHelp;
+
+  /// No description provided for @modBannedUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended accounts'**
+  String get modBannedUsers;
+
+  /// No description provided for @modRestoreUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Lift suspension'**
+  String get modRestoreUser;
+
+  /// No description provided for @modApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get modApprove;
+
+  /// No description provided for @modDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss reports'**
+  String get modDismiss;
+
+  /// No description provided for @modRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove permanently'**
+  String get modRemove;
+
+  /// No description provided for @modRemoveHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone. Removing a review also deletes its photos.'**
+  String get modRemoveHelp;
+
+  /// No description provided for @modPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending approval'**
+  String get modPending;
+
+  /// No description provided for @modAiFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'Flagged by OpenAI'**
+  String get modAiFlag;
+
+  /// No description provided for @modKeyword.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched a filtered term'**
+  String get modKeyword;
+
+  /// No description provided for @modUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'AI check unavailable'**
+  String get modUnavailable;
+
+  /// No description provided for @modReported.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden after a report'**
+  String get modReported;
+
+  /// No description provided for @modPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'View photo'**
+  String get modPreview;
+
+  /// No description provided for @modApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get modApproved;
+
+  /// No description provided for @modPhotoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Review photo'**
+  String get modPhotoLabel;
+
+  /// No description provided for @modReportOnAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'User report'**
+  String get modReportOnAuthor;
+
+  /// No description provided for @modUserAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Account action'**
+  String get modUserAction;
 
   /// No description provided for @reviewCreatedSuccess.
   ///
@@ -2489,7 +2837,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyPublic.
   ///
   /// In en, this message translates to:
-  /// **'Reviews are public. If you post a rating, your account name, profile photo if available, rating, date, comment and selected photos can appear immediately. Visitors can see reviews without signing in. Photos may also appear in the venue’s gallery. Your phone number and email are not part of the public review.\n\nComments and photos are optional. We process the photos you select to create display copies. Check images for faces, receipts and personal details before posting. Others can save public content, and we cannot recall copies they control.'**
+  /// **'Reviews are public. If you post a rating, your account name, profile photo if available, rating, date and comment may appear once the review passes moderation. An admin must approve each photo before it appears. Visitors can see reviews without signing in. Photos may also appear in the venue’s gallery. Your phone number and email are not part of the public review.\n\nComments and photos are optional. We process the photos you select to create display copies. Check images for faces, receipts and personal details before posting. Others can save public content, and we cannot recall copies they control.'**
   String get privacyPublic;
 
   /// No description provided for @privacyFeaturesTitle.
@@ -2525,7 +2873,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacySharing.
   ///
   /// In en, this message translates to:
-  /// **'Hosting and storage providers process service records and images for us. Authentica handles mobile verification. Google’s Gmail service handles verification emails and support correspondence. We share information with authorities when legally required.\n\nOpenFreeMap and providers of web scripts and fonts may receive your IP address and resource requests. If you open directions, menus or the share sheet, the destination service or recipient may receive the venue details you send. External services apply their own policies.\n\nInternational processing. Hosting, email and map services may process data outside Saudi Arabia. For transfers we arrange, we limit data to what is necessary and use the protections required by Saudi law.'**
+  /// **'With your permission for each submission, we may send the comment and re-encoded photos to OpenAI to check for harmful content. This may involve processing outside Saudi Arabia. We do not attach account details. You can decline and use manual review. We also filter words locally. Administrators make account decisions.\n\nHosting and storage providers process service records and images for us. Authentica handles mobile verification. Google’s Gmail service handles verification emails and support correspondence. We share information with authorities when legally required.\n\nOpenFreeMap and providers of web scripts and fonts may receive your IP address and resource requests. If you open directions, menus or the share sheet, the destination service or recipient may receive the venue details you send. External services apply their own policies.\n\nInternational processing. Hosting, email and map services may process data outside Saudi Arabia. For transfers we arrange, we limit data to what is necessary and use the protections required by Saudi law.'**
   String get privacySharing;
 
   /// No description provided for @privacyStorageTitle.
@@ -2549,7 +2897,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyRights.
   ///
   /// In en, this message translates to:
-  /// **'You may ask how we use your data, access it and obtain a readable copy. You may also ask us to correct, complete, update or, where applicable, destroy it. You can withdraw consent at any time without affecting earlier lawful use. A legal guardian may act where required.\n\nEmail {email} to exercise a right or request deletion of your account and associated data, including reviews and photos. Identify the account and the request. Never send a verification code. We may verify your identity. We will explain any limits. Signing out does not delete your account.\n\nWe act without delay, within 30 days. Where permitted, we may extend by up to 30 more days with advance notice and reasons. You can also file a complaint with SDAIA within 90 days of the incident or learning of it. We will publish updates here and seek fresh consent when required.'**
+  /// **'You may ask how we use your data, access it and obtain a readable copy. You may also ask us to correct, complete, update or, where applicable, destroy it. You can withdraw consent at any time without affecting earlier lawful use. A legal guardian may act where required.\n\nTo delete your account, open My details, then Manage account and confirm by SMS. You can also email {email} to exercise a right or request deletion of your account and associated data, including reviews and photos. Identify the account and the request. Never send a verification code. We may verify your identity. We will explain any limits. Signing out does not delete your account.\n\nWe act without delay, within 30 days. Where permitted, we may extend by up to 30 more days with advance notice and reasons. You can also file a complaint with SDAIA within 90 days of the incident or learning of it. We will publish updates here and seek fresh consent when required.'**
   String privacyRights(String email);
 
   /// No description provided for @termsIntro.
@@ -2603,7 +2951,7 @@ abstract class AppLocalizations {
   /// No description provided for @termsReviews.
   ///
   /// In en, this message translates to:
-  /// **'You must agree to these terms before posting. Review a place only if you have firsthand experience of it. You may post one review per branch and include a comment and up to three photos. Your rating can affect the venue’s community score.\n\nYour account name, profile photo if available, rating, date, comment and photos may become public immediately. Photos may also appear in the venue’s gallery. Check the whole image before uploading it.'**
+  /// **'You must agree to these terms before posting. Review a place only if you have firsthand experience of it. You may post one review per branch and include a comment and up to three photos. Your rating can affect the venue’s community score.\n\nYour account name, profile photo if available, rating, date and comment may become public after moderation. An admin checks every photo before publication. Photos may also appear in the venue’s gallery. Check the whole image before uploading it.'**
   String get termsReviews;
 
   /// No description provided for @termsCommunityTitle.
@@ -2627,7 +2975,7 @@ abstract class AppLocalizations {
   /// No description provided for @termsReporting.
   ///
   /// In en, this message translates to:
-  /// **'To report a review, photo, account, rights violation or incorrect listing, email {email}. Include the venue, a description of the item, the reason and any relevant evidence. Redact unrelated personal details. You do not need a Thuraya account to report a problem.'**
+  /// **'Use the menu on a review or photo to report content or block the author. We may hide content during an investigation. You can also contact us without signing in.\n\nTo report a review, photo, account, rights violation or incorrect listing, email {email}. Include the venue, a description of the item, the reason and any relevant evidence. Redact unrelated personal details. You do not need a Thuraya account to report a problem.'**
   String termsReporting(String email);
 
   /// No description provided for @termsContentTitle.
@@ -2651,7 +2999,7 @@ abstract class AppLocalizations {
   /// No description provided for @termsEnforcement.
   ///
   /// In en, this message translates to:
-  /// **'We may review reports, remove content or restrict accounts to address violations, protect users or comply with the law. Serious risks may require immediate action. To ask us to reconsider, email us the decision and your reasons. We will review the context and reply where permitted.\n\nYou may stop using Thuraya at any time. Email {email} to request removal of your content or deletion of your account and associated data. We may verify account ownership. The Privacy Policy explains retention and your rights.'**
+  /// **'We may review reports, remove content or restrict accounts to address violations, protect users or comply with the law. Serious risks may require immediate action. To ask us to reconsider, email us the decision and your reasons. We will review the context and reply where permitted.\n\nYou may stop using Thuraya at any time. You can delete your account in My details under Manage account. Email {email} to request removal of your content or deletion of your account and associated data. We may verify account ownership. The Privacy Policy explains retention and your rights.'**
   String termsEnforcement(String email);
 
   /// No description provided for @termsVenuesTitle.

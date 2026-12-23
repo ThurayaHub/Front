@@ -47,6 +47,7 @@ class _ProfileReviewsPageState extends State<ProfileReviewsPage> {
   Future<void> _edit(ProfileReviewDto review) async {
     if (_editing) return;
     _editing = true;
+    bool published = false;
     final language = Localizations.localeOf(context).languageCode;
     final saved = await showProfileSheet<bool>(
       context,
@@ -59,12 +60,17 @@ class _ProfileReviewsPageState extends State<ProfileReviewsPage> {
             review.localizedRestaurantName(language),
         initialStars: review.rating,
         initialComment: review.comment,
-        onSubmit: (stars, comment) async {
+        onSubmit: (stars, comment, allowAi) async {
           final submitted =
               await AuthenticationGuard.requireAuthentication<bool>(
                 context,
                 () async {
-                  await _controller.updateReview(review, stars, comment);
+                  published = await _controller.updateReview(
+                    review,
+                    stars,
+                    comment,
+                    allowAi,
+                  );
                   return true;
                 },
               );
@@ -80,7 +86,11 @@ class _ProfileReviewsPageState extends State<ProfileReviewsPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(AppLocalizations.of(context).profileReviewUpdated),
+            content: Text(
+              published
+                  ? AppLocalizations.of(context).profileReviewUpdated
+                  : AppLocalizations.of(context).modHeld,
+            ),
           ),
         );
       }

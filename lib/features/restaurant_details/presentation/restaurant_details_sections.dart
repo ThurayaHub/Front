@@ -862,6 +862,7 @@ class _ReviewCard extends StatelessWidget {
                   ),
                 ),
               ),
+              ModerationMenu(reviewId: review.id),
             ],
           ),
           if (comment?.isNotEmpty == true) ...[

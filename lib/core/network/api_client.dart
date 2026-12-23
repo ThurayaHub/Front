@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:thuraya/core/network/api_config.dart';
@@ -53,6 +54,28 @@ class ApiClient {
   ApiAuthorizationDelegate? get _authDelegate => useAuthentication
       ? (authorizationDelegate ?? defaultAuthorizationDelegate)
       : null;
+
+  // Private moderator previews stay in memory. Never put a token in an image URL.
+  Future<Uint8List> getPrivateBytes(String path) async {
+    final uri = _buildUri(path, const {});
+    final token = await _authDelegate?.getAccessToken();
+    if (token == null || uri.origin != _baseUri.origin) {
+      throw const AuthenticationRequiredException('Authentication required.');
+    }
+    final request = http.Request('GET', uri)
+      ..followRedirects = false
+      ..headers['Authorization'] = 'Bearer $token';
+    final response = await _httpClient.send(request).timeout(requestTimeout);
+    final bytes = await response.stream.toBytes().timeout(requestTimeout);
+    if (response.statusCode != 200 ||
+        response.headers['content-type'] != 'image/jpeg') {
+      throw ApiException(
+        'Preview unavailable.',
+        statusCode: response.statusCode,
+      );
+    }
+    return bytes;
+  }
 
   Future<Map<String, dynamic>> getJson(
     String path, {

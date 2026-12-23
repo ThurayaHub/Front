@@ -5,9 +5,66 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:thuraya/core/network/api_client.dart';
+import 'package:thuraya/features/restaurant_reviews/services/moderation_service.dart';
 import 'package:thuraya/features/restaurant_reviews/services/restaurant_review_service.dart';
 
 void main() {
+  test(
+    'consent, photo reports and moderation versions are explicit on the wire',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final bodies = <String, dynamic>{};
+      server.listen((request) async {
+        bodies[request.uri.path] = jsonDecode(
+          await utf8.decoder.bind(request).join(),
+        );
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode({
+            'success': true,
+            'data': request.uri.path.endsWith('user-reviews')
+                ? {'isPublished': false}
+                : true,
+          }),
+        );
+        await request.response.close();
+      });
+      final api = ApiClient(
+        baseUrl: 'http://127.0.0.1:${server.port}',
+        authorizationDelegate: _AuthorizationDelegate(),
+      );
+      addTearDown(api.close);
+      final published = await RestaurantReviewService(apiClient: api)
+          .createReview(
+            restaurantId: 1,
+            stars: 4,
+            comment: 'review',
+            allowAiModeration: true,
+          );
+      expect(published, isFalse);
+      expect(
+        bodies['/api/restaurants/1/user-reviews']['allowAiModeration'],
+        isTrue,
+      );
+      final service = ModerationService(client: api);
+      expect(await service.report(25, 'indecency', photoId: 6), isTrue);
+      expect(bodies['/api/moderation/reports'], {
+        'reviewId': 25,
+        'photoId': 6,
+        'reason': 'indecency',
+        'reportAuthor': false,
+      });
+      await service.decide({'id': 25, 'version': 'v1'}, 6, 'approve');
+      expect(bodies['/api/moderation/admin/decisions'], {
+        'reviewId': 25,
+        'photoId': 6,
+        'action': 'approve',
+        'version': 'v1',
+      });
+    },
+  );
+
   test('an old API cannot silently accept a branch-specific review', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));

@@ -9,6 +9,8 @@ import 'package:thuraya/core/theme/app_text_styles.dart';
 import 'package:thuraya/core/widgets/rating_stars.dart';
 import 'package:thuraya/core/widgets/thuraya_loading_indicator.dart';
 import 'package:thuraya/features/restaurant_reviews/models/restaurant_reviews_data.dart';
+import 'package:thuraya/features/restaurant_reviews/presentation/moderation_menu.dart';
+import 'package:thuraya/features/restaurant_reviews/services/moderation_service.dart';
 import 'package:thuraya/features/restaurant_reviews/services/restaurant_review_service.dart';
 import 'package:thuraya/features/restaurants/models/restaurant.dart';
 import 'package:thuraya/features/restaurants/models/restaurant_review.dart';
@@ -45,6 +47,7 @@ class _RestaurantReviewsPageState extends State<RestaurantReviewsPage> {
   @override
   void initState() {
     super.initState();
+    ModerationService.revision.addListener(_moderationChanged);
     _ownsReviewService = widget.reviewService == null;
     _reviewService = widget.reviewService ?? RestaurantReviewService();
     _reviews = widget.data.reviews
@@ -60,6 +63,7 @@ class _RestaurantReviewsPageState extends State<RestaurantReviewsPage> {
 
   @override
   void dispose() {
+    ModerationService.revision.removeListener(_moderationChanged);
     if (_ownsReviewService) _reviewService.close();
     super.dispose();
   }
@@ -84,6 +88,10 @@ class _RestaurantReviewsPageState extends State<RestaurantReviewsPage> {
       if (!mounted) return;
       setState(() => _status = _ReviewListStatus.error);
     }
+  }
+
+  void _moderationChanged() {
+    if (mounted) unawaited(_loadReviews());
   }
 
   Future<void> _refresh() async {
@@ -339,6 +347,7 @@ class _ReviewCard extends StatelessWidget {
                 textAlign: TextAlign.end,
                 style: context.styles.reviewDate,
               ),
+              ModerationMenu(reviewId: review.id),
             ],
           ),
           const SizedBox(height: AppSpacing.xs),

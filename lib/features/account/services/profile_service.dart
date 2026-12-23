@@ -2,6 +2,10 @@ import 'package:thuraya/core/network/api_client.dart';
 import 'package:thuraya/features/account/models/profile_models.dart';
 
 abstract interface class ProfileGateway {
+  Future<DeletionChallenge> requestDeletion();
+
+  Future<void> deleteAccount(String challenge, String otp);
+
   Future<ProfileSummaryDto> getSummary();
 
   Future<UserProfileDto> getDetails();
@@ -32,6 +36,25 @@ class ProfileService implements ProfileGateway {
 
   final ApiClient _apiClient;
   final bool _ownsApiClient;
+
+  @override
+  Future<DeletionChallenge> requestDeletion() async {
+    final data = await _apiClient.postResultData(
+      '/api/profile/deletion/request',
+    );
+    return DeletionChallenge.fromJson(_requiredMap(data));
+  }
+
+  @override
+  Future<void> deleteAccount(String challenge, String otp) async {
+    final deleted = await _apiClient.deleteResultData(
+      '/api/profile',
+      body: {'challenge': challenge, 'otp': otp},
+    );
+    if (deleted != true) {
+      throw const ApiException('Deletion was not confirmed.');
+    }
+  }
 
   @override
   Future<ProfileSummaryDto> getSummary() async {

@@ -26,6 +26,82 @@ void main() {
     ('ar', ThemeMode.dark, 320.0),
     ('en', ThemeMode.light, 720.0),
   ]) {
+    testWidgets('delete account requires an explicit final tap in $language', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 680);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final gateway = _ProfileGateway()..phone = '+966500000000';
+      final auth = await _authenticatedController();
+      final controller = ProfileDetailsController(gateway: gateway);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        AuthScope(
+          controller: auth,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: mode,
+            locale: Locale(language),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(width < 400 ? 1.4 : 1)),
+              child: child!,
+            ),
+            initialRoute: '/details',
+            home: const Scaffold(key: ValueKey('guest-home')),
+            routes: {
+              '/details': (_) => ProfileDetailsPage(controller: controller),
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final strings = AppLocalizations.of(
+        tester.element(find.byType(ProfileDetailsPage)),
+      );
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.text(strings.deleteAccount), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text(strings.manageAccount),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tap(find.text(strings.manageAccount));
+      expect(find.text(strings.deletionWarning), findsOneWidget);
+      await tap(find.text(strings.cancel));
+      expect(gateway.deletionRequests, 0);
+      await tap(find.text(strings.manageAccount));
+      await tap(find.text(strings.sendDeletionCode));
+      expect(gateway.deletionRequests, 1);
+      final field = find.byKey(const ValueKey('profile-phone-code'));
+      await tester.enterText(field, '0000');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(gateway.deletionCodes, isEmpty);
+      await tap(find.text(strings.deletePermanently));
+      expect(find.text(strings.profilePhoneCodeInvalid), findsOneWidget);
+      expect(auth.isAuthenticated, isTrue);
+      await tap(find.text(strings.resendCode));
+      expect(gateway.deletionRequests, 2);
+      await tester.enterText(field, '123456');
+      await tap(find.text(strings.deletePermanently));
+      expect(gateway.deletionCodes, ['challenge1:0000', 'challenge2:123456']);
+      expect(auth.isAuthenticated, isFalse);
+      expect(find.byKey(const ValueKey('guest-home')), findsOneWidget);
+    });
+
     testWidgets(
       'account opens both legal documents in $language and preserves the profile',
       (tester) async {
@@ -507,10 +583,12 @@ void main() {
     final gateway = _ProfileGateway()..reviewComment = null;
     final controller = ReviewsController(
       gateway: gateway,
-      reviewUpdater: (review, stars, comment) async {
+      reviewUpdater: (review, stars, comment, allowAi) async {
+        expect(allowAi, isFalse);
         expect(review.reviewId, 502);
         gateway.reviewRating = stars;
         gateway.reviewComment = comment;
+        return true;
       },
     );
     addTearDown(auth.dispose);
@@ -652,6 +730,25 @@ class _ProfileGateway implements ProfileGateway {
   final List<String> emailRequests = [];
   final List<String> phoneRequests = [];
   bool limitResend = false;
+  int deletionRequests = 0;
+  final deletionCodes = <String>[];
+
+  @override
+  Future<DeletionChallenge> requestDeletion() async => DeletionChallenge(
+    'challenge${++deletionRequests}',
+    PendingContactChangeDto(
+      value: '0000',
+      expiresAtUtc: DateTime.now().toUtc().add(const Duration(minutes: 5)),
+      resendAvailableAtUtc: null,
+      attemptCount: 0,
+    ),
+  );
+
+  @override
+  Future<void> deleteAccount(String challenge, String otp) async {
+    deletionCodes.add('$challenge:$otp');
+    if (otp != '123456') throw const ApiException('Invalid', statusCode: 400);
+  }
 
   @override
   Future<ProfileSummaryDto> getSummary() async {

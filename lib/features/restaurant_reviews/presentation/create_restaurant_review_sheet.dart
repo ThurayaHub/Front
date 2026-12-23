@@ -11,7 +11,7 @@ import 'package:thuraya/features/restaurant_reviews/services/restaurant_review_s
 import 'package:thuraya/l10n/generated/app_localizations.dart';
 
 typedef SubmitRestaurantReview =
-    Future<void> Function(int stars, String comment);
+    Future<void> Function(int stars, String comment, bool allowAi);
 
 class CreateRestaurantReviewSheet extends StatefulWidget {
   const CreateRestaurantReviewSheet({
@@ -29,7 +29,12 @@ class CreateRestaurantReviewSheet extends StatefulWidget {
   final SubmitRestaurantReview onSubmit;
   final int? initialStars;
   final String? initialComment;
-  final Future<void> Function(int stars, String comment, List<XFile> photos)?
+  final Future<void> Function(
+    int stars,
+    String comment,
+    List<XFile> photos,
+    bool allowAi,
+  )?
   onSubmitWithPhotos;
 
   @override
@@ -44,6 +49,7 @@ class _CreateRestaurantReviewSheetState
   );
   late int _stars = widget.initialStars?.clamp(0, 5) ?? 0;
   bool _isSubmitting = false;
+  bool _allowAi = false;
   bool _isPicking = false;
   final _photos = <XFile, Uint8List>{};
   String? _errorMessage;
@@ -67,12 +73,13 @@ class _CreateRestaurantReviewSheetState
     try {
       final submitWithPhotos = widget.onSubmitWithPhotos;
       if (_photos.isEmpty || submitWithPhotos == null) {
-        await widget.onSubmit(_stars, _commentController.text);
+        await widget.onSubmit(_stars, _commentController.text, _allowAi);
       } else {
         await submitWithPhotos(
           _stars,
           _commentController.text,
           _photos.keys.toList(),
+          _allowAi,
         );
       }
       if (mounted) Navigator.of(context).pop(true);
@@ -83,7 +90,7 @@ class _CreateRestaurantReviewSheetState
         final l10n = AppLocalizations.of(context);
         _errorMessage = error.errors.contains('branch_unavailable')
             ? l10n.branchUnavailable
-            : error.statusCode == 409
+            : error.statusCode == 409 && widget.initialStars == null
             ? l10n.reviewDuplicateError
             : l10n.reviewSubmitError;
       });
@@ -377,6 +384,32 @@ class _CreateRestaurantReviewSheetState
                           ],
                         ),
                     ],
+                    ValueListenableBuilder(
+                      valueListenable: _commentController,
+                      builder: (context, value, _) {
+                        if (value.text.trim().isEmpty && _photos.isEmpty) {
+                          return const SizedBox.shrink();
+                        }
+                        return CheckboxListTile(
+                          key: const ValueKey('review-ai-consent'),
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          title: Text(
+                            l10n.modAi,
+                            style: context.styles.detailsBody,
+                          ),
+                          subtitle: Text(
+                            l10n.modManual,
+                            style: context.styles.screenSubtitle,
+                          ),
+                          value: _allowAi,
+                          onChanged: _isSubmitting
+                              ? null
+                              : (allowed) =>
+                                    setState(() => _allowAi = allowed == true),
+                        );
+                      },
+                    ),
                     if (_errorMessage case final message?) ...[
                       const SizedBox(height: AppSpacing.xs),
                       Semantics(

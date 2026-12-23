@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:thuraya/features/restaurant_reviews/presentation/moderation_page.dart';
 import 'package:thuraya/core/auth/auth_scope.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/routing/app_route_names.dart';
@@ -137,6 +139,21 @@ class _AccountPageState extends State<AccountPage> {
                                     title: l10n.profileDetailsTitle,
                                     onTap: _openDetails,
                                   ),
+                                  if (kIsWeb &&
+                                      AuthScope.watch(context).user?.role ==
+                                          'Admin') ...[
+                                    const _MenuDivider(),
+                                    _AccountLink(
+                                      icon: Icons.admin_panel_settings_outlined,
+                                      title: l10n.modQueue,
+                                      onTap: () => Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) =>
+                                              const ModerationPage(admin: true),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                   const _MenuDivider(),
                                   _AccountLink(
                                     key: const ValueKey('account-favorites'),

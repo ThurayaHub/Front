@@ -119,7 +119,10 @@ class RestaurantDetailsDto {
   RestaurantDetailsDto withBranch(Map<String, dynamic> snapshot) =>
       _copyWith(snapshot: snapshot);
 
+  RestaurantDetailsDto withoutCommunityPhotos() => _copyWith(clearPhotos: true);
+
   RestaurantDetailsDto _copyWith({
+    bool clearPhotos = false,
     Map<String, dynamic>? snapshot,
     bool? favorite,
   }) {
@@ -167,7 +170,9 @@ class RestaurantDetailsDto {
       neighborhoodNameEn: location == null
           ? neighborhoodNameEn
           : location['neighborhoodNameEn'] as String?,
-      communityPhotos: snapshot == null
+      communityPhotos: clearPhotos
+          ? const []
+          : snapshot == null
           ? communityPhotos
           : RestaurantMediaDto.listFromJson(snapshot['communityPhotos']),
       reviewSummary: snapshot == null
@@ -271,7 +276,15 @@ class RestaurantPhotoDto {
 }
 
 class RestaurantMediaDto {
-  const RestaurantMediaDto({required this.url, this.caption, this.source});
+  const RestaurantMediaDto({
+    required this.url,
+    this.caption,
+    this.source,
+    this.reviewId,
+    this.photoId,
+  });
+  final int? reviewId;
+  final int? photoId;
 
   final String url;
   final String? caption;
@@ -281,6 +294,8 @@ class RestaurantMediaDto {
 
   factory RestaurantMediaDto.fromJson(Map<String, dynamic> json) =>
       RestaurantMediaDto(
+        reviewId: (json['reviewId'] as num?)?.toInt(),
+        photoId: (json['photoId'] as num?)?.toInt(),
         url: _requiredString(json, 'url'),
         caption: json['caption'] as String?,
         source: json['source'] as String?,

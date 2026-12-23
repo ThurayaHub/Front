@@ -109,6 +109,7 @@ class ProfileContactSheet extends StatefulWidget {
     required this.initial,
     required this.onResend,
     this.retryAfterSeconds,
+    this.deletingAccount = false,
     this.onCheckEmail,
     this.onVerifyPhone,
   }) : assert((onCheckEmail == null) != (onVerifyPhone == null));
@@ -118,6 +119,7 @@ class ProfileContactSheet extends StatefulWidget {
   final PendingContactChangeDto initial;
   final Future<String?> Function() onResend;
   final int? Function()? retryAfterSeconds;
+  final bool deletingAccount;
   final Future<String?> Function()? onCheckEmail;
   final Future<String?> Function(String code)? onVerifyPhone;
 
@@ -196,8 +198,11 @@ class _ProfileContactSheetState extends State<ProfileContactSheet> {
       _code.clear();
       final l10n = AppLocalizations.of(context);
       setState(
-        () =>
-            _feedback = _phone ? l10n.phoneCodeSent : l10n.emailChangeRequested,
+        () => _feedback = widget.deletingAccount
+            ? l10n.otpSent
+            : _phone
+            ? l10n.phoneCodeSent
+            : l10n.emailChangeRequested,
       );
     }
   }
@@ -234,7 +239,9 @@ class _ProfileContactSheetState extends State<ProfileContactSheet> {
                     : l10n.profileEmailLinkExpired)
               : null);
       return ProfileSheetLayout(
-        title: _phone
+        title: widget.deletingAccount
+            ? l10n.confirmDeletion
+            : _phone
             ? l10n.profilePhoneSheetTitle
             : l10n.profileEmailSheetTitle,
         icon: _phone ? Icons.sms_outlined : Icons.mark_email_unread_outlined,
@@ -244,7 +251,11 @@ class _ProfileContactSheetState extends State<ProfileContactSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              _phone ? l10n.profilePhoneSheetHint : l10n.profileEmailSheetHint,
+              widget.deletingAccount
+                  ? l10n.deletionCodeHint
+                  : _phone
+                  ? l10n.profilePhoneSheetHint
+                  : l10n.profileEmailSheetHint,
               style: context.styles.screenSubtitle,
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -268,7 +279,9 @@ class _ProfileContactSheetState extends State<ProfileContactSheet> {
                     LengthLimitingTextInputFormatter(8),
                   ],
                   textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) => _verifyPhone(),
+                  onFieldSubmitted: widget.deletingAccount
+                      ? null
+                      : (_) => _verifyPhone(),
                   validator: (value) =>
                       RegExp(r'^\d{4,8}$').hasMatch(value?.trim() ?? '')
                       ? null
@@ -294,9 +307,22 @@ class _ProfileContactSheetState extends State<ProfileContactSheet> {
             const SizedBox(height: AppSpacing.md),
             FilledButton(
               key: ValueKey(
-                _phone ? 'profile-verify-phone' : 'profile-check-email',
+                widget.deletingAccount
+                    ? 'confirm-delete-account'
+                    : _phone
+                    ? 'profile-verify-phone'
+                    : 'profile-check-email',
               ),
-              style: profilePrimaryButton(context),
+              style: widget.deletingAccount
+                  ? profilePrimaryButton(context).copyWith(
+                      backgroundColor: WidgetStatePropertyAll(
+                        context.colors.error,
+                      ),
+                      foregroundColor: WidgetStatePropertyAll(
+                        context.colors.onError,
+                      ),
+                    )
+                  : profilePrimaryButton(context),
               onPressed: _busy || (_phone && expired) || verifyWait > 0
                   ? null
                   : _phone
@@ -310,6 +336,8 @@ class _ProfileContactSheetState extends State<ProfileContactSheet> {
                   : Text(
                       verifyWait > 0
                           ? otpRetryLabel(l10n, verifyWait)
+                          : widget.deletingAccount
+                          ? l10n.deletePermanently
                           : _phone
                           ? l10n.verifyCode
                           : l10n.profileCheckEmail,

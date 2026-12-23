@@ -1166,6 +1166,8 @@ void main() {
             {
               'url': 'assets/images/restaurant_details/gallery_dining.jpeg',
               'source': 'community',
+              'reviewId': 20,
+              'photoId': 19,
             },
           ],
         }),
@@ -1218,11 +1220,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('3 / 3'), findsOneWidget);
     expect(find.text('Guest photo'), findsOneWidget);
+    await tester.tap(find.byTooltip('Report or block'));
+    await tester.pumpAndSettle();
+    expect(find.text('Report photo'), findsOneWidget);
+    expect(find.text('Block user'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Previous photo'));
     await tester.pumpAndSettle();
     expect(find.text('2 / 3'), findsOneWidget);
     expect(find.text('Guest photo'), findsNothing);
+    expect(find.byTooltip('Report or block'), findsNothing);
   });
 
   testWidgets(
@@ -1517,13 +1526,15 @@ class _TestReviewService extends RestaurantReviewService {
   final List<(int, int, String)> submissions = [];
 
   @override
-  Future<void> createReview({
+  Future<bool> createReview({
+    bool allowAiModeration = false,
     int? branchId,
     required int restaurantId,
     required int stars,
     required String comment,
   }) async {
     submissions.add((restaurantId, stars, comment));
+    return true;
   }
 }
 

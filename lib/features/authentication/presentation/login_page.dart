@@ -239,6 +239,7 @@ class _LoginPageState extends State<LoginPage> {
     if (error.statusCode == 429) {
       return localizations.otpTooManyRequests;
     }
+    if (verifying && error.statusCode == 403) return localizations.modBanned;
     if (verifying && (error.statusCode == 400 || error.statusCode == 401)) {
       return localizations.invalidOtp;
     }

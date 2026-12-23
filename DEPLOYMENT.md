@@ -89,3 +89,15 @@ and the workflow explicitly uses `thuraya-test-amr-202609` as the Google Cloud
 quota project. After correcting the previous immutable JavaScript cache policy,
 existing testers might need one hard refresh or one site-data clear; subsequent
 deployments revalidate Flutter files automatically.
+
+## Account deletion
+
+Deploy the API with the AccountDeletion migration first. The web build includes
+a standalone Arabic and English page at /delete-account/ for people who have
+uninstalled Thuraya. Verify both email links on the published domain before
+entering the public HTTPS URL in Play Console. The links open an email draft.
+Support must monitor thuraya.rd@gmail.com, verify ownership independently,
+arrange deletion of the account and associated data, and confirm completion.
+Never request a sign-in code by email or delete based on the sender address alone.
+For former or current admins, transfer editorial responsibilities and references
+before removing the account.

@@ -13,11 +13,25 @@ void main() {
 
     server.listen((request) async {
       paths.add(request.uri.path);
+      if (request.method == 'DELETE' && request.uri.path == '/api/profile') {
+        expect(jsonDecode(await utf8.decoder.bind(request).join()), {
+          'challenge': 'ticket',
+          'otp': '012345',
+        });
+        expect(request.uri.query, isEmpty);
+      }
       if (request.uri.path == '/api/profile/favorites' ||
           request.uri.path == '/api/profile/reviews') {
         expect(request.uri.queryParameters['branchAware'], 'true');
       }
       final data = switch (request.uri.path) {
+        '/api/profile/deletion/request' => {
+          'challenge': 'ticket',
+          'phoneEnding': '1234',
+          'expiresAtUtc': '2026-10-24T12:10:00Z',
+          'resendAvailableAtUtc': null,
+        },
+        '/api/profile' when request.method == 'DELETE' => true,
         '/api/profile' => {
           'userId': 7,
           'name': 'سارة',
@@ -134,6 +148,9 @@ void main() {
     final phoneChange = await service.requestPhoneChange('0512345678');
     await service.verifyPhoneChange('1234');
     await service.cancelPhoneChange();
+    final deletion = await service.requestDeletion();
+    expect(deletion.verification.value, '1234');
+    await service.deleteAccount(deletion.challenge, '012345');
 
     expect(paths, [
       '/api/profile',
@@ -147,6 +164,8 @@ void main() {
       '/api/profile/phone-change/request',
       '/api/profile/phone-change/verify',
       '/api/profile/phone-change',
+      '/api/profile/deletion/request',
+      '/api/profile',
     ]);
     expect(summary.name, 'سارة');
     expect(details.createdAtUtc.year, 2024);
