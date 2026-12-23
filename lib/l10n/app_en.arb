@@ -58,7 +58,6 @@
   "thurayaStar": "Thuraya Star",
   "thurayaStarDescription": "Awarded the star of excellence for culinary creativity",
   "thurayaRatingLabel": "Thuraya rating",
-  "thurayaReviewLabel": "Thuraya review",
   "userReviewCount": "{count} user reviews",
   "@userReviewCount": {
     "placeholders": {
@@ -98,6 +97,9 @@
   "detailsOptionalComment": "Your comment (optional)",
   "detailsPreviousPhoto": "Previous photo",
   "detailsNextPhoto": "Next photo",
+  "detailsRestaurantPhotos": "Restaurant photos",
+  "detailsGuestPhotos": "Guest photos",
+  "detailsGuestPhoto": "Guest photo",
   "detailsRatingValue": "{rating} out of 5",
   "detailsEmptyOverview": "More details will appear here as they become available.",
   "@detailsRatingValue": {"placeholders": {"rating": {"type": "String"}}},
@@ -113,7 +115,6 @@
   "cuisines": "Cuisines",
   "price": "Price",
   "outOfFive": "out of 5",
-  "outOfTen": "out of 10",
   "readMore": "Read more",
   "showLess": "Show less",
   "noPhotosAvailable": "No restaurant photos yet",

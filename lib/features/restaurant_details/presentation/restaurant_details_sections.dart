@@ -777,7 +777,7 @@ class _ReviewCard extends StatelessWidget {
     final name = review.reviewerName.trim();
     final comment = review.comment?.trim();
     final avatar = RestaurantExternalActions.safeWebUri(review.profilePhotoUrl);
-    final photos = _distinctPhotos(review.photos.map(_PhotoData.fromMedia));
+    final photos = _distinctPhotos(review.photos.map(_PhotoData.fromGuest));
     final initials = CircleAvatar(
       radius: 20,
       backgroundColor: context.colors.selection,
@@ -876,13 +876,23 @@ class _Photos extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final restaurant = [
+      for (final photo in photos)
+        if (!photo.isGuest) photo,
+    ];
+    final guests = [
+      for (final photo in photos)
+        if (photo.isGuest) photo,
+    ];
+    // The viewer follows the order on screen: restaurant photos, then guests.
+    final ordered = [...restaurant, ...guests];
     return _SectionScroll(
       storageKey: branchId == null
           ? 'restaurant-photos-scroll'
           : 'restaurant-photos-scroll-$branchId',
       gutter: gutter,
       slivers: [
-        if (photos.isEmpty)
+        if (ordered.isEmpty)
           SliverToBoxAdapter(
             child: _SectionMessage(
               key: const ValueKey('restaurant-photos-empty'),
@@ -890,18 +900,102 @@ class _Photos extends StatelessWidget {
               title: l10n.noPhotosAvailable,
             ),
           )
-        else
-          _PhotoGrid(photos: photos),
+        else ...[
+          if (restaurant.isNotEmpty) ...[
+            SliverToBoxAdapter(
+              child: _PhotoGroupTitle(
+                key: const ValueKey('restaurant-photos-restaurant'),
+                title: l10n.detailsRestaurantPhotos,
+                count: restaurant.length,
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: AspectRatio(
+                aspectRatio: 1.6,
+                child: _PhotoTile(
+                  key: _galleryKey(0),
+                  photos: ordered,
+                  index: 0,
+                  radius: AppRadius.lg,
+                ),
+              ),
+            ),
+            if (restaurant.length > 1) ...[
+              const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xs)),
+              _PhotoGrid(photos: ordered, start: 1, end: restaurant.length),
+            ],
+          ],
+          if (guests.isNotEmpty) ...[
+            if (restaurant.isNotEmpty)
+              const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),
+            SliverToBoxAdapter(
+              child: _PhotoGroupTitle(
+                key: const ValueKey('restaurant-photos-guests'),
+                title: l10n.detailsGuestPhotos,
+                count: guests.length,
+              ),
+            ),
+            _PhotoGrid(
+              photos: ordered,
+              start: restaurant.length,
+              end: ordered.length,
+            ),
+          ],
+        ],
       ],
     );
   }
 }
 
-class _PhotoGrid extends StatelessWidget {
-  const _PhotoGrid({required this.photos, this.menu = false});
+/// A group heading in the Photos tab, with the number of photos in it.
+class _PhotoGroupTitle extends StatelessWidget {
+  const _PhotoGroupTitle({super.key, required this.title, required this.count});
 
+  final String title;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+    child: Semantics(
+      header: true,
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: title, style: context.styles.titleCompact),
+            const TextSpan(text: '  '),
+            TextSpan(
+              text: '$count',
+              style: context.styles.supporting.copyWith(
+                color: context.colors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+ValueKey<String> _galleryKey(int index) => index == 0
+    ? const ValueKey('restaurant-photo-cover')
+    : ValueKey('restaurant-gallery-image-${index - 1}');
+
+class _PhotoGrid extends StatelessWidget {
+  const _PhotoGrid({
+    required this.photos,
+    this.menu = false,
+    this.start = 0,
+    this.end,
+  });
+
+  /// Every photo the viewer can page through.
   final List<_PhotoData> photos;
   final bool menu;
+
+  /// The slice of [photos] this grid shows.
+  final int start;
+  final int? end;
 
   @override
   Widget build(BuildContext context) => SliverGrid.builder(
@@ -911,17 +1005,19 @@ class _PhotoGrid extends StatelessWidget {
       crossAxisSpacing: AppSpacing.xs,
       childAspectRatio: menu ? .78 : 1.13,
     ),
-    itemCount: photos.length,
-    itemBuilder: (context, index) => _PhotoTile(
-      key: menu
-          ? ValueKey('restaurant-menu-image-$index')
-          : index == 0
-          ? const ValueKey('restaurant-photo-cover')
-          : ValueKey('restaurant-gallery-image-${index - 1}'),
-      photos: photos,
-      index: index,
-      fit: menu ? BoxFit.contain : BoxFit.cover,
-    ),
+    itemCount: (end ?? photos.length) - start,
+    itemBuilder: (context, offset) {
+      final index = start + offset;
+      return _PhotoTile(
+        key: menu
+            ? ValueKey('restaurant-menu-image-$index')
+            : _galleryKey(index),
+        photos: photos,
+        index: index,
+        fit: menu ? BoxFit.contain : BoxFit.cover,
+        radius: menu ? 14 : AppRadius.md,
+      );
+    },
   );
 }
 
@@ -931,17 +1027,19 @@ class _PhotoTile extends StatelessWidget {
     required this.photos,
     required this.index,
     this.fit = BoxFit.cover,
+    this.radius = 14,
   });
 
   final List<_PhotoData> photos;
   final int index;
   final BoxFit fit;
+  final double radius;
 
   @override
   Widget build(BuildContext context) => Material(
     color: context.colors.panel,
     clipBehavior: Clip.antiAlias,
-    borderRadius: BorderRadius.circular(14),
+    borderRadius: BorderRadius.circular(radius),
     child: _OpenPhoto(
       photo: photos[index],
       index: index,
@@ -989,15 +1087,20 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _SkeletonBlock extends StatelessWidget {
-  const _SkeletonBlock({required this.height, this.radius = 10});
+  const _SkeletonBlock({
+    required this.height,
+    this.radius = 10,
+    this.width = double.infinity,
+  });
 
   final double height;
   final double radius;
+  final double width;
 
   @override
   Widget build(BuildContext context) => Container(
     height: height,
-    width: double.infinity,
+    width: width,
     decoration: BoxDecoration(
       color: context.colors.panel,
       borderRadius: BorderRadius.circular(radius),

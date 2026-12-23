@@ -29,7 +29,6 @@ class RestaurantDetailsDto {
     required this.photos,
     required this.badges,
     required this.reviewSummary,
-    required this.thurayaReviewSummary,
     required this.isFavorite,
     this.content,
     this.communityPhotos = const [],
@@ -62,7 +61,6 @@ class RestaurantDetailsDto {
   final List<RestaurantPhotoDto> photos;
   final List<RestaurantBadgeDto> badges;
   final RestaurantReviewSummaryDto reviewSummary;
-  final ThurayaReviewSummaryDto thurayaReviewSummary;
   final bool? isFavorite;
   final RestaurantEditorialDto? content;
   final List<RestaurantMediaDto> communityPhotos;
@@ -106,9 +104,6 @@ class RestaurantDetailsDto {
       reviewSummary: RestaurantReviewSummaryDto.fromJson(
         _requiredMap(json, 'reviewSummary'),
       ),
-      thurayaReviewSummary: ThurayaReviewSummaryDto.fromJson(
-        _requiredMap(json, 'thurayaReviewSummary'),
-      ),
       isFavorite: json['isFavorite'] as bool?,
       content: json['editorial'] is Map
           ? RestaurantEditorialDto.fromJson(_requiredMap(json, 'editorial'))
@@ -144,7 +139,6 @@ class RestaurantDetailsDto {
       categories: categories,
       photos: photos,
       badges: badges,
-      thurayaReviewSummary: thurayaReviewSummary,
       isFavorite: favorite ?? isFavorite,
       content: content,
       sharedRevision: sharedRevision,
@@ -427,23 +421,6 @@ class RestaurantReviewSummaryDto {
       reviewCount: _requiredNumber(json, 'reviewCount').toInt(),
       adminRatingAverage: (json['adminRatingAverage'] as num?)?.toDouble(),
       adminRatingCount: _requiredNumber(json, 'adminRatingCount').toInt(),
-    );
-  }
-}
-
-class ThurayaReviewSummaryDto {
-  const ThurayaReviewSummaryDto({
-    required this.averageRating,
-    required this.totalReviews,
-  });
-
-  final double? averageRating;
-  final int totalReviews;
-
-  factory ThurayaReviewSummaryDto.fromJson(Map<String, dynamic> json) {
-    return ThurayaReviewSummaryDto(
-      averageRating: (json['averageRating'] as num?)?.toDouble(),
-      totalReviews: _requiredNumber(json, 'totalReviews').toInt(),
     );
   }
 }

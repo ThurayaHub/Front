@@ -44,6 +44,7 @@ void main() {
         ...restaurantDetailsData,
         'sharedRevision': 'same',
         'branch': {'id': 15},
+        'editorial': {'ratings': categoryRatingsData},
         'communityPhotos': [
           {'url': 'https://example.com/north.jpg'},
         ],
@@ -52,7 +53,8 @@ void main() {
         apiClient: api,
       ).selectBranch(before, 23);
       expect(after.branch?.id, 23);
-      expect(after.thurayaReviewSummary, same(before.thurayaReviewSummary));
+      expect(after.content, same(before.content));
+      expect(after.content!.ratings!.average, closeTo(3.8, 1e-9));
       expect(after.communityPhotos, isEmpty);
       expect(after.reviewSummary.userRatingAverage, isNull);
       expect(after.address, 'South');
@@ -69,7 +71,12 @@ void main() {
       requestedUri = request.uri;
       request.response
         ..headers.contentType = ContentType.json
-        ..write(jsonEncode(successfulRestaurantDetailsResult));
+        ..write(
+          jsonEncode({
+            ...successfulRestaurantDetailsResult,
+            'data': {...restaurantDetailsData}..remove('thurayaReviewSummary'),
+          }),
+        );
       await request.response.close();
     });
 
@@ -92,8 +99,8 @@ void main() {
     expect(details.badges.single.name, 'Thuraya Star');
     expect(details.reviewSummary.userRatingAverage, 4.5);
     expect(details.reviewSummary.reviewCount, 8);
-    expect(details.thurayaReviewSummary.averageRating, 9.5);
-    expect(details.thurayaReviewSummary.totalReviews, 1);
+    expect(details.reviewSummary.adminRatingAverage, 4.7);
+    expect(details.reviewSummary.adminRatingCount, 2);
     expect(details.isFavorite, isNull);
   });
 

@@ -386,12 +386,6 @@ abstract class AppLocalizations {
   /// **'Thuraya rating'**
   String get thurayaRatingLabel;
 
-  /// No description provided for @thurayaReviewLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Thuraya review'**
-  String get thurayaReviewLabel;
-
   /// No description provided for @userReviewCount.
   ///
   /// In en, this message translates to:
@@ -584,6 +578,24 @@ abstract class AppLocalizations {
   /// **'Next photo'**
   String get detailsNextPhoto;
 
+  /// No description provided for @detailsRestaurantPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant photos'**
+  String get detailsRestaurantPhotos;
+
+  /// No description provided for @detailsGuestPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest photos'**
+  String get detailsGuestPhotos;
+
+  /// No description provided for @detailsGuestPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest photo'**
+  String get detailsGuestPhoto;
+
   /// No description provided for @detailsRatingValue.
   ///
   /// In en, this message translates to:
@@ -655,12 +667,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'out of 5'**
   String get outOfFive;
-
-  /// No description provided for @outOfTen.
-  ///
-  /// In en, this message translates to:
-  /// **'out of 10'**
-  String get outOfTen;
 
   /// No description provided for @readMore.
   ///

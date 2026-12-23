@@ -1,6 +1,10 @@
 part of 'restaurant_details_redesigned_page.dart';
 
-class _HeroGallery extends StatelessWidget {
+/// The swipeable photo at the top of the details page.
+///
+/// Full width on phones, below the status bar. The first [maxPages] photos
+/// page with dots; the count opens the Photos tab and a tap opens the viewer.
+class _HeroGallery extends StatefulWidget {
   const _HeroGallery({
     required this.data,
     required this.photos,
@@ -11,6 +15,11 @@ class _HeroGallery extends StatelessWidget {
     required this.onShare,
   });
 
+  static const maxPages = 5;
+
+  /// Wider than this, the photo keeps a gutter and rounded corners.
+  static const insetWidth = 600.0;
+
   final _ViewData data;
   final List<_PhotoData> photos;
   final VoidCallback onViewAll;
@@ -19,81 +28,134 @@ class _HeroGallery extends StatelessWidget {
   final VoidCallback onFavorite;
   final ValueChanged<Rect?> onShare;
 
+  /// The photo's height for a page [width] wide on a screen [screenHeight]
+  /// tall. Shared with the loading placeholder so both line up.
+  static double heightFor(double width, double screenHeight, int count) {
+    final limit = (screenHeight * .42).clamp(200.0, 360.0);
+    if (count == 0) return 200.0.clamp(0, limit);
+    return (width / 1.6).clamp(200.0, limit);
+  }
+
+  @override
+  State<_HeroGallery> createState() => _HeroGalleryState();
+}
+
+class _HeroGalleryState extends State<_HeroGallery> {
+  final _pages = PageController();
+  int _current = 0;
+
+  @override
+  void didUpdateWidget(_HeroGallery oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A branch switch can bring fewer photos.
+    final last = math.max(0, _pageCount - 1);
+    if (_current > last) {
+      _current = last;
+      if (_pages.hasClients) _pages.jumpToPage(last);
+    }
+  }
+
+  int get _pageCount => math.min(widget.photos.length, _HeroGallery.maxPages);
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final count = photos.length.clamp(0, 5);
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.screen,
-            AppSpacing.xs,
-            AppSpacing.screen,
-            0,
-          ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth;
-              final sideBySide = width >= 560 || count == 2;
-              final heightLimit = (MediaQuery.sizeOf(context).height * .42)
-                  .clamp(200.0, 340.0);
-              final height = count == 0
-                  ? 176.0
-                  : (width * (sideBySide || count == 1 ? .66 : .84)).clamp(
-                      200.0,
-                      heightLimit,
-                    );
-              return SizedBox(
-                height: height,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ClipRRect(
-                      key: const ValueKey('restaurant-details-hero-image'),
-                      borderRadius: BorderRadius.circular(20),
-                      child: switch (count) {
-                        0 => _PhotoPlaceholder(
-                          branded: true,
-                          label: l10n.noPhotosAvailable,
-                        ),
-                        1 => _lead(context),
-                        _ when sideBySide => _sideBySide(context, count),
-                        _ => Column(
-                          children: [
-                            Expanded(child: _lead(context)),
-                            const SizedBox(height: AppSpacing.xxs),
-                            SizedBox(
-                              height: height * .27,
-                              child: _row(context, 1, count),
-                            ),
-                          ],
-                        ),
-                      },
+    final count = _pageCount;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final inset = constraints.maxWidth > _HeroGallery.insetWidth;
+        final width = inset
+            ? math.min(constraints.maxWidth - AppSpacing.screen * 2, 720.0)
+            : constraints.maxWidth;
+        final height = _HeroGallery.heightFor(
+          width,
+          MediaQuery.sizeOf(context).height,
+          count,
+        );
+        final photo = SizedBox(
+          key: const ValueKey('restaurant-details-hero-image'),
+          height: height,
+          child: count == 0
+              ? _PhotoPlaceholder(branded: true, label: l10n.noPhotosAvailable)
+              : PageView.builder(
+                  controller: _pages,
+                  itemCount: count,
+                  // Builds the next photo early so a swipe never shows a gap.
+                  allowImplicitScrolling: true,
+                  onPageChanged: (index) => setState(() => _current = index),
+                  itemBuilder: (context, index) => _page(context, index),
+                ),
+        );
+        return Center(
+          child: Padding(
+            padding: inset
+                ? const EdgeInsets.only(top: AppSpacing.xs)
+                : EdgeInsets.zero,
+            child: SizedBox(
+              width: width,
+              height: height,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (inset)
+                    ClipRRect(borderRadius: AppRadius.lgAll, child: photo)
+                  else
+                    photo,
+                  // Keeps the white dots and count readable on bright photos.
+                  if (count > 0)
+                    const PositionedDirectional(
+                      start: 0,
+                      end: 0,
+                      bottom: 0,
+                      height: 72,
+                      child: IgnorePointer(child: _BottomShade()),
                     ),
+                  PositionedDirectional(
+                    top: AppSpacing.sm,
+                    start: AppSpacing.sm,
+                    child: _PhotoControl(
+                      key: const ValueKey('restaurant-details-back'),
+                      label: l10n.back,
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const BackButtonIcon(),
+                    ),
+                  ),
+                  PositionedDirectional(
+                    top: AppSpacing.sm,
+                    end: AppSpacing.sm,
+                    child: _actions(context),
+                  ),
+                  if (count > 1)
                     PositionedDirectional(
-                      top: AppSpacing.sm,
-                      start: AppSpacing.sm,
-                      child: _PhotoControl(
-                        key: const ValueKey('restaurant-details-back'),
-                        label: l10n.back,
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: const BackButtonIcon(),
+                      start: 0,
+                      end: 0,
+                      bottom: AppSpacing.sm + 14,
+                      child: _PageDots(count: count, current: _current),
+                    ),
+                  // Physical left in both directions: official photos carry
+                  // a watermark in the lower-right corner.
+                  if (count > 0)
+                    Positioned(
+                      left: AppSpacing.sm,
+                      bottom: AppSpacing.xs,
+                      child: _HeroPhotoCount(
+                        current: _current,
+                        total: widget.photos.length,
+                        onPressed: widget.onViewAll,
                       ),
                     ),
-                    PositionedDirectional(
-                      top: AppSpacing.sm,
-                      end: AppSpacing.sm,
-                      child: _actions(context),
-                    ),
-                  ],
-                ),
-              );
-            },
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -104,10 +166,12 @@ class _HeroGallery extends StatelessWidget {
       children: [
         _PhotoControl(
           key: const ValueKey('restaurant-details-favorite'),
-          label: isFavorite ? l10n.removeFromFavorites : l10n.addToFavorites,
-          onPressed: updatingFavorite ? null : onFavorite,
-          isSelected: isFavorite,
-          child: updatingFavorite
+          label: widget.isFavorite
+              ? l10n.removeFromFavorites
+              : l10n.addToFavorites,
+          onPressed: widget.updatingFavorite ? null : widget.onFavorite,
+          isSelected: widget.isFavorite,
+          child: widget.updatingFavorite
               ? const SizedBox.square(
                   dimension: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
@@ -118,10 +182,11 @@ class _HeroGallery extends StatelessWidget {
                     ThurayaMotion.feedback,
                   ),
                   child: Icon(
-                    isFavorite
+                    widget.isFavorite
                         ? Icons.favorite_rounded
                         : Icons.favorite_border_rounded,
-                    key: ValueKey(isFavorite),
+                    key: ValueKey(widget.isFavorite),
+                    color: widget.isFavorite ? context.colors.primary : null,
                   ),
                 ),
         ),
@@ -132,7 +197,7 @@ class _HeroGallery extends StatelessWidget {
             label: l10n.share,
             onPressed: () {
               final box = buttonContext.findRenderObject() as RenderBox;
-              onShare(box.localToGlobal(Offset.zero) & box.size);
+              widget.onShare(box.localToGlobal(Offset.zero) & box.size);
             },
             child: const Icon(Icons.ios_share_rounded),
           ),
@@ -141,72 +206,8 @@ class _HeroGallery extends StatelessWidget {
     );
   }
 
-  Widget _lead(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      _tile(context, 0),
-      // Physical left in both directions: the watermark is on the right.
-      Positioned(
-        left: AppSpacing.xs,
-        right: AppSpacing.xs,
-        bottom: AppSpacing.xxs,
-        child: Align(
-          alignment: Alignment.bottomLeft,
-          child: FilledButton.icon(
-            key: const ValueKey('restaurant-details-view-all-photos'),
-            onPressed: onViewAll,
-            style: FilledButton.styleFrom(
-              backgroundColor: context.colors.surface,
-              foregroundColor: context.colors.primary,
-              minimumSize: const Size(48, 36),
-              tapTargetSize: MaterialTapTargetSize.padded,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            icon: const Icon(Icons.photo_library_outlined, size: 18),
-            label: Text(AppLocalizations.of(context).detailsViewAllPhotos),
-          ),
-        ),
-      ),
-    ],
-  );
-
-  Widget _sideBySide(BuildContext context, int count) {
-    final firstRowEnd = count == 5 ? 3 : 2;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(flex: 3, child: _lead(context)),
-        const SizedBox(width: AppSpacing.xxs),
-        Expanded(
-          flex: 2,
-          child: Column(
-            children: [
-              Expanded(child: _row(context, 1, firstRowEnd)),
-              if (count > 2) ...[
-                const SizedBox(height: AppSpacing.xxs),
-                Expanded(child: _row(context, firstRowEnd, count)),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _row(BuildContext context, int start, int end) => Row(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (var index = start; index < end; index++) ...[
-        if (index > start) const SizedBox(width: AppSpacing.xxs),
-        Expanded(child: _tile(context, index)),
-      ],
-    ],
-  );
-
-  Widget _tile(BuildContext context, int index) {
+  Widget _page(BuildContext context, int index) {
+    final photos = widget.photos;
     final image = _DetailPhoto(
       photo: photos[index],
       decodeForLayout: true,
@@ -219,8 +220,127 @@ class _HeroGallery extends StatelessWidget {
       total: photos.length,
       onTap: () => _openViewer(context, photos, index),
       child: index == 0
-          ? RestaurantCoverHero(restaurantId: data.id, child: image)
+          ? RestaurantCoverHero(restaurantId: widget.data.id, child: image)
           : image,
+    );
+  }
+}
+
+class _BottomShade extends StatelessWidget {
+  const _BottomShade();
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          AppColors.light.textPrimary.withValues(alpha: 0),
+          AppColors.light.textPrimary.withValues(alpha: .32),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Which hero photo is showing. Decorative: the count and each photo's
+/// label already say the position.
+class _PageDots extends StatelessWidget {
+  const _PageDots({required this.count, required this.current});
+
+  final int count;
+  final int current;
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = ThurayaMotion.duration(context, ThurayaMotion.selection);
+    return ExcludeSemantics(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var index = 0; index < count; index++)
+            AnimatedContainer(
+              duration: duration,
+              curve: Curves.easeOutCubic,
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: index == current ? 18 : 6,
+              height: 6,
+              decoration: BoxDecoration(
+                // On a photo in both themes, so always white.
+                color: AppColors.light.surfaceRaised.withValues(
+                  alpha: index == current ? 1 : .6,
+                ),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "1 / 8" on the photo. Opens the Photos tab.
+class _HeroPhotoCount extends StatelessWidget {
+  const _HeroPhotoCount({
+    required this.current,
+    required this.total,
+    required this.onPressed,
+  });
+
+  final int current;
+  final int total;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    return Semantics(
+      button: true,
+      label:
+          '${l10n.detailsViewAllPhotos}. '
+          '${l10n.photoPosition(current + 1, total)}',
+      excludeSemantics: true,
+      child: Material(
+        key: const ValueKey('restaurant-details-view-all-photos'),
+        color: colors.surfaceRaised,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const StadiumBorder(),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: 32,
+              minWidth: AppSizes.minTarget,
+            ),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.xxs,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.photo_library_outlined,
+                    size: 16,
+                    color: colors.textPrimary,
+                  ),
+                  const SizedBox(width: AppSpacing.xxs),
+                  Text(
+                    '${current + 1} / $total',
+                    textDirection: TextDirection.ltr,
+                    style: context.styles.supportingStrong.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -242,23 +362,40 @@ class _PhotoControl extends StatelessWidget {
   final bool onDark;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: onDark ? const Color(0xFF322E2F) : context.colors.surface,
-    type: MaterialType.circle,
-    elevation: onDark ? 0 : 1,
-    shadowColor: const Color(0x381C1B1B),
-    child: Semantics(
-      selected: isSelected,
-      child: IconButton(
-        tooltip: label,
-        onPressed: onPressed,
-        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-        color: onDark ? Colors.white : context.colors.primary,
-        iconSize: 21,
-        icon: child,
+  Widget build(BuildContext context) {
+    if (!onDark) {
+      return Semantics(
+        selected: isSelected,
+        child: IconButton(
+          tooltip: label,
+          onPressed: onPressed,
+          style: ThurayaButtonStyles.iconCircle(context),
+          iconSize: 22,
+          icon: child,
+        ),
+      );
+    }
+    // The full-screen viewer, dark in both themes.
+    return Material(
+      color: _ViewerColors.control,
+      type: MaterialType.circle,
+      child: Semantics(
+        selected: isSelected,
+        child: IconButton(
+          tooltip: label,
+          onPressed: onPressed,
+          constraints: const BoxConstraints.tightFor(
+            width: AppSizes.iconButton,
+            height: AppSizes.iconButton,
+          ),
+          color: _ViewerColors.ink,
+          disabledColor: _ViewerColors.inkDisabled,
+          iconSize: 22,
+          icon: child,
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _PhotoPlaceholder extends StatelessWidget {
@@ -389,13 +526,15 @@ class _PhotoCount extends StatelessWidget {
     final content = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.photo_library_outlined, color: Colors.white, size: 16),
+        Icon(Icons.photo_library_outlined, color: _ViewerColors.ink, size: 16),
         const SizedBox(width: AppSpacing.xs),
         Directionality(
           textDirection: TextDirection.ltr,
           child: Text(
             '${current + 1} / $total',
-            style: const TextStyle(color: Colors.white),
+            style: context.styles.supportingStrong.copyWith(
+              color: _ViewerColors.ink,
+            ),
           ),
         ),
       ],
@@ -490,7 +629,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
     final photo = widget.photos[_current];
     return Scaffold(
       key: const ValueKey('restaurant-photo-viewer'),
-      backgroundColor: const Color(0xFF1C1B1B),
+      backgroundColor: _ViewerColors.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -525,6 +664,11 @@ class _PhotoViewerState extends State<_PhotoViewer> {
                 ),
               ),
             ),
+            if (photo.isGuest)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: _GuestPhotoLabel(key: ValueKey('guest-$_current')),
+              ),
             if (photo.caption != null)
               Padding(
                 padding: const EdgeInsets.symmetric(
@@ -537,7 +681,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
                   textDirection: _contentDirection(context, photo.caption!),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 15),
+                  style: context.styles.body.copyWith(color: _ViewerColors.ink),
                 ),
               ),
             if (widget.photos.length > 1)
@@ -652,11 +796,60 @@ class _ZoomablePhotoState extends State<_ZoomablePhoto> {
     child: _DetailPhoto(
       photo: widget.photo,
       fit: BoxFit.contain,
-      loading: const Center(
+      loading: Center(
         child: SizedBox.square(
           dimension: 24,
-          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: _ViewerColors.ink,
+          ),
         ),
+      ),
+    ),
+  );
+}
+
+/// The viewer stays dark in both themes so photos read the same way.
+abstract final class _ViewerColors {
+  static Color get canvas => AppColors.light.textPrimary;
+  static Color get ink => AppColors.light.surfaceRaised;
+  static Color get inkDisabled => ink.withValues(alpha: .38);
+  static Color get control => ink.withValues(alpha: .14);
+}
+
+/// Says a photo came from a guest's review, never from the venue.
+class _GuestPhotoLabel extends StatelessWidget {
+  const _GuestPhotoLabel({super.key});
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: ShapeDecoration(
+      color: _ViewerColors.control,
+      shape: const StadiumBorder(),
+    ),
+    child: Padding(
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xxs,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.person_outline_rounded,
+            size: 16,
+            color: _ViewerColors.ink,
+          ),
+          const SizedBox(width: AppSpacing.xxs),
+          Flexible(
+            child: Text(
+              AppLocalizations.of(context).detailsGuestPhoto,
+              style: context.styles.supportingStrong.copyWith(
+                color: _ViewerColors.ink,
+              ),
+            ),
+          ),
+        ],
       ),
     ),
   );

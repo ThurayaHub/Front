@@ -6,11 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:thuraya/core/auth/auth_scope.dart';
 import 'package:thuraya/core/auth/authentication_guard.dart';
+import 'package:thuraya/core/constants/app_radius.dart';
+import 'package:thuraya/core/constants/app_sizes.dart';
 import 'package:thuraya/core/constants/app_spacing.dart';
 import 'package:thuraya/core/network/api_client.dart';
 import 'package:thuraya/core/routing/app_route_names.dart';
 import 'package:thuraya/core/theme/app_colors.dart';
 import 'package:thuraya/core/theme/app_text_styles.dart';
+import 'package:thuraya/core/theme/thuraya_button_styles.dart';
 import 'package:thuraya/core/theme/thuraya_motion.dart';
 import 'package:thuraya/core/widgets/rating_stars.dart';
 import 'package:thuraya/core/widgets/restaurant_image.dart';
@@ -585,7 +588,7 @@ class _DetailsViewState extends State<_DetailsView>
     final photos = _distinctPhotos([
       ...data.photos,
       for (final review in widget.reviews)
-        ...review.photos.map(_PhotoData.fromMedia),
+        ...review.photos.map(_PhotoData.fromGuest),
     ]);
     return Scaffold(
       backgroundColor: context.colors.background,
@@ -633,6 +636,10 @@ class _DetailsViewState extends State<_DetailsView>
                           ),
                     data: data,
                     gutter: gutter,
+                    showNeighborhood: !_branchAddress(
+                      widget.details,
+                      l10n.localeName,
+                    ).contains(data.neighborhood),
                     onReviews: () => _select(_DetailsTab.reviews),
                     onAward: () => _select(_DetailsTab.thuraya),
                     onDirections: widget.onDirections,
@@ -823,12 +830,14 @@ class _TabsHeader extends SliverPersistentHeaderDelegate {
       extent != oldDelegate.extent || child != oldDelegate.child;
 }
 
+/// Name, Star, one line of facts, one rating line and the two actions.
 class _Identity extends StatelessWidget {
   final Widget? branchPanel;
   const _Identity({
     this.branchPanel,
     required this.data,
     required this.gutter,
+    required this.showNeighborhood,
     required this.onReviews,
     required this.onAward,
     required this.onDirections,
@@ -837,6 +846,9 @@ class _Identity extends StatelessWidget {
 
   final _ViewData data;
   final double gutter;
+
+  /// False when the branch address below already names the neighbourhood.
+  final bool showNeighborhood;
   final VoidCallback onReviews;
   final VoidCallback onAward;
   final VoidCallback onDirections;
@@ -845,163 +857,169 @@ class _Identity extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final facts = [
+      if (data.categories.isNotEmpty) data.categories.join(rtl ? '، ' : ', '),
+      // Keep the dollar signs left-to-right inside Arabic text.
+      if (data.price.isNotEmpty)
+        data.price.startsWith(r'$') ? '\u2066${data.price}\u2069' : data.price,
+      if (showNeighborhood && data.neighborhood.isNotEmpty) data.neighborhood,
+    ].join(' · ');
     return Padding(
-      padding: EdgeInsets.fromLTRB(
+      padding: EdgeInsetsDirectional.fromSTEB(
         gutter,
-        AppSpacing.md,
+        data.hasStar ? AppSpacing.xs : AppSpacing.md,
         gutter,
         AppSpacing.sm,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (data.hasStar)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _IdentityLink(
+                key: const ValueKey('restaurant-details-thuraya-star'),
+                onTap: onAward,
+                tooltip: l10n.thurayaStar,
+                // Centred so the 48 px tap area doesn't stretch the badge
+                // down onto the name.
+                child: const Center(
+                  widthFactor: 1,
+                  child: ThurayaStarBadge(
+                    hasThurayaStar: true,
+                    size: 24,
+                    variant: ThurayaStarBadgeVariant.full,
+                  ),
+                ),
+              ),
+            ),
+          if (data.hasStar) const SizedBox(height: AppSpacing.xxs),
           Semantics(
             header: true,
-            child: Text(
-              data.name,
-              style: context.styles.detailsTitle.copyWith(
-                fontSize: MediaQuery.sizeOf(context).width < 400 ? 28 : 32,
-                height: 1.1,
-              ),
-            ),
+            child: Text(data.name, style: context.styles.titleScreen),
           ),
-          if (data.categories.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.xs),
+          if (facts.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xxs),
             Text(
-              data.categories.join(
-                Directionality.of(context) == TextDirection.rtl ? '، ' : ', ',
+              facts,
+              style: context.styles.supporting.copyWith(
+                color: colors.textSecondary,
               ),
-              style: context.styles.detailsMetadata,
             ),
           ],
-          ?branchPanel,
-          if (data.neighborhood.isNotEmpty || data.price.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Wrap(
-              spacing: AppSpacing.md,
-              runSpacing: AppSpacing.xxs,
-              children: [
-                if (data.neighborhood.isNotEmpty)
-                  _IconText(Icons.location_on_outlined, data.neighborhood),
-                if (data.price.isNotEmpty)
-                  _IconText(
-                    Icons.payments_outlined,
-                    data.price,
-                    ltr: data.price.startsWith(r'$'),
-                  ),
-              ],
-            ),
-          ],
-          if (data.reviewCount > 0 || data.hasStar) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Wrap(
-              spacing: AppSpacing.md,
-              runSpacing: AppSpacing.xxs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (data.reviewCount > 0)
-                  _IdentityLink(
-                    onTap: onReviews,
-                    tooltip: l10n.openRestaurantReviews,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (data.userRating case final rating?) ...[
-                          Icon(
-                            Icons.star_rounded,
-                            size: 20,
-                            color: context.colors.textSecondary,
-                          ),
-                          const SizedBox(width: AppSpacing.xxs),
-                          Text(
-                            _rating(rating),
-                            style: context.styles.rating.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                        ],
-                        Flexible(
-                          child: Text(
-                            l10n.detailsReviewCount(data.reviewCount),
-                            style: context.styles.detailsCaption.copyWith(
-                              fontSize: 14,
-                            ),
-                          ),
+          if (data.reviewCount > 0)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _IdentityLink(
+                onTap: onReviews,
+                tooltip: l10n.openRestaurantReviews,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (data.userRating case final rating?) ...[
+                      Icon(
+                        Icons.star_rounded,
+                        size: 20,
+                        color: colors.ratingAccent,
+                      ),
+                      const SizedBox(width: AppSpacing.xxs),
+                      Text(
+                        rating.toStringAsFixed(1),
+                        textDirection: TextDirection.ltr,
+                        style: context.styles.supportingStrong.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w700,
                         ),
-                      ],
-                    ),
-                  ),
-                if (data.hasStar)
-                  _IdentityLink(
-                    key: const ValueKey('restaurant-details-thuraya-star'),
-                    onTap: onAward,
-                    tooltip: l10n.thurayaStar,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const _AwardMark(size: 22),
-                        const SizedBox(width: AppSpacing.xs),
-                        Flexible(
-                          child: Text(
-                            l10n.thurayaStar,
-                            style: context.styles.rating.copyWith(
-                              color: context.colors.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                    ],
+                    Flexible(
+                      child: Text(
+                        l10n.detailsReviewCount(data.reviewCount),
+                        style: context.styles.supporting.copyWith(
+                          color: colors.textSecondary,
+                          decoration: TextDecoration.underline,
+                          decorationColor: colors.textMuted,
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-              ],
-            ),
-          ],
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: [
-              if (data.hasDirections)
-                FilledButton.tonalIcon(
-                  key: const ValueKey('restaurant-details-directions'),
-                  onPressed: onDirections,
-                  icon: const Icon(Icons.directions_outlined, size: 20),
-                  label: Text(l10n.directions),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: context.colors.selection,
-                    foregroundColor: context.colors.primary,
-                    minimumSize: const Size(48, 48),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-              OutlinedButton.icon(
-                key: const ValueKey('restaurant-write-review'),
-                onPressed: onWriteReview,
-                icon: const Icon(Icons.rate_review_outlined, size: 20),
-                label: Text(l10n.writeYourReview),
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: context.colors.panelBorder),
-                  minimumSize: const Size(48, 48),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  ],
                 ),
               ),
-            ],
+            )
+          else
+            const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.xs),
+          // Equal heights when one label wraps at large text sizes.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (data.hasDirections) ...[
+                  Expanded(
+                    child: _IdentityAction(
+                      key: const ValueKey('restaurant-details-directions'),
+                      onPressed: onDirections,
+                      icon: Icons.directions_outlined,
+                      label: l10n.directions,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                ],
+                Expanded(
+                  child: _IdentityAction(
+                    key: const ValueKey('restaurant-write-review'),
+                    onPressed: onWriteReview,
+                    icon: Icons.rate_review_outlined,
+                    label: l10n.writeYourReview,
+                  ),
+                ),
+              ],
+            ),
           ),
+          if (branchPanel != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            branchPanel!,
+          ],
         ],
       ),
     );
   }
+}
+
+/// A secondary (tinted) action. Both header actions share it so neither
+/// looks more important than the other.
+class _IdentityAction extends StatelessWidget {
+  const _IdentityAction({
+    super.key,
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+  });
+
+  final VoidCallback onPressed;
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => FilledButton.icon(
+    onPressed: onPressed,
+    style: ThurayaButtonStyles.secondary(context).copyWith(
+      padding: const WidgetStatePropertyAll(
+        EdgeInsetsDirectional.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+      ),
+      textStyle: WidgetStatePropertyAll(
+        context.styles.supportingStrong.copyWith(fontWeight: FontWeight.w700),
+      ),
+    ),
+    icon: Icon(icon, size: 20),
+    label: Text(label, textAlign: TextAlign.center),
+  );
 }
 
 class _IdentityLink extends StatelessWidget {
@@ -1034,30 +1052,6 @@ class _IdentityLink extends StatelessWidget {
   );
 }
 
-class _IconText extends StatelessWidget {
-  const _IconText(this.icon, this.text, {this.ltr = false});
-
-  final IconData icon;
-  final String text;
-  final bool ltr;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(icon, size: 16, color: context.colors.textSecondary),
-      const SizedBox(width: AppSpacing.xxs),
-      Flexible(
-        child: Text(
-          text,
-          textDirection: ltr ? TextDirection.ltr : null,
-          style: context.styles.detailsCaption.copyWith(fontSize: 14),
-        ),
-      ),
-    ],
-  );
-}
-
 class _StatusPage extends StatelessWidget {
   const _StatusPage({required this.loading, required this.onRetry});
 
@@ -1075,48 +1069,88 @@ class _StatusPage extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
       ),
       body: loading
-          ? SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.screen),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 680),
-                  child: Semantics(
-                    container: true,
-                    liveRegion: true,
-                    label: l10n.loadingRestaurantDetails,
-                    child: const Column(
-                      key: ValueKey('restaurant-details-loading'),
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          ? Semantics(
+              container: true,
+              liveRegion: true,
+              label: l10n.loadingRestaurantDetails,
+              child: LayoutBuilder(
+                key: const ValueKey('restaurant-details-loading'),
+                builder: (context, constraints) {
+                  final inset = constraints.maxWidth > _HeroGallery.insetWidth;
+                  final width = inset
+                      ? math.min(
+                          constraints.maxWidth - AppSpacing.screen * 2,
+                          720.0,
+                        )
+                      : constraints.maxWidth;
+                  final gutter = ((constraints.maxWidth - 680) / 2).clamp(
+                    AppSpacing.screen,
+                    double.infinity,
+                  );
+                  return SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _SkeletonBlock(height: 230, radius: 20),
-                        SizedBox(height: AppSpacing.lg),
-                        FractionallySizedBox(
-                          widthFactor: .62,
-                          child: _SkeletonBlock(height: 27),
+                        Center(
+                          child: _SkeletonBlock(
+                            width: width,
+                            height: _HeroGallery.heightFor(
+                              width,
+                              MediaQuery.sizeOf(context).height,
+                              1,
+                            ),
+                            radius: inset ? AppRadius.lg : 0,
+                          ),
                         ),
-                        SizedBox(height: AppSpacing.sm),
-                        FractionallySizedBox(
-                          widthFactor: .44,
-                          child: _SkeletonBlock(height: 16),
-                        ),
-                        SizedBox(height: AppSpacing.lg),
-                        _SkeletonBlock(height: 48),
-                        SizedBox(height: AppSpacing.xl),
-                        FractionallySizedBox(
-                          widthFactor: .35,
-                          child: _SkeletonBlock(height: 24),
-                        ),
-                        SizedBox(height: AppSpacing.sm),
-                        _SkeletonBlock(height: 15),
-                        SizedBox(height: AppSpacing.xs),
-                        FractionallySizedBox(
-                          widthFactor: .86,
-                          child: _SkeletonBlock(height: 15),
+                        Padding(
+                          padding: EdgeInsetsDirectional.fromSTEB(
+                            gutter,
+                            AppSpacing.md,
+                            gutter,
+                            AppSpacing.md,
+                          ),
+                          child: const Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              FractionallySizedBox(
+                                widthFactor: .62,
+                                child: _SkeletonBlock(height: 30),
+                              ),
+                              SizedBox(height: AppSpacing.sm),
+                              FractionallySizedBox(
+                                widthFactor: .48,
+                                child: _SkeletonBlock(height: 16),
+                              ),
+                              SizedBox(height: AppSpacing.md),
+                              FractionallySizedBox(
+                                widthFactor: .34,
+                                child: _SkeletonBlock(height: 18),
+                              ),
+                              SizedBox(height: AppSpacing.md),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _SkeletonBlock(
+                                      height: AppSizes.buttonHeight,
+                                      radius: AppRadius.md,
+                                    ),
+                                  ),
+                                  SizedBox(width: AppSpacing.xs),
+                                  Expanded(
+                                    child: _SkeletonBlock(
+                                      height: AppSizes.buttonHeight,
+                                      radius: AppRadius.md,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             )
           : Center(
@@ -1196,7 +1230,7 @@ class _ViewData {
           ),
         for (final dish in content?.dishes ?? const <RestaurantDishDto>[])
           ...dish.photos.map(_PhotoData.fromMedia),
-        if (!switching) ...value.communityPhotos.map(_PhotoData.fromMedia),
+        if (!switching) ...value.communityPhotos.map(_PhotoData.fromGuest),
       ]),
       userRating: !switching && value.reviewSummary.reviewCount > 0
           ? value.reviewSummary.userRatingAverage?.clamp(0, 5)
@@ -1248,16 +1282,30 @@ class _ViewData {
 }
 
 class _PhotoData {
-  _PhotoData(String url, String? caption, {this.isOfficial = false})
-    : url = url.trim(),
-      caption = caption?.trim().isNotEmpty == true ? caption!.trim() : null;
+  _PhotoData(
+    String url,
+    String? caption, {
+    this.isOfficial = false,
+    this.isGuest = false,
+  }) : url = url.trim(),
+       caption = caption?.trim().isNotEmpty == true ? caption!.trim() : null;
 
   factory _PhotoData.fromMedia(RestaurantMediaDto value) =>
       _PhotoData(value.url, value.caption, isOfficial: value.isOfficial);
 
+  /// A photo from a guest's review. The Terms promise these never pass as
+  /// official venue photos, so the gallery labels them.
+  factory _PhotoData.fromGuest(RestaurantMediaDto value) => _PhotoData(
+    value.url,
+    value.caption,
+    isOfficial: value.isOfficial,
+    isGuest: !value.isOfficial,
+  );
+
   final String url;
   final String? caption;
   final bool isOfficial;
+  final bool isGuest;
 }
 
 List<_PhotoData> _distinctPhotos(Iterable<_PhotoData> photos) {

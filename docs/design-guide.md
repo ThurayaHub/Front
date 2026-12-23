@@ -312,3 +312,25 @@ Phase 0 audit findings (2026-12-21, Flutter web 375×812, EN/AR, light/dark):
   and refocuses so the pin stays above the sheet (only if the map wasn't moved since
   the tap); bottom bar labels shrink just enough to keep each word on one line and
   wrap only between words. Not yet checked: a physical phone and TalkBack.
+- 2026-12-23 — Phase 2.0/2.1 details header. 2.0: `restaurant_details_page.dart` only
+  re-exports `restaurant_details_redesigned_page.dart`; that is the one live page. 2.1:
+  the photo is a full-width 16:10 swipeable hero (first five photos, page dots, "1 / 8"
+  count on the physical left so the lower-right watermark stays clear; the count opens
+  the Photos tab, a tap opens the viewer); no thumbnail strip. Back, favourite and share
+  use `ThurayaButtonStyles.iconCircle`. Below it: the gold `ThurayaStarBadge` above the
+  name (opens the Thuraya tab), the name at `titleScreen`, one line for cuisine · price ·
+  neighbourhood (neighbourhood dropped when the branch address names it), one rating
+  line with a `ratingAccent` star and one decimal (opens Reviews), then Directions and
+  Write review as matching secondary buttons of equal height. The branch box and hours
+  move below the actions, unchanged until 2.4. The loading placeholder matches. On a
+  390×844 phone the tabs start at ~650 px instead of ~700; the rest sits in the branch
+  box (2.4). Photos tab, viewer and watermark are left for 2.2.
+- 2026-12-23 — Phase 2.2 photo gallery. The Photos tab has two groups with counts:
+  "Restaurant photos" (venue listing and Thuraya photos; the cover full width at 16:10,
+  then a grid) and "Guest photos" (community and review photos). The Terms promise guest
+  photos never pass as official, so they are marked by where they come from, not by
+  the official flag, and the viewer shows a "Guest photo" label on them. The viewer
+  pages in the same order as the tab. Viewer colours and caption text use tokens
+  (dark in both themes). The watermark is kept on official photos. Menu images and
+  review-card strips are unchanged (2.3, 2.5). New strings: `detailsRestaurantPhotos`,
+  `detailsGuestPhotos`, `detailsGuestPhoto`.

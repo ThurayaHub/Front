@@ -43,12 +43,9 @@ class _ChooseRestaurantResultState extends State<ChooseRestaurantResult> {
         details?.reviewSummary.userRatingAverage ?? selection.userRatingAverage;
     final reviewCount =
         details?.reviewSummary.reviewCount ?? selection.reviewCount;
-    // The category average replaces both older Thuraya scores.
-    final average = details?.content?.ratings?.average;
-    final admin = average ?? details?.reviewSummary.adminRatingAverage;
-    final editorial = average == null
-        ? details?.thurayaReviewSummary.averageRating
-        : null;
+    final thuraya =
+        details?.content?.ratings?.average ??
+        details?.reviewSummary.adminRatingAverage;
     final categories =
         (details != null && details.categories.isNotEmpty
                 ? details.categories
@@ -184,7 +181,7 @@ class _ChooseRestaurantResultState extends State<ChooseRestaurantResult> {
             child: ThurayaStarBadge(hasThurayaStar: true, size: 23),
           ),
         ],
-        if (reviewCount > 0 || editorial != null || admin != null) ...[
+        if (reviewCount > 0 || thuraya != null) ...[
           const SizedBox(height: 12),
           Wrap(
             spacing: 14,
@@ -199,15 +196,10 @@ class _ChooseRestaurantResultState extends State<ChooseRestaurantResult> {
                     l10n.detailsReviewCount(reviewCount),
                   ].join(separator),
                 ),
-              if (editorial != null)
-                _ResultMetric(
-                  label: l10n.thurayaReviewLabel,
-                  value: '${editorial.toStringAsFixed(1)} ${l10n.outOfTen}',
-                )
-              else if (admin != null)
+              if (thuraya != null)
                 _ResultMetric(
                   label: l10n.thurayaRatingLabel,
-                  value: l10n.detailsRatingValue(admin.toStringAsFixed(1)),
+                  value: l10n.detailsRatingValue(thuraya.toStringAsFixed(1)),
                 ),
             ],
           ),

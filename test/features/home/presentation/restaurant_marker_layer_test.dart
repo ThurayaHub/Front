@@ -427,7 +427,6 @@ RestaurantMapMarker _venue({
   placeType: type,
   hasThurayaStar: star,
   userRatingAverage: 5,
-  thurayaRatingAverage: 5,
 );
 
 // Evaluates only the count expression's operators to check digit order and

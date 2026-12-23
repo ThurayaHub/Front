@@ -700,8 +700,6 @@ const _restaurant = RestaurantMapMarker(
   hasThurayaStar: false,
   adminRatingAverage: 4,
   adminRatingCount: 1,
-  thurayaRatingAverage: 8,
-  thurayaReviewCount: 1,
   thurayaCategoryRatings: ThurayaCategoryRatingsDto(
     taste: 4.2,
     foodQualityForPrice: 3,

@@ -174,9 +174,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thurayaRatingLabel => 'Thuraya rating';
 
   @override
-  String get thurayaReviewLabel => 'Thuraya review';
-
-  @override
   String userReviewCount(int count) {
     return '$count user reviews';
   }
@@ -279,6 +276,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailsNextPhoto => 'Next photo';
 
   @override
+  String get detailsRestaurantPhotos => 'Restaurant photos';
+
+  @override
+  String get detailsGuestPhotos => 'Guest photos';
+
+  @override
+  String get detailsGuestPhoto => 'Guest photo';
+
+  @override
   String detailsRatingValue(String rating) {
     return '$rating out of 5';
   }
@@ -332,9 +338,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get outOfFive => 'out of 5';
-
-  @override
-  String get outOfTen => 'out of 10';
 
   @override
   String get readMore => 'Read more';

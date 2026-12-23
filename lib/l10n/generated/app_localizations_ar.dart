@@ -173,9 +173,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get thurayaRatingLabel => 'تقييم ثريا';
 
   @override
-  String get thurayaReviewLabel => 'رأي ثريا';
-
-  @override
   String userReviewCount(int count) {
     return '$count تقييم مستخدم';
   }
@@ -276,6 +273,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get detailsNextPhoto => 'الصورة التالية';
 
   @override
+  String get detailsRestaurantPhotos => 'صور المطعم';
+
+  @override
+  String get detailsGuestPhotos => 'صور الزوار';
+
+  @override
+  String get detailsGuestPhoto => 'صورة من زائر';
+
+  @override
   String detailsRatingValue(String rating) {
     return '$rating من ٥';
   }
@@ -326,9 +332,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get outOfFive => 'من 5';
-
-  @override
-  String get outOfTen => 'من 10';
 
   @override
   String get readMore => 'عرض المزيد';

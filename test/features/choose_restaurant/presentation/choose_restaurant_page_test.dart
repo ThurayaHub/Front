@@ -146,11 +146,11 @@ void main() {
         find.text('3.8 out of 5'),
         hasCategories ? findsOneWidget : findsNothing,
       );
+      expect(find.text('9.5 out of 10'), findsNothing);
       expect(
-        find.text('9.5 out of 10'),
+        find.text('4.7 out of 5'),
         hasCategories ? findsNothing : findsOneWidget,
       );
-      expect(find.text('4.7 out of 5'), findsNothing);
     });
   }
 

@@ -15,8 +15,6 @@ class RestaurantMapMarker {
     required this.hasThurayaStar,
     this.adminRatingAverage,
     this.adminRatingCount = 0,
-    this.thurayaRatingAverage,
-    this.thurayaReviewCount = 0,
     this.thurayaCategoryRatings,
     this.userRatingAverage,
     this.reviewCount = 0,
@@ -42,8 +40,6 @@ class RestaurantMapMarker {
   final bool hasThurayaStar;
   final double? adminRatingAverage;
   final int adminRatingCount;
-  final double? thurayaRatingAverage;
-  final int thurayaReviewCount;
   final ThurayaCategoryRatingsDto? thurayaCategoryRatings;
   final double? userRatingAverage;
   final int reviewCount;
@@ -69,8 +65,6 @@ class RestaurantMapMarker {
       hasThurayaStar: json['hasThurayaStar'] == true,
       adminRatingAverage: (json['adminRatingAverage'] as num?)?.toDouble(),
       adminRatingCount: (json['adminRatingCount'] as num?)?.toInt() ?? 0,
-      thurayaRatingAverage: (json['thurayaRatingAverage'] as num?)?.toDouble(),
-      thurayaReviewCount: (json['thurayaReviewCount'] as num?)?.toInt() ?? 0,
       thurayaCategoryRatings: switch (json['thurayaCategoryRatings']) {
         final Map<String, dynamic> ratings =>
           ThurayaCategoryRatingsDto.fromJson(ratings),

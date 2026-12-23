@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ import 'package:thuraya/core/network/api_client.dart';
 import 'package:thuraya/core/routing/app_route_names.dart';
 import 'package:thuraya/core/routing/app_router.dart';
 import 'package:thuraya/core/theme/app_theme.dart';
+import 'package:thuraya/core/widgets/thuraya_star_badge.dart';
 import 'package:thuraya/features/restaurant_details/models/restaurant_details_dto.dart';
 import 'package:thuraya/features/restaurant_details/presentation/restaurant_details_page.dart';
 import 'package:thuraya/features/restaurant_details/services/restaurant_details_service.dart';
@@ -296,14 +298,18 @@ void main() {
       });
       await tester.pumpWidget(_testPreloadedApp(details: details));
       await tester.pumpAndSettle();
-      final previews = List.generate(3, (index) {
-        return tester.widget<Image>(
-          find.descendant(
-            of: find.byKey(ValueKey('restaurant-details-preview-$index')),
-            matching: find.byType(Image),
+      final previews = <Image>[];
+      for (var index = 0; index < 3; index++) {
+        await _showHeroPage(tester, index);
+        previews.add(
+          tester.widget<Image>(
+            find.descendant(
+              of: find.byKey(ValueKey('restaurant-details-preview-$index')),
+              matching: find.byType(Image),
+            ),
           ),
         );
-      });
+      }
       expect(
         (previews.first.image as AssetImage).assetName,
         endsWith('gallery_food.jpeg'),
@@ -393,7 +399,7 @@ void main() {
         findsNothing,
       );
       final tile = find.byKey(const ValueKey('restaurant-gallery-image-0'));
-      await tester.ensureVisible(tile);
+      await _scrollPhotosTo(tester, tile);
       await tester.tap(tile);
       await tester.pumpAndSettle();
       expect(
@@ -779,7 +785,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('8 تقييمات'), findsOneWidget);
-    expect(find.text('سعودي'), findsOneWidget);
+    // Cuisine, price and neighbourhood share one line.
+    expect(find.textContaining('سعودي ·'), findsOneWidget);
   });
 
   testWidgets('ID-backed details error supports retry', (tester) async {
@@ -972,15 +979,165 @@ void main() {
         );
         await tester.pump();
         expect(tester.takeException(), isNull);
-        for (var index = 0; index < 6; index++) {
+        // The hero pages through at most five photos.
+        final pages = tester.widget<PageView>(_heroPages);
+        expect(pages.childrenDelegate.estimatedChildCount, math.min(count, 5));
+        for (var index = 0; index < math.min(count, 5); index++) {
+          await _showHeroPage(tester, index);
           expect(
             find.byKey(ValueKey('restaurant-details-preview-$index')),
-            index < count && index < 5 ? findsOneWidget : findsNothing,
+            findsOneWidget,
           );
+          expect(tester.takeException(), isNull);
         }
       }
     });
   }
+
+  testWidgets('header pages photos and keeps Star, name and rating in order', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _testPreloadedApp(
+        language: 'en',
+        details: RestaurantDetailsDto.fromJson({
+          ...restaurantDetailsData,
+          'reviewSummary': {
+            ...restaurantDetailsData['reviewSummary'] as Map<String, Object?>,
+            'userRatingAverage': 4.0,
+          },
+          'photos': [
+            for (var id = 1; id <= 3; id++)
+              {
+                'id': id,
+                'url': 'assets/images/restaurant_details/cover.png?$id',
+                'displayOrder': id,
+                'isCoverPhoto': id == 1,
+              },
+          ],
+        }),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('1 / 3'), findsOneWidget);
+    await tester.drag(_heroPages, const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 3'), findsOneWidget);
+    expect(tester.widget<PageView>(_heroPages).controller!.page, 1);
+
+    // The Star sits above the name and apart from the community rating,
+    // which always shows one decimal.
+    final star = find.byKey(const ValueKey('restaurant-details-thuraya-star'));
+    final name = find.text('Riyadh Table');
+    final badge = find.descendant(
+      of: star,
+      matching: find.byType(ThurayaStarBadge),
+    );
+    // The visible badge, not just its tap area, clears the name.
+    expect(
+      tester.getBottomLeft(badge).dy,
+      lessThanOrEqualTo(tester.getTopLeft(name).dy - 8),
+    );
+    expect(find.text('4.0'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('4.0')).dy,
+      greaterThan(tester.getBottomLeft(name).dy),
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey('restaurant-details-view-all-photos')),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 3);
+  });
+
+  testWidgets('Photos tab keeps guest photos apart and labels them', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _testPreloadedApp(
+        language: 'en',
+        details: RestaurantDetailsDto.fromJson({
+          ...restaurantDetailsData,
+          'photos': [
+            {
+              'id': 1,
+              'url': 'assets/images/restaurant_details/cover.png',
+              'displayOrder': 1,
+              'isCoverPhoto': true,
+              'source': 'thuraya',
+            },
+            // A venue photo without a Thuraya source is still the venue's.
+            {
+              'id': 2,
+              'url': 'assets/images/restaurant_details/gallery_food.jpeg',
+              'displayOrder': 2,
+              'isCoverPhoto': false,
+            },
+          ],
+          'communityPhotos': [
+            {
+              'url': 'assets/images/restaurant_details/gallery_dining.jpeg',
+              'source': 'community',
+            },
+          ],
+        }),
+      ),
+    );
+    await tester.pump();
+    await _openTab(tester, 'restaurant-details-photos-tab');
+
+    final restaurant = find.byKey(
+      const ValueKey('restaurant-photos-restaurant'),
+    );
+    // Below the 800 × 600 test screen until scrolled, so include offstage.
+    final guests = find.byKey(
+      const ValueKey('restaurant-photos-guests'),
+      skipOffstage: false,
+    );
+    expect(
+      find.descendant(
+        of: restaurant,
+        matching: find.text('Restaurant photos  2', findRichText: true),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: guests,
+        matching: find.text(
+          'Guest photos  1',
+          findRichText: true,
+          skipOffstage: false,
+        ),
+      ),
+      findsOneWidget,
+    );
+    final venuePhoto = find.byKey(
+      const ValueKey('restaurant-gallery-image-0'),
+      skipOffstage: false,
+    );
+    final guestPhoto = find.byKey(
+      const ValueKey('restaurant-gallery-image-1'),
+      skipOffstage: false,
+    );
+    await _scrollPhotosTo(tester, guestPhoto);
+    // Measured once laid out: venue photo, then the guest heading, then
+    // the guest photo.
+    final guestsTop = tester.getTopLeft(guests).dy;
+    expect(tester.getTopLeft(venuePhoto).dy, lessThan(guestsTop));
+    expect(tester.getTopLeft(guestPhoto).dy, greaterThan(guestsTop));
+    await tester.tap(guestPhoto);
+    await tester.pumpAndSettle();
+    expect(find.text('3 / 3'), findsOneWidget);
+    expect(find.text('Guest photo'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Previous photo'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 3'), findsOneWidget);
+    expect(find.text('Guest photo'), findsNothing);
+  });
 
   testWidgets(
     'compact RTL details expose all tabs with enlarged text and no photos',
@@ -1055,6 +1212,35 @@ void main() {
     );
     expect(reviews.requests, 2);
   });
+}
+
+final _heroPages = find.descendant(
+  of: find.byKey(const ValueKey('restaurant-details-hero-image')),
+  matching: find.byType(PageView),
+);
+
+Future<void> _showHeroPage(WidgetTester tester, int index) async {
+  tester.widget<PageView>(_heroPages).controller!.jumpToPage(index);
+  await tester.pump();
+}
+
+/// Scrolls the Photos tab like a finger would, so the whole page header
+/// collapses first; `ensureVisible` cannot move the outer nested scroll.
+Future<void> _scrollPhotosTo(WidgetTester tester, Finder target) async {
+  final photos = find.descendant(
+    of: find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomScrollView &&
+          '${widget.key}'.contains('restaurant-photos-scroll'),
+    ),
+    matching: find.byType(Scrollable),
+  );
+  await tester.scrollUntilVisible(
+    target.hitTestable(),
+    150,
+    scrollable: photos.first,
+  );
+  await tester.pumpAndSettle();
 }
 
 Future<void> _openTab(WidgetTester tester, String id) async {

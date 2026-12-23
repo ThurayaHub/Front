@@ -265,8 +265,6 @@ const _restaurant = RestaurantMapMarker(
   hasThurayaStar: false,
   adminRatingAverage: 4.5,
   adminRatingCount: 1,
-  thurayaRatingAverage: 9,
-  thurayaReviewCount: 1,
   userRatingAverage: 4.5,
   reviewCount: 12,
   mainPhotoUrl: null,

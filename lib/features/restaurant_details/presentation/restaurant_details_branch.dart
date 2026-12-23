@@ -88,9 +88,7 @@ class _BranchPanel extends StatelessWidget {
     final branch = details.branch!;
     final name = branch.label(l10n.localeName);
     final multiple = details.branches.length > 1;
-    final address = l10n.localeName == 'ar'
-        ? branch.addressArabic ?? details.address
-        : details.address;
+    final address = _branchAddress(details, l10n.localeName);
     final city = l10n.localeName == 'ar' ? branch.cityArabic : branch.city;
     final web = RestaurantExternalActions.safeWebUri(branch.website);
     final contacts = <(IconData, String, Uri)>[
@@ -245,4 +243,13 @@ class _BranchPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The address the branch panel shows; empty without a branch.
+String _branchAddress(RestaurantDetailsDto? details, String language) {
+  final branch = details?.branch;
+  if (details == null || branch == null) return '';
+  return language == 'ar'
+      ? branch.addressArabic ?? details.address
+      : details.address;
 }
