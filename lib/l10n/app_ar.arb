@@ -97,6 +97,7 @@
   "detailsRestaurantPhotos": "صور المطعم",
   "detailsGuestPhotos": "صور الزوار",
   "detailsGuestPhoto": "صورة من زائر",
+  "detailsWriteReviewAction": "اكتب مراجعتك",
   "detailsRatingValue": "{rating} من ٥",
   "detailsRatingBreakdown": "توزيع التقييمات",
   "detailsReviewCount": "{count, plural, =0{لا تقييمات} =1{تقييم واحد} =2{تقييمان} few{{count} تقييمات} many{{count} تقييمًا} other{{count} تقييم}}",

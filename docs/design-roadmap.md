@@ -77,7 +77,7 @@ Files: `lib/features/restaurant_details/presentation/`, `lib/features/restaurant
 - [x] 2.0 Confirm which details page is live (`restaurant_details_page.dart` vs `restaurant_details_redesigned_page.dart`) — the redesigned page; the other file only re-exports it
 - [x] 2.1 Header: photo, name, Thuraya Star, rating, key info — branch box still to tidy in 2.4
 - [x] 2.2 Photo gallery (`restaurant_details_gallery.dart`, `restaurant_detail_photo.dart`) — restaurant and guest photos grouped; guest photos labelled
-- [ ] 2.3 Info sections and actions: call, directions, share, favorite (`restaurant_details_sections.dart`)
+- [x] 2.3 Info sections and actions: call, directions, share, favorite (`restaurant_details_sections.dart`) — Call added; Thuraya Review and Menu tabs tidied
 - [ ] 2.4 Branches (`restaurant_details_branch.dart`)
 - [ ] 2.5 Reviews list (`restaurant_reviews_page.dart`)
 - [ ] 2.6 Write-a-review sheet (`create_restaurant_review_sheet.dart`)

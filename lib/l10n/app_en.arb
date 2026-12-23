@@ -100,6 +100,7 @@
   "detailsRestaurantPhotos": "Restaurant photos",
   "detailsGuestPhotos": "Guest photos",
   "detailsGuestPhoto": "Guest photo",
+  "detailsWriteReviewAction": "Write review",
   "detailsRatingValue": "{rating} out of 5",
   "detailsEmptyOverview": "More details will appear here as they become available.",
   "@detailsRatingValue": {"placeholders": {"rating": {"type": "String"}}},

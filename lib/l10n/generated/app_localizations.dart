@@ -596,6 +596,12 @@ abstract class AppLocalizations {
   /// **'Guest photo'**
   String get detailsGuestPhoto;
 
+  /// No description provided for @detailsWriteReviewAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Write review'**
+  String get detailsWriteReviewAction;
+
   /// No description provided for @detailsRatingValue.
   ///
   /// In en, this message translates to:

@@ -282,6 +282,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get detailsGuestPhoto => 'صورة من زائر';
 
   @override
+  String get detailsWriteReviewAction => 'اكتب مراجعتك';
+
+  @override
   String detailsRatingValue(String rating) {
     return '$rating من ٥';
   }

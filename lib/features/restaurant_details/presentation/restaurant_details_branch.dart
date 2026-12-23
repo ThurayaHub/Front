@@ -67,21 +67,6 @@ class _BranchPanel extends StatelessWidget {
     if (context.mounted && id != null) onSwitch(id);
   }
 
-  Future<void> _contact(BuildContext context, Uri uri) async {
-    try {
-      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
-    } catch (_) {
-      // Some platforms have no handler for phone or mail links.
-    }
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).branchContactError),
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -190,7 +175,7 @@ class _BranchPanel extends StatelessWidget {
                       textDirection: TextDirection.ltr,
                       style: context.styles.detailsBody,
                     ),
-                    onTap: () => _contact(context, uri),
+                    onTap: () => _openContact(context, uri),
                   ),
                 if (hours != null && branch.timeZone != null)
                   Text(branch.timeZone!, textDirection: TextDirection.ltr),
@@ -241,6 +226,20 @@ class _BranchPanel extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Opens a phone, mail or web contact, or says it can't.
+Future<void> _openContact(BuildContext context, Uri uri) async {
+  try {
+    if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+  } catch (_) {
+    // Some platforms have no handler for phone or mail links.
+  }
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).branchContactError)),
     );
   }
 }

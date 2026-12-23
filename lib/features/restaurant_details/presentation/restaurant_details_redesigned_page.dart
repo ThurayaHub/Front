@@ -644,6 +644,7 @@ class _DetailsViewState extends State<_DetailsView>
                     onAward: () => _select(_DetailsTab.thuraya),
                     onDirections: widget.onDirections,
                     onWriteReview: widget.onWriteReview,
+                    phone: widget.details?.branch?.phone,
                   ),
                 ),
                 SliverOverlapAbsorber(
@@ -842,10 +843,14 @@ class _Identity extends StatelessWidget {
     required this.onAward,
     required this.onDirections,
     required this.onWriteReview,
+    this.phone,
   });
 
   final _ViewData data;
   final double gutter;
+
+  /// The current branch's phone; the Call action shows only with one.
+  final String? phone;
 
   /// False when the branch address below already names the neighbourhood.
   final bool showNeighborhood;
@@ -866,6 +871,7 @@ class _Identity extends StatelessWidget {
         data.price.startsWith(r'$') ? '\u2066${data.price}\u2069' : data.price,
       if (showNeighborhood && data.neighborhood.isNotEmpty) data.neighborhood,
     ].join(' · ');
+    final phone = this.phone?.trim() ?? '';
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
         gutter,
@@ -952,32 +958,31 @@ class _Identity extends StatelessWidget {
           else
             const SizedBox(height: AppSpacing.sm),
           const SizedBox(height: AppSpacing.xs),
-          // Equal heights when one label wraps at large text sizes.
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (data.hasDirections) ...[
-                  Expanded(
-                    child: _IdentityAction(
-                      key: const ValueKey('restaurant-details-directions'),
-                      onPressed: onDirections,
-                      icon: Icons.directions_outlined,
-                      label: l10n.directions,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                ],
-                Expanded(
-                  child: _IdentityAction(
-                    key: const ValueKey('restaurant-write-review'),
-                    onPressed: onWriteReview,
-                    icon: Icons.rate_review_outlined,
-                    label: l10n.writeYourReview,
-                  ),
+          _IdentityActions(
+            actions: [
+              if (data.hasDirections)
+                (
+                  key: const ValueKey('restaurant-details-directions'),
+                  icon: Icons.directions_outlined,
+                  label: l10n.directions,
+                  onPressed: onDirections,
                 ),
-              ],
-            ),
+              if (phone.isNotEmpty)
+                (
+                  key: const ValueKey('restaurant-details-call'),
+                  icon: Icons.phone_outlined,
+                  label: l10n.call,
+                  onPressed: () =>
+                      _openContact(context, Uri(scheme: 'tel', path: phone)),
+                ),
+              (
+                key: const ValueKey('restaurant-write-review'),
+                icon: Icons.rate_review_outlined,
+                // Short, so three tiles fit one line on a phone.
+                label: l10n.detailsWriteReviewAction,
+                onPressed: onWriteReview,
+              ),
+            ],
           ),
           if (branchPanel != null) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -989,37 +994,116 @@ class _Identity extends StatelessWidget {
   }
 }
 
-/// A secondary (tinted) action. Both header actions share it so neither
-/// looks more important than the other.
-class _IdentityAction extends StatelessWidget {
-  const _IdentityAction({
-    super.key,
-    required this.onPressed,
-    required this.icon,
-    required this.label,
-  });
+typedef _ActionData = ({
+  Key key,
+  IconData icon,
+  String label,
+  VoidCallback onPressed,
+});
 
-  final VoidCallback onPressed;
-  final IconData icon;
-  final String label;
+/// The header actions: equal tiles side by side, or full-width buttons one
+/// above the other when a label would not fit its tile on one line (large
+/// text), so no word is ever broken.
+class _IdentityActions extends StatelessWidget {
+  const _IdentityActions({required this.actions});
+
+  final List<_ActionData> actions;
 
   @override
-  Widget build(BuildContext context) => FilledButton.icon(
-    onPressed: onPressed,
-    style: ThurayaButtonStyles.secondary(context).copyWith(
-      padding: const WidgetStatePropertyAll(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final style = _IdentityAction.labelStyle(context);
+      final scaler = MediaQuery.textScalerOf(context);
+      final direction = Directionality.of(context);
+      final gaps = AppSpacing.xs * (actions.length - 1);
+      final room =
+          (constraints.maxWidth - gaps) / actions.length -
+          _IdentityAction.tilePadding * 2;
+      final fits = actions.every((action) {
+        final painter = TextPainter(
+          text: TextSpan(text: action.label, style: style),
+          textDirection: direction,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout();
+        final width = painter.width;
+        painter.dispose();
+        return width <= room;
+      });
+      if (!fits) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (index, action) in actions.indexed) ...[
+              if (index > 0) const SizedBox(height: AppSpacing.xs),
+              _IdentityAction(action: action, stacked: true),
+            ],
+          ],
+        );
+      }
+      // Equal heights for every tile.
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (index, action) in actions.indexed) ...[
+              if (index > 0) const SizedBox(width: AppSpacing.xs),
+              Expanded(child: _IdentityAction(action: action)),
+            ],
+          ],
+        ),
+      );
+    },
+  );
+}
+
+/// A secondary (tinted) action: a tile with the icon above the label, or a
+/// full-width button when stacked. All header actions share it so none
+/// looks more important than the others.
+class _IdentityAction extends StatelessWidget {
+  _IdentityAction({required this.action, this.stacked = false})
+    : super(key: action.key);
+
+  final _ActionData action;
+  final bool stacked;
+
+  static const double tilePadding = AppSpacing.xs;
+
+  static TextStyle labelStyle(BuildContext context) =>
+      context.styles.supportingStrong.copyWith(fontWeight: FontWeight.w700);
+
+  @override
+  Widget build(BuildContext context) {
+    final style = ThurayaButtonStyles.secondary(context).copyWith(
+      padding: WidgetStatePropertyAll(
         EdgeInsetsDirectional.symmetric(
-          horizontal: AppSpacing.sm,
+          horizontal: stacked ? AppSpacing.md : tilePadding,
           vertical: AppSpacing.xs,
         ),
       ),
-      textStyle: WidgetStatePropertyAll(
-        context.styles.supportingStrong.copyWith(fontWeight: FontWeight.w700),
+      textStyle: WidgetStatePropertyAll(labelStyle(context)),
+    );
+    if (stacked) {
+      return FilledButton.icon(
+        onPressed: action.onPressed,
+        style: style,
+        icon: Icon(action.icon, size: 22),
+        label: Text(action.label),
+      );
+    }
+    return FilledButton(
+      onPressed: action.onPressed,
+      style: style,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(action.icon, size: 22),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(action.label, textAlign: TextAlign.center),
+        ],
       ),
-    ),
-    icon: Icon(icon, size: 20),
-    label: Text(label, textAlign: TextAlign.center),
-  );
+    );
+  }
 }
 
 class _IdentityLink extends StatelessWidget {

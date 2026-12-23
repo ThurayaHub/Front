@@ -285,6 +285,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailsGuestPhoto => 'Guest photo';
 
   @override
+  String get detailsWriteReviewAction => 'Write review';
+
+  @override
   String detailsRatingValue(String rating) {
     return '$rating out of 5';
   }

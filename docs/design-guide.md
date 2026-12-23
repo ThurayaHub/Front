@@ -334,3 +334,17 @@ Phase 0 audit findings (2026-12-21, Flutter web 375×812, EN/AR, light/dark):
   (dark in both themes). The watermark is kept on official photos. Menu images and
   review-card strips are unchanged (2.3, 2.5). New strings: `detailsRestaurantPhotos`,
   `detailsGuestPhotos`, `detailsGuestPhoto`.
+
+- 2026-12-23 — Phase 2.3 info sections and actions. The header actions are equal tiles,
+  icon above label: Directions, Call (only when the branch has a phone; same phone action
+  and error as the contact list) and Write review (new short label
+  `detailsWriteReviewAction`, so three fit on a 360 px phone). When a label would not fit
+  its tile on one line (large text), the actions stack as full-width buttons, so no word
+  breaks. Thuraya Review tab: the visit note is quiet text with a place icon, not blue;
+  12 px under every section title; dish names `titleCompact` and dish photos 16:10; the
+  Star card uses tokens with a 40 px mark; the Thuraya rating is one panel (average at
+  `titleScreen`, "out of 5" said once and still read out on each row, 6 px bars on a
+  visible track). Menu tab: "Open menu" is a secondary button and a single menu page
+  has no grey frame. "Not reviewed yet" and "Read more" use the type scale and the
+  tertiary button. Still for 2.4: opening hours read jumbled in Arabic and show the raw
+  time zone ("Asia/Riyadh").

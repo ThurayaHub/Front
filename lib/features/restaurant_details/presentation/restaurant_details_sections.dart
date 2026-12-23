@@ -84,13 +84,18 @@ class _DescriptionState extends State<_Description> {
               ),
             ),
             if (canExpand)
-              TextButton(
-                onPressed: () => setState(() => _expanded = !_expanded),
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  minimumSize: const Size(48, 48),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: () => setState(() => _expanded = !_expanded),
+                  // No start padding, so the label lines up with the text.
+                  style: ThurayaButtonStyles.tertiary(context).copyWith(
+                    padding: const WidgetStatePropertyAll(
+                      EdgeInsetsDirectional.only(end: AppSpacing.sm),
+                    ),
+                  ),
+                  child: Text(_expanded ? l10n.showLess : l10n.readMore),
                 ),
-                child: Text(_expanded ? l10n.showLess : l10n.readMore),
               ),
           ],
         );
@@ -125,20 +130,36 @@ class _ThurayaSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (details?.visitedBranch case final visit?) ...[
-                Text(
-                  visit.id == details?.branch?.id
-                      ? l10n.visitedThisBranch
-                      : l10n.visitedOtherBranch(visit.label(l10n.localeName)),
-                  key: const ValueKey('visit-notice'),
-                  style: context.styles.detailsBody.copyWith(
-                    color: context.colors.primary,
-                  ),
+                // Information, not a link: quiet text with a place icon.
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.place_outlined,
+                      size: 20,
+                      color: context.colors.textSecondary,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        visit.id == details?.branch?.id
+                            ? l10n.visitedThisBranch
+                            : l10n.visitedOtherBranch(
+                                visit.label(l10n.localeName),
+                              ),
+                        key: const ValueKey('visit-notice'),
+                        style: context.styles.supporting.copyWith(
+                          color: context.colors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.lg),
               ],
               if (data.description.isNotEmpty) ...[
                 _SectionTitle(l10n.overviewTab),
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: AppSpacing.sm),
                 _Description(data.description),
                 const SizedBox(height: AppSpacing.xl),
               ],
@@ -148,6 +169,7 @@ class _ThurayaSection extends StatelessWidget {
               ],
               if (dishes.isNotEmpty) ...[
                 _SectionTitle(l10n.detailsWhatWeTried),
+                const SizedBox(height: AppSpacing.sm),
                 for (final (index, dish) in dishes.indexed) ...[
                   if (index > 0)
                     Divider(
@@ -191,15 +213,14 @@ class _NotReviewedYet extends StatelessWidget {
           Text(
             l10n.detailsNoThurayaEvaluation,
             textAlign: TextAlign.center,
-            style: context.styles.reviewName,
+            style: context.styles.titleCompact,
           ),
           const SizedBox(height: AppSpacing.xxs),
           Text(
             l10n.detailsNoThurayaHint,
             textAlign: TextAlign.center,
-            style: context.styles.detailsMetadata.copyWith(
-              fontSize: 14,
-              height: 20 / 14,
+            style: context.styles.supporting.copyWith(
+              color: context.colors.textSecondary,
             ),
           ),
         ],
@@ -223,39 +244,37 @@ class _EditorialDish extends StatelessWidget {
       dish.commentArabic,
     );
     final photos = _distinctPhotos(dish.photos.map(_PhotoData.fromMedia));
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (photos.isNotEmpty) ...[
-            AspectRatio(
-              aspectRatio: 1.75,
-              child: _PhotoTile(photos: photos, index: 0),
-            ),
-            if (photos.length > 1) ...[
-              const SizedBox(height: AppSpacing.xs),
-              _PhotoStrip(photos: photos, start: 1),
-            ],
-            const SizedBox(height: AppSpacing.sm),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (photos.isNotEmpty) ...[
+          // 16:10, like the header and the Photos tab.
+          AspectRatio(
+            aspectRatio: 1.6,
+            child: _PhotoTile(photos: photos, index: 0, radius: AppRadius.lg),
+          ),
+          if (photos.length > 1) ...[
+            const SizedBox(height: AppSpacing.xs),
+            _PhotoStrip(photos: photos, start: 1),
           ],
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        Text(
+          name,
+          style: context.styles.titleCompact,
+          textDirection: _contentDirection(context, name),
+          textAlign: _pageTextAlignment(context),
+        ),
+        if (comment != null) ...[
+          const SizedBox(height: AppSpacing.xxs),
           Text(
-            name,
-            style: context.styles.cardTitle.copyWith(fontSize: 18),
-            textDirection: _contentDirection(context, name),
+            comment,
+            style: context.styles.detailsBody,
+            textDirection: _contentDirection(context, comment),
             textAlign: _pageTextAlignment(context),
           ),
-          if (comment != null) ...[
-            const SizedBox(height: AppSpacing.xxs),
-            Text(
-              comment,
-              style: context.styles.detailsBody,
-              textDirection: _contentDirection(context, comment),
-              textAlign: _pageTextAlignment(context),
-            ),
-          ],
         ],
-      ),
+      ],
     );
   }
 }
@@ -268,100 +287,97 @@ class _EditorialCategories extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
     final categories = [
       (l10n.detailsTaste, ratings.taste),
       (l10n.detailsQualityForPrice, ratings.foodQualityForPrice),
       (l10n.detailsAtmosphere, ratings.atmosphere),
       (l10n.detailsService, ratings.service),
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          key: const ValueKey('restaurant-details-thuraya-average'),
-          label: l10n.detailsThurayaAverage,
-          value: l10n.detailsRatingValue(_rating(ratings.average)),
-          child: ExcludeSemantics(
-            child: Wrap(
-              spacing: AppSpacing.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  _rating(ratings.average),
-                  textDirection: TextDirection.ltr,
-                  style: context.styles.detailsTitle.copyWith(
-                    color: context.colors.primary,
-                    fontSize: 38,
-                    height: 1.1,
-                  ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l10n.outOfFive, style: context.styles.reviewName),
-                    Text(
-                      l10n.detailsThurayaAverage,
-                      style: context.styles.detailsCaption,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        for (final (index, (label, value)) in categories.indexed) ...[
-          if (index > 0) const SizedBox(height: AppSpacing.md),
+    // One grouped panel; "out of 5" is said once at the top and read out
+    // on every row.
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.panelBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           Semantics(
-            label: label,
-            value: l10n.detailsRatingValue(_rating(value)),
+            key: const ValueKey('restaurant-details-thuraya-average'),
+            label: l10n.detailsThurayaAverage,
+            value: l10n.detailsRatingValue(_rating(ratings.average)),
             child: ExcludeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Row(
+                  Text(
+                    _rating(ratings.average),
+                    textDirection: TextDirection.ltr,
+                    style: context.styles.titleScreen.copyWith(
+                      color: colors.primary,
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          label,
-                          style: context.styles.detailsMetadata.copyWith(
-                            color: context.colors.textPrimary,
-                          ),
+                      Text(l10n.outOfFive, style: context.styles.titleCompact),
+                      Text(
+                        l10n.detailsThurayaAverage,
+                        style: context.styles.caption.copyWith(
+                          color: colors.textSecondary,
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text.rich(
-                        TextSpan(
-                          text: _rating(value),
-                          style: context.styles.cardTitle.copyWith(
-                            color: context.colors.primary,
-                            fontSize: 18,
-                          ),
-                          children: [
-                            TextSpan(
-                              text: ' / 5',
-                              style: context.styles.detailsCaption,
-                            ),
-                          ],
-                        ),
-                        textDirection: TextDirection.ltr,
                       ),
                     ],
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  LinearProgressIndicator(
-                    value: (value / 5).clamp(0, 1),
-                    minHeight: 4,
-                    borderRadius: BorderRadius.circular(2),
-                    color: context.colors.primary,
-                    backgroundColor: context.colors.selection,
                   ),
                 ],
               ),
             ),
           ),
+          Divider(height: AppSpacing.lg, color: colors.panelBorder),
+          for (final (index, (label, value)) in categories.indexed) ...[
+            if (index > 0) const SizedBox(height: AppSpacing.sm),
+            Semantics(
+              label: label,
+              value: l10n.detailsRatingValue(_rating(value)),
+              child: ExcludeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(label, style: context.styles.body),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Text(
+                          _rating(value),
+                          textDirection: TextDirection.ltr,
+                          style: context.styles.titleCompact.copyWith(
+                            color: colors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    LinearProgressIndicator(
+                      value: (value / 5).clamp(0, 1),
+                      minHeight: 6,
+                      borderRadius: const BorderRadius.all(Radius.circular(3)),
+                      color: colors.primary,
+                      backgroundColor: colors.panel,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -394,17 +410,11 @@ class _Menu extends StatelessWidget {
           SliverToBoxAdapter(
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: OutlinedButton.icon(
+              child: FilledButton.icon(
                 key: const ValueKey('restaurant-menu-link'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(48, 48),
-                  side: BorderSide(color: context.colors.textMuted),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
+                style: ThurayaButtonStyles.secondary(context),
                 onPressed: () => onOpenMenu(url),
-                icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                icon: const Icon(Icons.open_in_new_rounded, size: 20),
                 label: Text(l10n.detailsOpenMenu),
               ),
             ),
@@ -424,6 +434,8 @@ class _Menu extends StatelessWidget {
                       photos: photos,
                       index: 0,
                       fit: BoxFit.contain,
+                      // A menu page keeps its shape; no frame around it.
+                      background: Colors.transparent,
                     ),
                   ),
                 ),
@@ -466,26 +478,32 @@ class _ThurayaAward extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Container(
       key: const ValueKey('restaurant-details-editorial-award'),
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: context.colors.awardFill,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: AppRadius.lgAll,
         border: Border.all(color: context.colors.awardBorder),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _AwardMark(size: 48),
-          const SizedBox(width: AppSpacing.md),
+          const _AwardMark(size: 40),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _SectionTitle(l10n.thurayaStar),
-                const SizedBox(height: AppSpacing.xxs),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.thurayaStar,
+                    style: context.styles.titleCompact,
+                  ),
+                ),
                 Text(
                   l10n.detailsAwardExplanation,
-                  style: context.styles.detailsMetadata.copyWith(height: 1.4),
+                  style: context.styles.supporting.copyWith(
+                    color: context.colors.textSecondary,
+                  ),
                 ),
               ],
             ),
@@ -1028,6 +1046,7 @@ class _PhotoTile extends StatelessWidget {
     required this.index,
     this.fit = BoxFit.cover,
     this.radius = 14,
+    this.background,
   });
 
   final List<_PhotoData> photos;
@@ -1035,9 +1054,12 @@ class _PhotoTile extends StatelessWidget {
   final BoxFit fit;
   final double radius;
 
+  /// Behind the photo while it loads, or around a contained one.
+  final Color? background;
+
   @override
   Widget build(BuildContext context) => Material(
-    color: context.colors.panel,
+    color: background ?? context.colors.panel,
     clipBehavior: Clip.antiAlias,
     borderRadius: BorderRadius.circular(radius),
     child: _OpenPhoto(
@@ -1082,7 +1104,7 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
-    child: Text(title, style: context.styles.cardTitle),
+    child: Text(title, style: context.styles.titleCard),
   );
 }
 

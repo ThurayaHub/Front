@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thuraya/core/auth/auth_scope.dart';
@@ -152,6 +153,85 @@ void main() {
     expect(find.text('South'), findsOneWidget);
   });
 
+  for (final phone in ['+966110000007', '  ']) {
+    testWidgets('Call shows only with a branch phone (${phone.trim()})', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _testPreloadedApp(
+          language: 'en',
+          details: RestaurantDetailsDto.fromJson({
+            ...restaurantDetailsData,
+            'branch': {'id': 1, 'phone': phone},
+            'branches': [
+              {'id': 1},
+            ],
+          }),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Stand in for the phone app; it refuses, so the error shows.
+      final launched = <Object?>[];
+      const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(launcher, (call) async {
+        launched.add((call.arguments as Map)['url']);
+        return false;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
+      final call = find.byKey(const ValueKey('restaurant-details-call'));
+      if (phone.trim().isEmpty) {
+        expect(call, findsNothing);
+        return;
+      }
+      expect(
+        find.descendant(of: call, matching: find.text('Call')),
+        findsOneWidget,
+      );
+      // Side by side, sharing one height.
+      final review = find.byKey(const ValueKey('restaurant-write-review'));
+      expect(tester.getSize(call).height, tester.getSize(review).height);
+      expect(tester.getTopLeft(call).dy, tester.getTopLeft(review).dy);
+      await tester.tap(call);
+      await tester.pumpAndSettle();
+      expect(launched, ['tel:+966110000007']);
+      expect(find.text('Unable to open this contact method.'), findsOneWidget);
+    });
+  }
+
+  testWidgets('header actions stack when large text would break a label', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      _testPreloadedApp(
+        details: RestaurantDetailsDto.fromJson({
+          ...restaurantDetailsData,
+          'branch': {'id': 1, 'phone': '+966110000007'},
+          'branches': [
+            {'id': 1},
+          ],
+        }),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final call = find.byKey(const ValueKey('restaurant-details-call'));
+    final review = find.byKey(const ValueKey('restaurant-write-review'));
+    // One above the other, each the full content width.
+    expect(
+      tester.getTopLeft(review).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(call).dy),
+    );
+    expect(tester.getSize(call).width, tester.getSize(review).width);
+    expect(tester.getSize(call).width, greaterThan(300));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('single location has no branch picker', (tester) async {
     await tester.pumpWidget(
       _testPreloadedApp(
@@ -235,8 +315,14 @@ void main() {
     expect(find.text('وش جربنا؟'), findsOneWidget);
     expect(find.text('جريش'), findsOneWidget);
     expect(find.text('تقييم ثريا'), findsOneWidget);
-    expect(find.text('4.2 / 5'), findsOneWidget);
-    expect(find.text('3.5 / 5'), findsOneWidget);
+    // Rows show the value only; "out of 5" is said once and read out.
+    expect(find.textContaining('/ 5'), findsNothing);
+    expect(find.text('3.5'), findsOneWidget);
+    expect(find.bySemanticsLabel('الطعم'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('الطعم')).value,
+      '4.2 من ٥',
+    );
     // (4.2 + 3.5 + 4 + 5) / 4
     expect(
       find.descendant(
